@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人简历 · Personal Resume</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ 导航栏 ============ -->
+<nav class="navbar">
+  <div class="nav-brand">🦊 我的简历</div>
+  <div class="nav-links">
+    <a href="#home">首页</a>
+    <a href="#about">关于我</a>
+    <a href="#skills">技能</a>
+    <a href="#works">作品</a>
+    <a href="#contact">联系</a>
+    <a href="#avatar" class="nav-avatar-link">🎮 捏脸工坊</a>
+  </div>
+</nav>
+
+<!-- ============ Hero 首屏 ============ -->
+<section id="home" class="hero">
+  <div class="hero-left">
+    <p class="hero-greeting">👋 你好，我是</p>
+    <h1 class="hero-name">你的名字</h1>
+    <p class="hero-role">软件工程 · 学生开发者</p>
+    <p class="hero-desc">热爱编程与设计，正在学习用 AI 辅助开发。<br>这是我的个人简历网站。</p>
+    <div class="hero-actions">
+      <a href="#works" class="btn-primary">查看作品</a>
+      <a href="#contact" class="btn-outline">联系我</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <!-- Q版形象：点击触发互动 -->
+    <div id="hero-avatar" class="hero-avatar">
+      <svg id="hero-avatar-svg" viewBox="0 0 420 420"></svg>
+    </div>
+    <div id="hero-bubble" class="hero-bubble"></div>
+  </div>
+</section>
+
+<!-- ============ 关于我 ============ -->
+<section id="about" class="section">
+  <h2 class="section-title">关于我</h2>
+  <div class="about-card">
+    <p class="about-text">
+      这里写一段自我介绍。介绍你的背景、兴趣、正在学习的方向和目标。
+      比如：正在学习前端开发、参与开源项目、对人工智能感兴趣等。
+    </p>
+    <div class="about-tags">
+      <span class="tag">学习能力强</span>
+      <span class="tag">团队协作</span>
+      <span class="tag">热爱编程</span>
+      <span class="tag">持续学习</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 技能 ============ -->
+<section id="skills" class="section">
+  <h2 class="section-title">技能</h2>
+  <div class="skill-grid">
+    <div class="skill-item">
+      <div class="skill-name">C / C++</div>
+      <div class="skill-bar"><div class="skill-fill" style="width:80%"></div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name">HTML / CSS</div>
+      <div class="skill-bar"><div class="skill-fill" style="width:70%"></div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name">JavaScript</div>
+      <div class="skill-bar"><div class="skill-fill" style="width:60%"></div></div>
+    </div>
+    <div class="skill-item">
+      <div class="skill-name">AI 辅助开发</div>
+      <div class="skill-bar"><div class="skill-fill" style="width:85%"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 作品集 ============ -->
+<section id="works" class="section">
+  <h2 class="section-title">作品集</h2>
+  <div class="works-grid">
+    <div class="work-card">
+      <div class="work-cover" style="background:linear-gradient(135deg,#ff6b9d,#c0392b)">🎨</div>
+      <div class="work-info">
+        <h3>项目一</h3>
+        <p>项目简介一句话说明</p>
+      </div>
+    </div>
+    <div class="work-card">
+      <div class="work-cover" style="background:linear-gradient(135deg,#4a9eff,#1a5fb4)">💻</div>
+      <div class="work-info">
+        <h3>项目二</h3>
+        <p>项目简介一句话说明</p>
+      </div>
+    </div>
+    <div class="work-card">
+      <div class="work-cover" style="background:linear-gradient(135deg,#00d9a3,#0a6b4f)">🤖</div>
+      <div class="work-info">
+        <h3>项目三</h3>
+        <p>项目简介一句话说明</p>
+      </div>
+    </div>
+    <div class="work-card">
+      <div class="work-cover" style="background:linear-gradient(135deg,#ffb347,#a05a00)">📱</div>
+      <div class="work-info">
+        <h3>项目四</h3>
+        <p>项目简介一句话说明</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 捏脸工坊（特色板块） ============ -->
+<section id="avatar" class="section">
+  <h2 class="section-title">🎮 捏脸工坊 · 创造你的专属形象</h2>
+  <p class="section-sub">拖拽五官、换造型，做一个属于你的 Q 版形象</p>
+  <div class="editor-layout">
+    <div class="preview-panel">
+      <div id="avatar-canvas" class="avatar-canvas"></div>
+      <button id="btn-random" class="btn-secondary">🎲 随机形象</button>
+    </div>
+    <div class="control-panel">
+      <div class="control-group">
+        <label class="group-title">发型</label>
+        <div class="option-row" id="hair-options"></div>
+      </div>
+      <div class="control-group">
+        <label class="group-title">发色</label>
+        <div class="option-row" id="hair-color-options"></div>
+      </div>
+      <div class="control-group">
+        <label class="group-title">肤色</label>
+        <div class="option-row" id="skin-options"></div>
+      </div>
+      <div class="control-group">
+        <label class="group-title">眼睛</label>
+        <div class="option-row" id="eye-options"></div>
+      </div>
+      <div class="control-group">
+        <label class="group-title">嘴巴</label>
+        <div class="option-row" id="mouth-options"></div>
+      </div>
+      <div class="control-group">
+        <label class="group-title">衣服</label>
+        <div class="option-row" id="cloth-options"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 联系我 ============ -->
+<section id="contact" class="section">
+  <h2 class="section-title">联系我</h2>
+  <div class="contact-card">
+    <p class="contact-line">📧 邮箱：<span>you@example.com</span></p>
+    <p class="contact-line">🐙 GitHub：<span>github.com/yourname</span></p>
+    <p class="contact-line">💬 微信：<span>your_wechat</span></p>
+  </div>
+</section>
+
+<footer class="footer">
+  <p>© 2026 你的名字 · 用 AI 辅助开发制作</p>
+</footer>
+
+<script src="js/avatar.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>
