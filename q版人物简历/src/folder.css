@@ -1,0 +1,103 @@
+.file-picker{
+  --file-size:min(31vw,54svh);
+  width:var(--file-size);height:calc(var(--file-size)*.75);
+  position:absolute;left:26%;top:58%;transform:translate(-50%,-50%);
+  container-type:inline-size;text-align:center;isolation:isolate;
+}
+.file-picker .folder{position:absolute;inset:0;width:100%;display:block;color:#fff5e3}
+.file-picker .folder-art{display:block;transform-origin:50% 100%;transition:transform .55s cubic-bezier(.2,.74,.22,1),filter .35s}
+.folder .hint{position:absolute;top:100%;left:0;right:0;transition:opacity .14s}
+.folder .folder-front,.folder .folder-back,.folder .pages,.folder .tabs{transition:inset .45s,transform .45s,opacity .22s}
+.folder .folder-eyes,.folder .hands{transition:transform .26s,opacity .16s}
+.folder .folder-front strong,.folder .round-arrow{flex:none;transition:transform .44s}
+.folder .folder-front::before{
+  content:"";position:absolute;inset:1.4cqw;border:1px dashed #ffe1a973;border-radius:3.2cqw;
+}
+.folder .folder-front::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;opacity:.1;mix-blend-mode:multiply;
+  background:var(--textures) left top/201% 201%;pointer-events:none;
+}
+.file-picker[data-open=true]::before{
+  content:"";position:absolute;inset:-16cqw -29cqw -13cqw;z-index:-1;
+}
+.file-picker[data-open=true] .folder-art{transform:translateY(2cqw) rotate(-1deg);filter:drop-shadow(0 2cqw 2cqw #23130077)}
+.file-picker[data-open=true] :is(.folder-eyes,.hands){opacity:0;transform:translateY(21cqw) scale(.68)}
+.file-picker[data-open=true] .folder-back{top:71%}
+.file-picker[data-open=true] .pages{top:73%}
+.file-picker[data-open=true] .tabs{top:73%;transform:scaleY(.65)}
+.file-picker[data-open=true] .tabs span{color:transparent}
+.file-picker[data-open=true] .folder-front{inset:78% -5% 0;transform:perspective(180cqw) rotateX(-14deg)}
+.file-picker[data-open=true] .folder-front strong{transform:translate(-3cqw,11cqw) scale(.73)}
+.file-picker[data-open=true] .round-arrow{transform:translate(29cqw,-9.75cqw) scale(.54)}
+.file-picker[data-open=true] .hint{opacity:0}
+/* 裁切边缘随前盖下移，卡片从夹层内抽出。 */
+.category-cards{
+  position:absolute;inset:0;pointer-events:none;
+  clip-path:inset(-38cqw -46cqw 70% -46cqw);transition:clip-path .4s ease;
+}
+[data-open=true] .category-cards{clip-path:inset(-38cqw -46cqw 24% -46cqw)}
+.category-card{
+  --tilt:-6deg;--offset:-52cqw;--delay:.05s;--tag:#aa5b0d;
+  position:absolute;top:-8cqw;left:50%;width:46cqw;height:59.5cqw;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  color:#342017;background:linear-gradient(118deg,#fff2d5,#f0d5ab);
+  box-shadow:0 .5cqw 0 #b38253,0 1cqw 1.4cqw #33190a52,0 3cqw 4cqw #20160e70;
+  border:solid max(1.4px,.48cqw) #fff1d7;border-radius:3.1cqw;
+  opacity:0;visibility:hidden;transform-origin:50% 94%;
+  transform:translate(-50%,26cqw) scale(.55) rotate(2deg);
+  transition:transform .35s ease-in,opacity .2s .08s,visibility 0s .35s;
+}
+.category-card:nth-child(2){--tilt:0deg;--offset:0cqw;--delay:.12s;--tag:#626327}
+.category-card:nth-child(3){--tilt:6deg;--offset:52cqw;--delay:.19s;--tag:#2c5b68}
+.category-card .print{position:relative;isolation:isolate;width:100%;height:58%;flex-shrink:0;overflow:hidden;background:#b9a387}
+.category-card .print .artwork{inset:0 auto 0 50%;height:100%;width:auto;aspect-ratio:1.5;transform:translateX(-50%)}
+.category-card strong{
+  margin-top:-3.65cqw;line-height:1.6;font-size:3.6cqw;padding:.2cqw 2.8cqw;
+  color:#fff9ec;background:var(--tag);border-radius:1.2cqw;z-index:1;
+  box-shadow:0 .6cqw 1cqw #41200850,inset 0 .32cqw .38cqw #fff9;letter-spacing:.03em;
+}
+.category-card .description{
+  text-align:left;margin:1.55cqw 2.7cqw 0;font-size:3.05cqw;font-weight:550;line-height:1.44;
+}
+.card-caption{display:flex;align-items:center;justify-content:space-between;position:absolute;bottom:1.6cqw;left:2.6cqw;right:2.6cqw;font:700 2.15cqw/1 Arial,sans-serif;letter-spacing:.14em;color:#765036}
+.card-caption .arrow{width:3.9cqw;height:3.9cqw}
+[data-open=true] .category-card{
+  pointer-events:auto;opacity:1;visibility:visible;
+  transform:translate(calc(-50% + var(--offset)),0) rotate(var(--tilt));
+  transition:transform .52s var(--delay) cubic-bezier(.2,.86,.24,1.17),opacity .23s var(--delay),visibility 0s;
+}
+[data-open=true] .category-card:is(:hover,:focus-visible){
+  z-index:2;transform:translate(calc(-50% + var(--offset)),-4cqw) rotate(calc(var(--tilt)*.4)) scale(1.045);
+  transition:transform .24s ease-out, opacity .22s;
+}
+.category-card:is(:hover,:focus-visible) .artwork{scale:1.04}
+.fold-close{
+  position:absolute;top:calc(100% + 5cqw);left:50%;transform:translateX(-50%);
+  background:#211d15ce;color:#fff3d8;border:1px solid #ffebcd45;border-radius:40px;
+  display:flex;align-items:center;gap:8px;white-space:nowrap;padding:4px 14px;
+  font-size:clamp(13px,3.35cqw,18px);min-height:36px
+}
+.fold-close span{font:20px/1 Arial}
+.fold-close:hover{background:#151209}
+.portfolio-heading{transition:filter .3s,opacity .3s}
+.portfolio:has([data-open=true]) .portfolio-heading{filter:blur(1.4px);opacity:.63}
+@media(max-aspect-ratio:6/5) and (min-width:761px){
+  .file-picker{--file-size:35vw;left:30%;top:55%}
+}
+@media(max-width:760px){
+  .file-picker{--file-size:min(58vw,32svh);left:37%;top:72%;transition:left .32s,top .32s}
+  .file-picker[data-open=true]{left:50%;top:71%;--file-size:min(58vw,40svh)}
+  .folder .hint{font-size:13px;letter-spacing:.05em}
+  .category-card .description{font-size:clamp(11px,4.6cqw,15px);line-height:1.25;margin:2.5cqw 2cqw 0}
+  .category-card{top:-15cqw;height:67cqw;width:48.5cqw}
+  .category-card strong{font-size:clamp(12px,5.4cqw,18px);margin-top:-5cqw}
+  .category-card .print{height:46%}
+  .category-card .card-caption{display:none}
+  .fold-close{top:calc(100% + 3cqw);min-height:34px}
+  .file-picker[data-open=true]::before{inset:-18cqw -29cqw -22cqw}
+}
+/* 展开后只让下方的封皮接收点击，卡片所在的区域留给各自的链接。 */
+.file-picker[data-open=true] .folder{top:auto;height:21cqw}
+.file-picker .folder .folder-art{position:absolute;bottom:0;pointer-events:none}
+.file-picker .folder .hint{pointer-events:auto}
+.file-picker[data-open=true] .folder .hint{pointer-events:none}
