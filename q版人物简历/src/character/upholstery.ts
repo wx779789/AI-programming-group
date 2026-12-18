@@ -1,3 +1,4 @@
+import {chairFit} from './seat'
 import * as T from 'three'
 import {joint,lathe,mesh,oval,type Palette} from './materials'
 import type { Vec } from './poses'
@@ -44,7 +45,7 @@ function piping(parent:T.Group,material:T.Material,rx:number,ry:number,z:number,
 
 export function armchair(parent:T.Group,c:Palette){
   const chair=joint(parent,'chair')
-  const back=joint(chair,'back',[0,.38,-.752])
+  const back=joint(chair,'back',[0,.33,-.744])
   back.rotation.x=-.124
   cushion(back,c,[0,0,0],[1.39,1.214,.361],4.6,true)
   piping(back,c.cord,1.381,1.204,.169,4.6,.015)
@@ -53,8 +54,28 @@ export function armchair(parent:T.Group,c:Palette){
     oval(back,c.cord,[x*1.39,.473,.33],[.043,.042,.027])
   }
   cushion(chair,c,[0,-.786,-.103],[1.344,.24,.865],6)
-  const seat=joint(chair,'cushion',[0,-.457,.017])
-  cushion(seat,c,[0,0,0],[1.078,.216,.82],4.5)
+  const seat=joint(chair,'cushion',[0,chairFit.seatTop-.216,.017])
+  const cushionMesh=cushion(seat,c,[0,0,0],[1.078,.216,.82],4.5)
+  const geometry=cushionMesh.geometry
+  const positions=geometry.getAttribute('position')
+  const colors=geometry.getAttribute('color')
+  const rest=positions.clone(), base=colors.clone()
+  let previous=-1
+  function compress(load:number){
+    if(previous===load)return
+    previous=load
+    for(let i=0;i<rest.count;i++){
+      const x=Math.abs(rest.getX(i)),y=rest.getY(i),z=rest.getZ(i)
+      if(y<=0)continue
+      const weight=(1-T.MathUtils.smoothstep(x,.29,.81))*(1-T.MathUtils.smoothstep(Math.abs(z),.12,.88))
+      const press=load*weight*T.MathUtils.smoothstep(y,0,.16)
+      positions.setY(i,y-chairFit.compression*press)
+      const shade=base.getX(i)*(1-.82*press)
+      colors.setXYZ(i,shade,shade,shade)
+    }
+    positions.needsUpdate=colors.needsUpdate=true
+    geometry.computeVertexNormals()
+  }
   for(const side of [-1,1]){
     const border=joint(seat,'hem',[0,side*.12,0])
     border.rotation.x=Math.PI/2
@@ -65,9 +86,9 @@ export function armchair(parent:T.Group,c:Palette){
       lathe(foot,c.dark,[[0,-.213],[.097,-.213],[.14,.19],[0,.19]])
       lathe(foot,c.brass,[[.098,-.203],[.101,-.183],[.098,-.18]])
     }
-    const arm=joint(chair,'armrest',[side*1.198,0,.031])
-    cushion(arm,c,[0,-.306,0],[.303,.7,.969],5)
-    const roll=joint(arm,'roll',[0,.363,.016])
+    const arm=joint(chair,'armrest',[side*1.235,0,.031])
+    cushion(arm,c,[0,-.412,0],[.303,.584,.969],5)
+    const roll=joint(arm,'roll',[0,.137,.016])
     roll.rotation.x=.065
     const bolster=joint(roll,'bolster')
     bolster.rotation.x=-Math.PI/2
@@ -76,8 +97,8 @@ export function armchair(parent:T.Group,c:Palette){
     piping(roll,c.cord,.303,.303,1.026,2,.011)
     oval(roll,c.seat,[0,0,1.019],[.301,.301,.057])
     piping(roll,c.cord,.259,.259,1.047,2,.006)
-    const welt=joint(arm,'welt',[0,-.377,.866])
-    piping(welt,c.seam,.231,.469,0,4,.012)
+    const welt=joint(arm,'welt',[0,-.492,.866])
+    piping(welt,c.seam,.231,.364,0,4,.012)
   }
-  return chair
+  return {chair,compress}
 }

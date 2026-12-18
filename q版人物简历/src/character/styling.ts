@@ -17,8 +17,8 @@ function lock(parent:T.Group,material:T.Material,points:Vec[],width:number,depth
     for(let k=0;k<=sides;k++){
       const angle=k*Math.PI*2/sides
       const point=p.clone()
-        .addScaledVector(x,width*size*Math.sin(angle))
-        .addScaledVector(y,depth*size*Math.cos(angle))
+        .addScaledVector(x,width*size*Math.sin(angle)*(1+.046*Math.sin(angle*5+t*2)))
+        .addScaledVector(y,depth*size*Math.cos(angle)*(1+.063*Math.sin(angle*6+t)))
       positions.push(point.x,point.y,point.z)
       uv.push(k/sides,t)
       if(i===steps || k===sides)continue
@@ -75,7 +75,15 @@ export function hair(head:T.Group,c:Palette){
     [[-.15,.68,.53],[-.41,.64,.57],[-.535,.515,.46],[-.638,.366,.445],.049,.042],
     [[-.102,.722,.245],[-.28,.932,.168],[-.606,.726,.255],[-.744,.693,.024],.132,.076],
   ]
-  locks.forEach(([a,b,d,e,w,h],i)=>lock(group,[c.hair,c.deep,c.hair,c.hair,c.strand,c.hair][i%6],[a,b,d,e],w,h))
+  locks.forEach(([a,b,d,e,w,h],i)=>{
+    lock(group,[c.hair,c.deep,c.hair,c.hair,c.strand,c.hair][i%6],[a,b,d,e],w,h)
+    if(w<.1)return
+    const sign=i%2?1:-1
+    lock(group,i%3?c.hair:c.strand,[
+      [a[0]-.03,a[1],a[2]+.01],[b[0]+w*sign*.46,b[1]+h*.76,b[2]+h*.9],
+      [d[0]+w*sign*.66,d[1]+h*.22,d[2]+h*.9],[e[0]+.057*sign,e[1]-.018,e[2]+.032],
+    ],w*.33,h*.43)
+  })
   for(const s of [-1,1]){
     for(let j=0;j<6;j++){
       const x=s*(.105+.084*j)
@@ -94,9 +102,9 @@ export function hair(head:T.Group,c:Palette){
 
 // 眼镜随头部转动，镜框倾角独立，鼻梁和镜腿连接到两耳。
 export function glasses(head:T.Group,c:Palette){
-  const frame=joint(head,'glasses',[0,.016,.686])
+  const frame=joint(head,'glasses',[0,.005,.729])
   for(const s of [-1,1]){
-    const half=joint(frame,'rim',[s*.287,0,-.074])
+    const half=joint(frame,'rim',[s*.283,0,-.055])
     half.rotation.y=s*.321
     const rim=new T.Shape()
     function outline(p:T.Path,w:number,h:number){
@@ -119,34 +127,9 @@ export function glasses(head:T.Group,c:Palette){
     const lens=new T.Shape()
     outline(lens,.236,.19)
     const glass=mesh(half,new T.ShapeGeometry(lens),new T.MeshBasicMaterial({
-      color:'#a3c9ee',transparent:true,opacity:.045,depthWrite:false,side:T.DoubleSide,
+      color:'#a3c9ee',transparent:true,opacity:.018,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     }),[0,0,.035])
     glass.castShadow=false
   }
   tube(frame,c.frame,[[-.06,.045,.018],[-.025,.077,.023],[.025,.077,.023],[.06,.045,.018]],.031)
-}
-
-export function features(head:T.Group,c:Palette){
-  oval(head,c.nose,[0,-.123,.636],[.095,.071,.086])
-  for(const s of [-1,1]){
-    oval(head,c.ear,[s*.041,-.157,.693],[.014,.008,.008])
-    for(let i=0;i<3;i++){
-      const x=s*(.272+.055*i),y=-.281-.027*(i%2)
-      const z=.638*Math.sqrt(1-(x/.666)**2-(y/.77)**2)
-      oval(head,c.ear,[x,y,z],[.011,.011,.011])
-    }
-  }
-  const sparkle=joint(head,'sparkle',[.444,-.32,.407])
-  sparkle.rotation.set(.336,.834,-.26,'YXZ')
-  const shape=new T.Shape()
-  for(let i=0;i<10;i++){
-    const a=i*Math.PI/5,k=i%2?.041:.078
-    const x=Math.sin(a)*k,y=Math.cos(a)*k
-    if(i===0)shape.moveTo(x,y)
-    else shape.lineTo(x,y)
-  }
-  shape.closePath()
-  mesh(sparkle,new T.ExtrudeGeometry(shape,{depth:.01,bevelSize:.01,bevelThickness:.004,bevelSegments:2}),c.white)
-  mesh(sparkle,new T.ExtrudeGeometry(shape,{depth:.006,bevelSize:.002,bevelThickness:.004,bevelSegments:2}),c.badge,[0,0,.015])
-  oval(sparkle,c.white,[-.065,.071,0],[.017,.017,.012])
 }

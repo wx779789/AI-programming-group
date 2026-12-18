@@ -1,106 +1,97 @@
-import {hair,glasses,features} from './styling'
 import * as T from 'three'
+import {hair,glasses} from './styling'
+import {cheekOffset,sculptFace,surface} from './sculpt'
 import { joint, mesh, oval, rad, tube, type Palette } from './materials'
 import type { Face } from './poses'
 
-// 跟随头部曲面的嘴。轮廓、牙齿和舌头随张口、歪嘴与笑容连续变化。
-function mouth(parent:T.Group, c:Palette) {
-  const steps=40
-  function strip(mat:T.Material) {
-    const positions=new T.BufferAttribute(new Float32Array((steps+1)*6),3)
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',positions)
-    const indices:number[]=[]
-    for(let i=0;i<steps;i++){
-      const n=i*2
-      indices.push(n,n+1,n+2,n+2,n+1,n+3)
-    }
-    geo.setIndex(indices)
-    const part=mesh(parent,geo,mat)
-    part.frustumCulled=false
-    part.castShadow=false
-    return {positions,geo}
+function eyeSocket(parent:T.Group,c:Palette,side:number) {
+  const eye=joint(parent,side===-1?'rightEye':'leftEye',[side*.251,-.009,.475])
+  eye.rotation.y=side*.29
+  const ball=joint(eye,'eyeball')
+  oval(ball,c.eyes,[0,0,0],[.206,.174,.149])
+  const aim=joint(ball,'gaze')
+  oval(aim,c.iris,[0,0,0],[.079,.083,.018])
+  oval(aim,c.pupil,[0,.003,.012],[.062,.066,.019])
+  oval(aim,c.glint,[.019,.039,.031],[.014,.014,.008]).castShadow=false
+  oval(aim,c.glint,[-.029,-.021,.029],[.006,.006,.004]).castShadow=false
+
+  // 弧形眼睑从眼球表面过渡到眼眶，保留可独立转动的瞳孔。
+  const lids=[-1,1].map(sign=>{
+    const lid=joint(eye,'lid')
+    const curve=new T.CatmullRomCurve3(Array.from({length:21},(_,i)=>{
+      const a=i*Math.PI/20
+      return new T.Vector3(.195*Math.cos(a),sign*.151*Math.sin(a),.069+.018*Math.sin(a))
+    }))
+    const rim=mesh(lid,new T.TubeGeometry(curve,36,sign>0?.019:.022,10),sign>0?c.lid:c.blush)
+    rim.castShadow=false
+    if(sign>0)mesh(lid,new T.TubeGeometry(curve,36,.011,8),c.dark,[0,-.012,.018])
+    return lid
+  })
+  const brow=joint(parent,side===-1?'rightBrow':'leftBrow')
+  const arch=joint(brow,'arch')
+  arch.scale.x=side
+  const path=new T.CatmullRomCurve3([[-.174,-.045,0],[-.07,.009,.01],[.06,.041,.011],[.13,.03,0],[.187,-.003,-.021]].map(a=>new T.Vector3(...a)))
+  const tuft=new T.TubeGeometry(path,24,.041,12)
+  const pos=tuft.getAttribute('position')
+  for(let i=0;i<pos.count;i++){
+    const t=Math.floor(i/13)/24,p=path.getPointAt(t)
+    const r=Math.pow(.002+Math.sin(t*Math.PI),.32)*(1.28-t*.69)
+    pos.setXYZ(i,p.x+(pos.getX(i)-p.x)*r,p.y+(pos.getY(i)-p.y)*r,p.z+(pos.getZ(i)-p.z)*r)
   }
-  const lips=strip(c.dark), teeth=strip(c.white)
-  const tongue=oval(parent,c.red,[0,0,0],[.08,.12,.045])
-  const depth=(x:number,y:number)=>.656*Math.sqrt(Math.max(.01,1-(x/.666)**2-(y/.77)**2))
-  return ({smile,jaw,skew,tongue:out}:Face)=>{
-    const width=.103+.148*Math.abs(smile)
-    const center=-.377
-    for(let i=0;i<=steps;i++){
-      const t=i/steps*2-1
-      const x=width*t
-      const y=center+smile*(t*t-.44)*.098+skew*t*.069
-      const gap=(.016+.113*jaw)*Math.sqrt(1-t*t)*(1+skew*t*.46)
-      const top=y+gap, bottom=y-gap
-      lips.positions.setXYZ(i*2,x,top,depth(x,top)+.007)
-      lips.positions.setXYZ(i*2+1,x,bottom,depth(x,bottom)+.007)
-      const show=Math.min(1,Math.abs(smile)*1.4)
-      const end=top-(top-bottom)*Math.min(.9,smile<0?.83:.61)*show
-      teeth.positions.setXYZ(i*2,x*.947,top-.007,depth(x*.947,top-.007)+.011)
-      teeth.positions.setXYZ(i*2+1,x*.947,Math.min(top-.007,end+.002),depth(x*.947,Math.min(top-.007,end+.002))+.011)
-    }
-    for(const strip of [lips,teeth]){
-      strip.positions.needsUpdate=true
-      strip.geo.computeVertexNormals()
-    }
-    tongue.visible=out>.01
-    tongue.scale.set(.068*out,.093*out,.06*out)
-    tongue.position.set(.134,center-.075,depth(.134,center-.075)+.012)
-    tongue.rotation.set(-.5,0,.5)
+  tuft.computeVertexNormals()
+  mesh(arch,tuft,c.deep)
+  return (face:Face,blink:number,lift:number)=>{
+    const [x,y]=face.gaze
+    const {pucker,puff}=face
+    const dx=(.104-.011*(pucker+puff))*x-side*(.019+.025*Math.max(0,-y))
+    const dy=.076*y-.005
+    const dz=.148*Math.sqrt(Math.max(.04,1-(dx/.206)**2-(dy/.174)**2))
+    aim.position.set(dx,dy,dz)
+    aim.rotation.set(-dy*3.7,dx*4,0)
+    aim.scale.setScalar(1-.1*puff+.05*pucker)
+    const sneer=face.bite*Math.max(0,-lift)
+    const relaxed=1-.13*Math.max(0,-face.smile)-.24*sneer+.055*face.round
+    const openness=(1-.958*blink)*(relaxed+.045*puff-.09*pucker)
+    ball.scale.y=openness
+    lids.forEach(lid=>lid.scale.y=openness)
+    const h=.262+.071*lift+.035*puff
+    const offset=.255-.013*puff
+    brow.position.set(side*offset,h,surface(offset,h)+.036)
+    const tilt=-14*lift+4-13*face.smile+9*sneer
+    brow.rotation.set(-h*.87,side*.37,side*(tilt-5*puff)*rad,'YXZ')
   }
 }
 
 export function buildHead(parent:T.Group,c:Palette){
-  const skull=mesh(parent,new T.SphereGeometry(1,60,44),c.face)
-  skull.scale.set(.666,.77,.638)
+  const lips=sculptFace(parent,c)
+  const freckles:((amount:number)=>void)[]=[]
   hair(parent,c)
-  features(parent,c)
   glasses(parent,c)
-  const mouthPose=mouth(parent,c)
   const eyes=[-1,1].map(side=>{
-    const ear=joint(parent,'ear',[side*.644,-.074,-.015])
-    ear.rotation.y=side*.45
-    oval(ear,c.skin,[0,0,0],[.151,.185,.117])
-    oval(ear,c.ear,[side*.03,-.008,.084],[.079,.107,.034])
-    oval(ear,c.skin,[-side*.036,-.037,.11],[.06,.064,.041])
+    const ear=joint(parent,'ear',[side*.653,-.078,-.017])
+    ear.rotation.set(0,side*.58,side*-.35)
+    oval(ear,c.skin,[0,0,0],[.144,.196,.091])
+    oval(ear,c.ear,[side*.014,.009,.064],[.105,.136,.038])
+    tube(ear,c.blush,[[side*-.03,-.112,.074],[side*.038,-.026,.099],[side*.026,.041,.094],[side*-.011,.087,.092]],.022)
+    oval(ear,c.skin,[-side*.034,-.044,.09],[.055,.063,.038])
     if(side===1){
-      oval(ear,c.brass,[.041,-.132,.087],[.033,.033,.026])
-      oval(ear,c.white,[.035,-.121,.107],[.01,.01,.009])
+      const ring=new T.TorusGeometry(.038,.011,10,24)
+      mesh(ear,ring,c.brass,[.012,-.148,.077])
+      oval(ear,c.white,[.022,-.113,.091],[.013,.013,.009])
     }
-    const eye=joint(parent,side===-1?'rightEye':'leftEye',[side*.255,.008,.509])
-    eye.rotation.y=side*.32
-    oval(eye,c.white,[0,0,0],[.197,.168,.137])
-    oval(eye,c.ear,[0,0,-.033],[.214,.18,.138])
-    // 上眼睑跟随眨眼收合。
-    tube(eye,c.dark,[[-.157,.069,.065],[-.103,.126,.064],[0,.155,.056],[.103,.126,.064],[.157,.069,.065]],.012)
-    const aim=joint(eye,'gaze')
-    oval(aim,c.iris,[0,0,0],[.091,.096,.024])
-    oval(aim,c.pupil,[0,.004,.016],[.074,.081,.021])
-    oval(aim,c.glint,[-.026,.045,.034],[.021,.021,.011]).castShadow=false
-    oval(aim,c.glint,[.031,-.029,.036],[.008,.008,.006]).castShadow=false
-    const brow=joint(parent,side===-1?'rightBrow':'leftBrow')
-    const arch=joint(brow,'arc')
-    arch.scale.x=side
-    tube(arch,c.hair,[[-.146,-.02,0],[-.07,.022,.015],[.04,.051,.018],[.12,.036,0],[.166,.01,-.02]],.031)
-    oval(arch,c.dark,[-.146,-.02,0],[.032,.032,.032])
-    oval(arch,c.dark,[.166,.01,-.02],[.031,.031,.031])
-    return {eye,aim,brow,side}
+    const x=side*.073,y=-.197
+    oval(parent,c.nostril,[x,y,surface(x,y)-.003],[.02,.012,.011])
+    for(let i=0;i<3;i++){
+      const x=side*(.288+.043*i),y=-.25-.027*(i%2)
+      const dot=oval(parent,c.ear,[x,y,surface(x,y)],[.008,.008,.007])
+      const rest=dot.position.clone(),delta=cheekOffset(rest)
+      freckles.push(amount=>dot.position.copy(rest).addScaledVector(delta,amount))
+    }
+    return eyeSocket(parent,c,side)
   })
   return (face:Face,blink:number)=>{
-    eyes.forEach(({eye,aim,brow,side},i)=>{
-      const [x,y]=face.gaze
-      const dx=.073*x-side*.012
-      const dy=.065*y-.005
-      const dz=.139*Math.sqrt(Math.max(.04,1-(dx/.199)**2-(dy/.168)**2))
-      aim.position.set(dx,dy,dz)
-      aim.rotation.set(-dy*3.1,dx*3.75,0)
-      eye.scale.y=1-.96*blink
-      const lift=face.brow[i]
-      const h=.316+.064*lift
-      brow.position.set(side*.248,h,.638*Math.sqrt(1-(.248/.666)**2-(h/.77)**2)+.032)
-      brow.rotation.set(-h*.87,side*.38,side*(-14*lift+4)*rad,'YXZ')
-    })
-    mouthPose(face)
+    eyes.forEach((eye,i)=>eye(face,blink,face.brow[i]))
+    const air=lips(face)
+    freckles.forEach(move=>move(air))
   }
 }

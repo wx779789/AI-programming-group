@@ -1,3 +1,6 @@
+import {chairFit} from './seat'
+import {sideExpression} from './gaze'
+import {easeRange} from '../chapters'
 // 角色面向 +Z，x 轴正向是屏幕右侧，角度以度为单位。左右均按观众视角命名。
 export type Vec = [number, number, number]
 export type Pair = [number, number]
@@ -6,6 +9,13 @@ export type Face = {
   brow: Pair
   smile: number
   jaw: number
+  // 噘嘴和咬合独立于嘴角的正负变化。舌头偏向以画面左右为准。
+  pucker: number
+  puff: number
+  round: number
+  bite: number
+  tongueSide: number
+  tongueUp: number
   tongue: number
   skew: number
 }
@@ -31,43 +41,53 @@ export type Pose = {
 }
 
 const neutral: Pose = {
-  head: [0,0,-3], waist: [0,0,0], root: [0,0,0],
-  face: { gaze: [0,0], brow: [.48,-.2], smile: .94, jaw: .46, tongue: 0, skew: .32 },
+  head: [0,0,0], waist: [0,0,0], root: [0,0,0],
+  face: { gaze: [0,0], brow: [.48,.53], smile: .91, jaw: .61, pucker: 0, puff: 0, round: 0, bite: 0, tongueSide: 0, tongueUp: 0, tongue: 0, skew: .16 },
   arms: [
     { wrist: [-.86,-.12,.36], elbowPole: [-1,-.8,-1], direction: [.05,-1,.22], palm: [1,0,.25], curl: .46 },
     { wrist: [.86,-.12,.36], elbowPole: [1,-.8,-1], direction: [-.05,-1,.22], palm: [-1,0,.25], curl: .46 },
   ],
-  legs: [[-6,-5,9,0],[-6,5,9,0]],
+  legs: [[-6,-5,9,-3],[-6,5,9,-3]],
   seated: 0, typing: 0, floating: 0,
-  camera: { center:[0,2.191,0], height:2.865, pitch:0, yaw:0 },
+  camera: { center:[0,2.217,0], height:3.02, pitch:0, yaw:0 },
 }
 
 function looking(head: Vec, face: Partial<Face>): Pose {
   return { ...neutral, head, face: { ...neutral.face, ...face } }
 }
 const present: Pose = {
-  ...neutral, root: [0,-12,0], waist: [2,0,1], head: [6,-14,9],
-  face: { gaze:[-.66,-.36], brow:[.16,.73], smile:.83, jaw:.62, tongue:0, skew:-.38 },
+  ...neutral, root: [0,-12,0], waist: [2,0,1], head: [-3,3,-9],
+  face: { ...neutral.face, gaze:[-.14,0], brow:[.16,.73], smile:.83, jaw:.62, tongue:0, skew:-.38 },
   arms: [
-    { wrist:[-1.98,1.13,.47], elbowPole:[-.25,-1,-.3], direction:[-1,.07,.12], palm:[0,1,.38], curl:.06 },
+    { wrist:[-2.08,1.25,.54], elbowPole:[-.25,-1,-.3], direction:[-1,.07,.12], palm:[0,1,.64], curl:.06 },
     { wrist:[.72,.51,.47], elbowPole:[1,0,-.26], direction:[-.77,-.58,.06], palm:[-.3,.2,-1], curl:.36 },
   ],
-  camera:{ center:[-.645,1.50,0],height:4.18,pitch:0, yaw:0 },
+  camera:{ center:[-.685,1.65,0],height:4.04,pitch:0, yaw:0 },
 }
 const typeArm = (side:number): Arm => ({
-  wrist:[side*.465,.586,.64], elbowPole:[side*.67,-.56,-.78],
+  wrist:[side*.444,.397+side*.015,.732], elbowPole:[side*.71,-.48,-.72],
   direction:[-side*.22,-.21,1], palm:[0,-1,0], curl:.1,
 })
 const seated: Pose = {
-  ...neutral, root:[0,-34,0], waist:[7,0,0], head:[10,10,-7],
-  face:{gaze:[-.27,-.68], brow:[.66,-.35], smile:.72, jaw:.6, tongue:1, skew:.64},
-  arms:[typeArm(-1),typeArm(1)], legs:[[-89,-6,83,8],[-92,4,77,13]],
+  ...neutral, root:[0,chairFit.yaw,0], waist:[-3,0,-3], head:[18,7,-7],
+  face:{...neutral.face,gaze:[-.27,-.68], brow:[.58,-.72], smile:.44, jaw:.34, bite:.62, tongue:1, tongueSide:1, tongueUp:1, skew:.9},
+  arms:[typeArm(-1),typeArm(1)], legs:[[-90.6,-6,85.6,5],[-89.65,5,78.65,11]],
   seated:1, typing:1,
-  camera:{center:[-.13,1.29,0],height:4.49,pitch:5,yaw:0},
+  camera:{center:[-.16,.955,0],height:5.13,pitch:7,yaw:0},
 }
+// 看向左侧文件夹时收起舌尖，手腕和骨盆仍留在原来的打字位置。
+const watchingFolder: Pose = {
+  ...seated, head:[5,-6,2],
+  face:{...neutral.face,gaze:[-.76,-.22],brow:[.6,-.05],smile:.94,jaw:.55,skew:.57},
+}
+
+export function folderPose(glance:number) {
+  return mixPose(seated,watchingFolder,glance)
+}
+
 const float: Pose = {
   ...neutral, root:[-12,-33,-44], waist:[-8,0,0], head:[15,13,9],
-  face:{gaze:[-.28,.72],brow:[1,.82],smile:0,jaw:1,tongue:0,skew:0},
+  face:{...neutral.face,round:1,gaze:[-.28,.72],brow:[1,.82],smile:0,jaw:1,tongue:0,skew:0},
   arms:[
     {wrist:[-1.8,1.85,.24],elbowPole:[-1,-.3,-1],direction:[-.9,.75,.3],palm:[.5,.08,1],curl:.1},
     {wrist:[1.87,1.65,.52],elbowPole:[1,-.46,-1],direction:[1,.3,0],palm:[-.12,.12,1],curl:.04},
@@ -78,17 +98,42 @@ const float: Pose = {
 
 export const poses = {
   front: neutral,
-  up: looking([-19,0,4], {gaze:[.05,.82],brow:[.92,.87],smile:.15,jaw:.85,skew:0}),
-  down: looking([19,0,-5], {gaze:[0,-.8],brow:[.35,-.77],smile:-.7,jaw:.39,skew:.86}),
-  left: looking([1,-27,6], {gaze:[-.86,.02],brow:[.86,-.3],smile:.76,jaw:.3,skew:-.73}),
-  right: looking([0,27,-7], {gaze:[.86,.02],brow:[-.36,.9],smile:.75,jaw:.34,skew:.72}),
+  up: looking([-17,0,4], {gaze:[.05,.82],brow:[.92,.87],smile:.15,jaw:.85,round:1,skew:0}),
+  down: looking([21,1,-4], {gaze:[0,-.8],brow:[-.44,-.58],smile:-.81,jaw:.42,bite:1,skew:.11}),
+  left: looking([0,-24,-1.7], {...sideExpression(-1),gaze:[-.86,0]}),
+  right: looking([0,24,1.7], {...sideExpression(1),gaze:[.86,0]}),
   present, seated,
   gallery: {...seated, head:[6,-10,1] as Vec, face: { ...seated.face,gaze:[-.7,-.2] as Pair },
-    camera:{center:[-.18,.86,0] as Vec, height:4.75,pitch:6,yaw:0}},
+    camera:{center:[-.18,.925,0] as Vec, height:5.35,pitch:6,yaw:0}},
   float,
 }
 export type PoseId = keyof typeof poses
 export const chapters: PoseId[] = ['front','present','seated','gallery','float']
+
+// 只用章节位置取样。滚轮中途折返时，四肢沿相同的弧线收回到键盘和座垫上。
+export function fallPose(t:number):Pose {
+  const {gallery,float}=poses
+  if(t<=0)return gallery
+  if(t>=1)return float
+  const between=(start:number,end:number)=>mixPose(gallery,float,(t-start)/(end-start))
+  const reaction=between(.035,.59)
+  const body=between(.18,.96)
+  const reach=between(.1,.83)
+  const release=easeRange(t,.1,.83)
+  const lift=4*release*(1-release)
+  const arms=reach.arms.map((arm,i)=>{
+    const [x,y,z]=arm.wrist
+    const wrist:Vec=[x+(i ? .17 : -.22)*lift,y+(i ? .23 : .47)*lift,z+.34*lift]
+    return {...arm,wrist}
+  }) as [Arm,Arm]
+  const legs=between(.28,1).legs
+  const kick=Math.sin(Math.PI*easeRange(t,.28,1))
+  return {...body,arms,head:reaction.head,face:reaction.face,typing:1-easeRange(t,0,.17),
+    legs:legs.map(([hip,side,knee,ankle],i)=>[
+      hip-(i ? 9 : 16)*kick,side,knee+(i ? 15 : -8)*kick,ankle+12*kick,
+    ]) as Pose['legs'],
+  }
+}
 export const demos = [
   ['front','正面半身'],['up','抬头'],['down','低头'],['left','向左转头'],
   ['right','向右转头'],['present','站立摊手'],['seated','坐下打字'],['float','向后失重'],
@@ -105,7 +150,7 @@ export function poseForView(id: PoseId, view: View): Pose {
   }
   if (id === 'seated') {
     const side=view === 'side'
-    return { ...pose, camera:{center:[-.22,.99,.33], height:5.38, pitch:side?21:5, yaw:side?44:0} }
+    return { ...pose, camera:{center:[-.22,.97,.33], height:5.74, pitch:side?8:7, yaw:side?60:0} }
   }
   return pose
 }
@@ -124,5 +169,16 @@ export function mixPose(from:Pose, to:Pose, progress:number):Pose {
     for (const key of Object.keys(start)) result[key]=mix(start[key],end[key])
     return result
   }
-  return mix(from,to) as Pose
+  const pose=mix(from,to) as Pose
+  // 切换嘴角或卷舌方向时先收回原侧。选定方向后，只有伸出量连续变化。
+  const a=from.face,b=to.face
+  const change=a.tongueSide!==b.tongueSide || a.tongueUp!==b.tongueUp
+  if(change){
+    const reach=a.tongue*(1-t)-b.tongue*t
+    const direction=reach>0 ? a : b
+    pose.face.tongue=Math.abs(reach)
+    pose.face.tongueSide=direction.tongueSide
+    pose.face.tongueUp=direction.tongueUp
+  }
+  return pose
 }

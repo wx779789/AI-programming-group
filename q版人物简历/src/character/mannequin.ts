@@ -1,3 +1,4 @@
+import {tshirt,sleeve} from './cloth'
 import * as T from 'three'
 import { joint,lathe,oval,box,rad,tube,v,type Palette } from './materials'
 import { buildHead } from './head'
@@ -30,16 +31,13 @@ function buildHand(wrist:T.Group,side:number,c:Palette){
 const down=new T.Vector3(0,-1,0)
 function buildArm(waist:T.Group,side:number,c:Palette) {
   const prefix=side===-1?'right':'left'
-  const shoulder=joint(waist,prefix+'Shoulder',[side*.65,1.21,0])
+  const shoulder=joint(waist,prefix+'Shoulder',[side*.735,1.168,0])
   const a=.77,b=.74
-  lathe(shoulder,c.shirt,[[0,-a-.16],[.17,-a-.11],[.226,-a],[.222,-.51],[.24,-.25],[.248,-.02],[.205,.125],[.116,.186],[0,.204]])
-  lathe(shoulder,c.stitch,[[.223,-.517],[.226,-.51],[.226,-.505]])
-  lathe(shoulder,c.hem,[[.228,-.499],[.231,-.486],[.226,-.46]])
-  oval(shoulder,c.shirt,[0,-.475,0],[.228,.138,.228])
+  sleeve(shoulder,c,side)
   const elbow=joint(shoulder,prefix+'Elbow',[0,-a,0])
-  lathe(elbow,c.shirt,[[0,-b+.025],[.135,-b+.058],[.174,-.62],[.194,-.51],[.182,-.455],[.208,-.38],[.204,-.222],[.222,0],[.137,.154],[0,.188]])
-  lathe(elbow,c.hem,[[0,-b],[.148,-b],[.16,-b+.035],[.161,-b+.14],[.138,-b+.17]])
-  oval(elbow,c.skin,[0,-b,0],[.096,.09,.098])
+  lathe(elbow,c.skin,[[0,-b-.08],[.083,-b-.036],[.095,-b],[.103,-.628],
+    [.116,-.54],[.143,-.406],[.171,-.247],[.164,-.09],[.163,.02],[.133,.104],[0,.161]])
+  oval(shoulder,c.skin,[0,-.712,0],[.166,.214,.162])
   const wrist=joint(elbow,prefix+'Wrist',[0,-b,0])
   const fingers=buildHand(wrist,side,c)
   wrist.scale.setScalar(1.16)
@@ -70,8 +68,8 @@ function buildArm(waist:T.Group,side:number,c:Palette) {
 
 function buildLeg(hips:T.Group,side:number,c:Palette){
   const prefix=side===-1?'right':'left'
-  const hip=joint(hips,prefix+'Hip',[side*.298,0,0])
-  lathe(hip,c.trousers,[[0,-1.31],[.162,-1.27],[.234,-1.15],[.251,-.76],[.29,-.38],[.302,-.08],[.221,.153],[0,.192]],.97)
+  const hip=joint(hips,prefix+'Hip',[side*.301,0,0])
+  lathe(hip,c.trousers,[[0,-1.31],[.162,-1.27],[.25,-1.15],[.262,-1.01],[.259,-.9],[.274,-.777],[.268,-.73],[.281,-.68],[.29,-.38],[.302,-.08],[.221,.153],[0,.192]],.97)
   const knee=joint(hip,prefix+'Knee',[0,-1.1,0])
   lathe(knee,c.trousers,[[0,-.98],[.17,-.98],[.184,-.93],[.202,-.885],[.185,-.845],[.209,-.51],[.228,-.16],[.232,0],[.157,.171],[0,.213]])
   oval(knee,c.ivory,[0,-1.02,0],[.136,.144,.147])
@@ -98,24 +96,15 @@ export function createMannequin(parent:T.Group,c:Palette):Actor{
   const hips=joint(root,'hips')
   oval(hips,c.trousers,[0,.015,0],[.617,.314,.361])
   const waist=joint(hips,'spine',[0,.078,0])
-  lathe(waist,c.shirt,[[0,-.08],[.536,-.08],[.672,.01],[.712,.128],[.685,.23],[.699,.275],[.668,.35],[.698,.44],[.719,.84],[.74,1.16],[.654,1.359],[.415,1.473],[.22,1.505],[0,1.5]],.61)
-  lathe(waist,c.hem,[[.52,-.065],[.625,-.078],[.635,.012],[.616,.064]],.62)
-  // 肩线和袖口双层缝边
-  for(const side of [-1,1]){
-    tube(waist,c.stitch,[[side*.32,1.446,.12],[side*.455,1.416,.127],[side*.577,1.37,.15],[side*.69,1.28,.19]],.008)
-  }
+  tshirt(waist,c)
   const neck=joint(waist,'neck',[0,1.395,0])
-  lathe(neck,c.skin,[[0,-.04],[.246,0],[.245,.35],[.19,.435],[0,.46]])
-  lathe(waist,c.hem,[[.236,1.49],[.39,1.401],[.417,1.44],[.39,1.52],[.33,1.555],[.245,1.55]],.94)
-  lathe(waist,c.knit,[[.245,1.55],[.283,1.55],[.28,1.571],[.242,1.568]],.94)
-  const head=joint(neck,'head',[0,.922,0])
+  lathe(neck,c.skin,[[.251,-.018],[.261,.05],[.222,.27],[.229,.445],[0,.563]])
+  const collar=lathe(waist,c.hem,[[.238,1.486],[.343,1.424],[.372,1.436],[.375,1.477],[.34,1.503],[.265,1.493],[.22,1.46]],.952)
+  collar.position.y=.034
+  collar.position.z=-.175
+  collar.rotation.x=.132
+  const head=joint(neck,'head',[0,.972,0])
   const face=buildHead(head,c)
-  const pin=joint(waist,'pin',[.369,1.088,.41])
-  pin.rotation.set(-.1,.288,-.18)
-  box(pin,c.badge,[0,0,0],[.278,.245,.047],.023)
-  oval(pin,c.knit,[0,.111,.028],[.029,.031,.032])
-  for(const side of [-1,1])tube(pin,c.dark,[[side*.056,.037,.026],[side*.104,.004,.026],[side*.056,-.035,.026]],.009)
-  tube(pin,c.dark,[[.023,.067,.026],[-.021,-.058,.026]],.009)
   const arms=[buildArm(waist,-1,c),buildArm(waist,1,c)]
   const legs=[buildLeg(hips,-1,c),buildLeg(hips,1,c)]
   return {

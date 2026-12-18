@@ -1,12 +1,20 @@
+import type { FolderMode } from '../Folder'
+import type { BiographyProgress } from '../biography'
 import { useEffect, useRef, useState } from 'react'
 import { demos,type PoseId,type View } from './poses'
 import type { mountStage } from './stage'
+import type { LookNotice } from './gaze'
 import './character.css'
 
-export function Character({ pose, slot, paused=false, view='page' }: { pose:PoseId;slot:number;paused?:boolean;view?:View }){
+export function Character({ pose, slot, paused=false, view='page', onLook, biography, folder='closed' }: { folder?:FolderMode;pose:PoseId;slot:number;paused?:boolean;view?:View;onLook?:LookNotice;biography?:BiographyProgress }){
   const canvas=useRef<HTMLCanvasElement>(null)
   const stage=useRef<ReturnType<typeof mountStage> | null>(null)
   const config=useRef({pose,slot,paused,view})
+  const folderState=useRef(folder)
+  useEffect(()=>{
+    folderState.current=folder
+    stage.current?.setFolder(folder)
+  },[folder])
   const [mode,setMode]=useState('loading')
   useEffect(()=>{
     config.current={pose,slot,paused,view}
@@ -26,7 +34,8 @@ export function Character({ pose, slot, paused=false, view='page' }: { pose:Pose
       if(released)return
       const {pose,slot,paused,view}=config.current
       const slots=Array.from(document.querySelectorAll<HTMLElement>('[data-actor-slot]'))
-      stage.current=mountStage(surface,slots,pose,slot,view)
+      stage.current=mountStage(surface,slots,pose,slot,view,onLook,biography)
+      stage.current.setFolder(folderState.current)
       stage.current.pause(paused)
       setMode('ready')
     }).catch(fallback)
@@ -35,7 +44,7 @@ export function Character({ pose, slot, paused=false, view='page' }: { pose:Pose
       surface.removeEventListener('webglcontextlost',fallback)
       fallback()
     }
-  },[])
+  },[onLook, biography])
   return <div className="actor-stage" data-mode={mode} aria-hidden="true"><canvas ref={canvas}/></div>
 }
 

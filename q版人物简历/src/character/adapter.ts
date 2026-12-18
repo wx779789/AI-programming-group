@@ -1,3 +1,4 @@
+import type { BiographyProgress } from '../biography'
 import type { Group } from 'three'
 import type { Palette } from './materials'
 import type { Pose, PoseId } from './poses'
@@ -7,6 +8,7 @@ import { createMannequin } from './mannequin'
 export type Motion = {
   target: PoseId
   progress: number
+  biography?: Readonly<BiographyProgress>
   timeSeconds: number
   animated: boolean
 }
@@ -30,8 +32,9 @@ export const glbMapping = {
   },
   morphs: {
     brow:['browOuterUp_R','browOuterUp_L'], browDown:['browDown_R','browDown_L'],
-    jaw:'jawOpen', smile:'mouthSmile', frown:'mouthFrown',
-    skew:['mouthLeft','mouthRight'],tongue:'tongueOut',blink:['eyeBlink_L','eyeBlink_R'],
+    jaw:'jawOpen', round:'mouthFunnel', pucker:'mouthPucker', puff:'cheekPuff', bite:'jawClench', smile:'mouthSmile', frown:'mouthFrown',
+    skew:['mouthLeft','mouthRight'],tongue:'tongueOut',tongueUp:'tongueUp',tongueSide:['tongueLeft','tongueRight'],
+    blink:['eyeBlink_L','eyeBlink_R'],
   },
   clips: {
     front:'Idle', up:'LookUp', down:'LookDown', left:'LookLeft', right:'LookRight',

@@ -1,3 +1,6 @@
+import { chairShadow } from './contact'
+import {createKeepsakes} from './keepsakes'
+import {seating,chairFit} from './seat'
 import { armchair } from './upholstery'
 import * as T from 'three'
 import { box,joint,lathe,mesh,oval,paint,rad,tube,type Palette } from './materials'
@@ -59,25 +62,33 @@ function computer(parent:T.Group,c:Palette){
 }
 
 export function createProps(parent:T.Group,c:Palette){
-  const chair=armchair(parent,c)
+  const {chair,compress}=armchair(parent,c)
   const laptop=computer(parent,c)
+  const shadow=chairShadow(parent)
+  const keepsakes=createKeepsakes(parent,c)
   const mug=joint(parent,'mug')
   lathe(mug,c.white,[[0,-.205],[.155,-.2],[.19,-.145],[.21,.22],[.196,.233],[.175,.21],[.146,-.136],[0,-.145]])
   tube(mug,c.white,[[.18,.143,0],[.319,.112,0],[.332,-.047,0],[.177,-.109,0]],.032)
-  return (p:Pose,time:number)=>{
-    const f=p.floating, seat=p.seated, a=seat+f
+  return (p:Pose,time:number,support=seating(p),wide=false)=>{
+    const f=p.floating, seat=p.seated
     const drift=Math.sin(time*1.4)
-    chair.visible=laptop.visible=a>.01
-    chair.scale.setScalar(seat+f*.42)
-    chair.position.set(-1.67*f,-1.65*f-(1-a)*1.6,-.22*f)
-    chair.rotation.set(-.25*f,(-34*seat+30*f)*rad,f*(.28-drift*.04))
-    laptop.scale.setScalar(a)
-    const angle=-34*rad
-    laptop.position.set(Math.sin(angle)*1.025*seat+1.72*f,.35*seat+(-.81+.08*drift)*f,Math.cos(angle)*1.025*seat+f*.47)
-    laptop.rotation.set(.12*f,angle*seat+f*.54,-.26*f,'YXZ')
-    mug.visible=f>.01
-    mug.scale.setScalar(f)
-    mug.position.set(-1.78,2.23+.108*drift,.14)
-    mug.rotation.set(.32,.38,-.51-.07*drift)
+    const {chairFlight,laptopFlight,mugFlight}=support
+    const sway=wide ? Math.sin(time*1.08+1.4) : drift
+    const bob=wide ? Math.sin(time*1.63+3.2) : drift
+    keepsakes(wide ? f : 0,time)
+    // 物件离开镜头后才停止绘制。正交镜头下只给远离人物的沙发做透视缩小。
+    chair.visible=laptop.visible=mug.visible=seat+f>0
+    chair.scale.setScalar(1/(1+(wide ? .94 : 1.38)*chairFlight))
+    chair.position.copy(support.chair)
+    if(wide)chair.position.y+=.045*Math.sin(time*.96)*chairFlight
+    chair.rotation.set(-.25*chairFlight,T.MathUtils.lerp(chairFit.yaw,30,chairFlight)*rad,chairFlight*(.28-drift*.04))
+    compress(support.load)
+    shadow(p)
+    laptop.position.copy(support.laptop)
+    laptop.position.y+=.08*sway*laptopFlight
+    laptop.rotation.set(.12*laptopFlight,chairFit.yaw*rad*seat+laptopFlight*.54,(-.26+(wide ? .055*sway : 0))*laptopFlight,'YXZ')
+    mug.position.copy(support.mug)
+    mug.position.y+=.108*bob*mugFlight
+    mug.rotation.set(.32*mugFlight,T.MathUtils.lerp(Math.PI+chairFit.yaw*rad,.38,mugFlight),(-.51-.07*bob)*mugFlight)
   }
 }

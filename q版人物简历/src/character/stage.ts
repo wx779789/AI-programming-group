@@ -1,47 +1,58 @@
+import type { FolderMode } from '../Folder'
+import type { BiographyProgress } from '../biography'
+import { chapterSeconds } from '../chapters'
+import { biographyPose, createExitMotion } from './biographyPose'
+import { watchIntro, type LookNotice } from './gaze'
+import { lightPass } from './lightPass'
+import { canUseWater, rippleField } from './ripple'
+import {seating} from './seat'
 import * as T from 'three'
 import { createActor } from './adapter'
 import { createProps } from './props'
 import { joint, palette, rad } from './materials'
-import { mixPose,poseForView,type PoseId,type View } from './poses'
+import { chapters,fallPose,folderPose,mixPose,poses,poseForView,type PoseId,type View } from './poses'
 
 type Frame = {x:number; y:number; size:number; blur:number; fade:number; extra:number}
 
 function lighting(scene:T.Scene){
-  scene.add(new T.HemisphereLight(0xfff5ed,0xfbc59b,1.17))
-  const sun=new T.DirectionalLight(0xffefdf,2.74)
-  sun.position.set(-4.7,6.8,4.4)
+  scene.add(new T.HemisphereLight(0xffeee0,0xfcd2bb,.84))
+  const sun=new T.DirectionalLight(0xffebd9,3.34)
+  sun.position.set(4.9,5.8,4.2)
   sun.target.position.set(0,1,0)
   sun.castShadow=true
   sun.shadow.mapSize.set(1024,1024)
   Object.assign(sun.shadow.camera,{left:-3.5,right:3.5,top:3.5,bottom:-3.5,near:1,far:18})
   sun.shadow.normalBias=.012
   sun.shadow.bias=-.00028
-  sun.shadow.radius=4
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.radius=3
   sun.shadow.intensity=.78
-  const rim=new T.DirectionalLight(0xffdfae,4.16)
-  rim.position.set(2,1.8,-2.8)
-  const fill=new T.DirectionalLight(0xd2e4ff,.71)
-  fill.position.set(4,1,4)
-  const bounce=new T.DirectionalLight(0xffd39e,.55)
-  bounce.position.set(-2,-.65,3)
+  const rim=new T.DirectionalLight(0xcbd9ff,2.25)
+  rim.position.set(-3.5,1.4,-2.1)
+  const fill=new T.DirectionalLight(0xffddb3,1.95)
+  fill.position.set(4.7,1.6,-3.1)
+  const bounce=new T.DirectionalLight(0xffead4,.46)
+  bounce.position.set(-1,0,3.6)
   scene.add(sun,sun.target,rim,fill,bounce)
   return sun
 }
 
 // 一个渲染器和一份角色实例，镜头位置、画布构图和姿势共享同一过渡进度。
-export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:PoseId,slot:number,viewpoint:View) {
+export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:PoseId,slot:number,viewpoint:View,onLook?:LookNotice,biography?:BiographyProgress) {
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
   if (!gl) throw new Error('WebGL 2 unavailable')
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.setClearColor(0,0)
+  const pass=lightPass(renderer)
   const scene=new T.Scene()
   const sun=lighting(scene)
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,42)
   const world=joint(scene,'stage')
   const c=palette()
-  const actor=createActor(world,c)
+  const anchor=joint(world,'pelvis-anchor')
+  const actor=createActor(anchor,c)
   const props=createProps(world,c)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let layout:Frame[]=[]
@@ -55,16 +66,23 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
       return { x:b.left,y:top,size:b.width,
         extra:el.closest('#portfolio') ? .86*T.MathUtils.smoothstep(room,.8,1) : 0,
         blur:el.closest('#works') ? (innerWidth<=760?5:8) : 0,
-        fade:el.closest('#intro') && innerWidth<=760 ? 1 : 0 }
+        fade:el.closest('#intro') && getComputedStyle(el).maskImage!=='none' ? 1 : 0 }
     })
   }
   measure()
   let start=poseForView(initial,viewpoint),end=start,target=initial,progress=1,pose=start
   let frame=layout[slot],source=frame,goal=slot
   let elapsed=0,previous=performance.now(),request=0,paused=false,disposed=false,dirty=true
-  let lastSize=0, lastDraw=0, resolution=0
+  let lastDraw=0, resolution=0
+  const water=onLook && canUseWater() ? rippleField(renderer) : undefined
+  const exitMotion=createExitMotion()
+  let onCover=true, lastPage=-1
+  let folder:FolderMode='closed', glance=0, retreat=0
+  const canLook=()=>target==='front' && !biography?.cover && scrollY<=0 && progress===1 && !paused && !reduced.matches
+  const gaze=onLook && watchIntro(()=>layout[0],canLook,onLook,water?.waves)
   const resize=new ResizeObserver(()=>{
     measure()
+    water?.waves.clear()
     fitBuffer()
     source=layout[goal]
     dirty=true
@@ -73,40 +91,74 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
   slots.forEach(el=>resize.observe(el))
   const sizeRoot=canvas.parentElement!
   resize.observe(sizeRoot)
-  // 只在视窗变化时分配绘图缓冲区。镜头运动使用合成层缩放。
+  // 视窗变化时重算人物的方形缓冲区，章节间的镜头运动仍使用合成层缩放。
+  let width=1,height=1
   function fitBuffer(){
     const pixels = Math.max(...layout.map(r=>r.size)) * Math.min(devicePixelRatio,1.55)
     resolution=Math.max(1,Math.min(1450,Math.round(pixels)))
-    if(resolution!==lastSize){
-      renderer.setSize(resolution,resolution,false)
-      lastSize=resolution
-    }
+    width=sizeRoot.clientWidth
+    height=sizeRoot.clientHeight
   }
   fitBuffer()
-  function draw(){
+  function draw(now:number){
     const view=pose.camera
     const half=(view.height+frame.extra)/2
-    camera.left=camera.bottom=-half
-    camera.right=camera.top=half
+    // 镜头拉远时方形画布底边可能落在窗口内。向下补足视野，屏幕上的比例和锚点不变。
+    const full=!!water && canLook()
+    const pad=full || !biography ? 0 : Math.max(0,Math.min(frame.size*.6,height-frame.y-frame.size))*(1-frame.fade)
+    // 尾屏给漂浮物留出左右空间。正交视野随画布等比扩展，人物不缩小。
+    const wide=!!biography && width>760
+    const margin=wide ? .17*frame.size*pose.floating : 0
+    const drawSize=frame.size+pad+2*margin
+    const extra=half*(pad+2*margin)/Math.max(1,frame.size)
+    const above=half*2*margin/Math.max(1,frame.size)
+    camera.left=-half-extra
+    camera.right=half+extra
+    camera.top=half+above
+    camera.bottom=-half-2*extra+above
     camera.position.setFromSphericalCoords(12,Math.PI/2-view.pitch*rad,view.yaw*rad)
     camera.lookAt(0,0,0)
     camera.position.add(new T.Vector3(...view.center))
+    const support=seating(pose,wide)
+    anchor.position.copy(support.hips)
+    camera.position.add(support.camera)
     camera.position.y-=frame.extra/2
     camera.updateProjectionMatrix()
     const dynamic=!reduced.matches
-    actor.apply(pose,{target,progress,timeSeconds:elapsed,animated:dynamic})
-    props(pose,dynamic?elapsed:0)
+    const timeline=dynamic && goal<=1 && progress===1 ? biography : undefined
+    actor.apply(pose,{target,progress,timeSeconds:elapsed,animated:dynamic,biography:timeline})
+    props(pose,dynamic?elapsed:0,support,wide)
+    // 首屏需要覆盖墙面，人物的离屏深度与颜色始终保持原来的方形取景。
+    const scale=Math.min(devicePixelRatio,1.55,2200/width,1600/height)
+    const w=full?Math.round(width*scale):resolution, h=full?Math.round(height*scale):resolution
+    if(canvas.width!==w || canvas.height!==h)renderer.setSize(w,h,false)
     Object.assign(canvas.style,{
-      width:resolution+'px',height:resolution+'px',transformOrigin:'0 0',
-      transform:'translate3d('+frame.x+'px,'+frame.y+'px,0) scale('+frame.size/resolution+')',
-      filter:frame.blur>.01?'blur('+frame.blur*resolution/frame.size+'px) brightness('+(1-frame.blur*.024)+')':'none',
-      maskImage:frame.fade>.5?'linear-gradient(black 78%,transparent 99%)':'none',
+      width:(full?width:resolution)+'px',height:(full?height:resolution)+'px',transformOrigin:'0 0',
+      transform:full?'none':'translate3d('+(frame.x-pad/2-margin)+'px,'+(frame.y-margin)+'px,0) scale('+drawSize/resolution+')',
+      filter:frame.blur>.01?'blur('+frame.blur*resolution/drawSize+'px) brightness('+(1-frame.blur*.024)+')':'none',
+      maskImage:!full && frame.fade>0
+        ? 'linear-gradient(black '+(100-22*Math.min(1,frame.fade*4))+'%,transparent 100%)' : 'none',
     })
-    renderer.render(scene,camera)
+    const wet=full && water.waves.active && water.draw(camera,now,width,height)
+    const bounds=full?frame:{x:0,y:0,size:resolution,fade:0}
+    pass.draw(scene,camera,resolution,bounds,full?width:resolution,full?height:resolution,wet?water:undefined)
+    canvas.dataset.ripple=wet?'active':full?'idle':'off'
     canvas.dataset.pose=target
-    canvas.dataset.settled=String(progress===1)
+    canvas.dataset.settled=String(progress===1 && Number.isInteger(biography?.page ?? goal))
     sizeRoot.style.setProperty('--motion',String(progress))
     dirty=false
+  }
+  function blendFrame(a:Frame,b:Frame,t:number){
+    if(t===0)return a
+    if(t===1)return b
+    const blend=(key:keyof Frame)=>a[key]+(b[key]-a[key])*t
+    return {x:blend('x'),y:blend('y'),size:blend('size'),blur:blend('blur'),fade:blend('fade'),extra:blend('extra')}
+  }
+  // 先确定目录这一端的构图，再与相邻章节混合。进入画廊时不会重新经过打字近景。
+  function directoryFrame(compact:boolean){
+    const size=Math.min(width*(compact ? .74 : .37),height*(compact ? .46 : .61))
+    const back={x:width-size*.82,y:height-size*.94,size,blur:compact?3.5:4.5,fade:0,extra:0}
+    return blendFrame(layout[2],back,T.MathUtils.smoothstep(retreat,0,1))
   }
   function render(now:number){
     request=0
@@ -115,15 +167,64 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
     previous=now
     if (!paused && !reduced.matches){
       elapsed+=step
-      progress=Math.min(1,progress+step/(start.camera.height===end.camera.height ? .55 : .86))
+      progress=Math.min(1,progress+step/(start.camera.height===end.camera.height ? .55 : chapterSeconds))
     }
     if (reduced.matches) progress=1
-    if (dirty || progress<1 || canvas.dataset.settled!=='true' || now-lastDraw>1000/30-1) {
-      pose=mixPose(start,end,progress)
-      const t=progress*progress*(3-2*progress)
-      const blend=(key:keyof Frame)=>source[key]+(layout[goal][key]-source[key])*t
-      frame={x:blend('x'),y:blend('y'),size:blend('size'),blur:blend('blur'),fade:blend('fade'),extra:blend('extra')}
-      draw()
+    // 点击卡片后继续向画廊退远。只有在目录原地关合时才回到打字近景。
+    const page=biography?.page ?? goal
+    const advance=(value:number,open:boolean,seconds:number)=>
+      reduced.matches ? Number(open) : T.MathUtils.clamp(value+(open?1:-1)*step/seconds,0,1)
+    const toGallery=page>2 && page<3
+    const nextGlance=toGallery ? glance : advance(glance,folder!=='closed',.32)
+    const nextRetreat=toGallery ? retreat : advance(retreat,folder==='open',.54)
+    if(glance!==nextGlance || retreat!==nextRetreat)dirty=true
+    glance=nextGlance
+    retreat=nextRetreat
+    // 追视和回正期间紧跟显示刷新，停稳后降低待机帧率。
+    const fps=gaze?.moving || water?.waves.active ? 60 : 30
+    if (biography?.page!==undefined && lastPage!==biography.page) dirty=true
+    if (dirty || progress<1 || canvas.dataset.settled!=='true' || now-lastDraw>1000/fps-1) {
+      let destination=end, framing=layout[goal]
+      if (biography && Math.abs(page-goal)>1 && !reduced.matches) {
+        // 跨章点击时等待 React 指定新目标，保留上一帧作为过渡起点。
+        schedule()
+        return
+      }
+      lastPage=page
+      const compact=width<=760 && width<=height*1.2
+      if (biography && page<=1 && !reduced.matches) {
+        const {cover}=biography
+        // 读取最后一个追视姿势后再清空惯性，回到顶部时从正面重新追视。
+        const returning=exitMotion(cover,progress===1 ? pose : poses.front)
+        if (cover>0 && onCover) gaze?.reset()
+        onCover=cover===0
+        const sample=biographyPose(biography,returning,compact)
+        destination=sample.pose
+        framing=blendFrame(layout[0],layout[1],sample.pullback)
+      } else {
+        onCover=false
+        exitMotion(1,poses.front)
+        if (biography && page>1 && !reduced.matches) {
+          const from=Math.floor(page), to=Math.ceil(page), t=page-from
+          const at=(index:number)=>{
+            if(index===1)return biographyPose(biography,poses.front,compact).pose
+            if(index===2 && glance)return folderPose(glance)
+            return poses[chapters[index]]
+          }
+          const frameAt=(index:number)=>index===2 && retreat ? directoryFrame(compact) : layout[index]
+          const falling=width>760 && from===3 && to===4
+          destination=falling ? fallPose(t) : mixPose(at(from),at(to),t)
+          framing=blendFrame(frameAt(from),frameAt(to),t*t*(3-2*t))
+          if(falling)framing={...framing,blur:layout[3].blur*(1-T.MathUtils.smoothstep(t,0,.18))}
+        } else if(biography && goal===2 && reduced.matches){
+          destination=folderPose(glance)
+          framing=directoryFrame(compact)
+        }
+      }
+      pose=mixPose(start,destination,progress)
+      if (gaze && canLook()) pose=gaze.apply(pose,Math.min(.06,(now-lastDraw)/1000))
+      frame=blendFrame(source,framing,progress*progress*(3-2*progress))
+      draw(now)
       lastDraw=now
     }
     if(!paused&&!reduced.matches)schedule()
@@ -132,16 +233,28 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
     if(!request&&!disposed)request=requestAnimationFrame(render)
   }
   function wake(){
+    if (!canLook()) gaze?.reset()
     previous=performance.now()
     dirty=true
     schedule()
   }
+  function scroll(){
+    // 每个滚动帧都取样，静止后恢复待机帧率。
+    if (!reduced.matches) dirty=true
+  }
+  if(biography) window.addEventListener('scroll',scroll,{passive:true})
   document.addEventListener('visibilitychange',wake)
   reduced.addEventListener('change',wake)
   // 首帧就让 GPU 准备好椅子和电脑的材质，避免它们首次出现时编译着色器。
   void renderer.compileAsync(scene,camera)
   render(previous)
   return {
+    setFolder(mode:FolderMode){
+      if(folder===mode)return
+      folder=mode
+      dirty=true
+      schedule()
+    },
     select(next:PoseId,index:number,view:View) {
       if(next===target && index===goal && view===viewpoint)return
       viewpoint=view
@@ -149,8 +262,10 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
       start=pose
       target=next
       source=frame
+      // 相邻章节直接使用滚动进度。跨章直达从当前姿势做一次平滑过渡。
+      const scrub=biography && Math.abs(index-goal)<=1
       goal=index
-      progress=(reduced.matches||paused)?1:0
+      progress=(reduced.matches||paused||scrub)?1:0
       canvas.dataset.settled='false'
       wake()
     },
@@ -161,8 +276,10 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
     destroy(){
       disposed=true
       cancelAnimationFrame(request)
+      window.removeEventListener('scroll',scroll)
       document.removeEventListener('visibilitychange',wake)
       reduced.removeEventListener('change',wake)
+      gaze?.dispose()
       resize.disconnect()
       actor.dispose?.()
       sun.shadow.dispose()
@@ -178,6 +295,8 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
         if ('map' in mat && mat.map instanceof T.Texture)mat.map.dispose()
         mat.dispose()
       })
+      water?.dispose()
+      pass.dispose()
       renderer.dispose()
     },
   }

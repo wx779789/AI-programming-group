@@ -74,7 +74,7 @@ function grain(type:'wool'|'rib'|'cloth'|'leather') {
             +9*Math.sin(y*62+3*Math.sin(x*23))+6*Math.sin(x*87+wrinkles*4)+(random()-.5)*59
       }else if(type==='wool'){
         const thread=32*x+.9*Math.abs(Math.sin(y*12))
-        g=207+22*Math.cos(thread*2)+12*Math.sin(24*y+1.3*Math.sin(thread))+(random()-.5)*32
+        g=212+13*Math.cos(thread*2)+14*Math.sin(24*y+1.3*Math.sin(thread))+(random()-.5)*49+11*Math.sin(5*x+Math.sin(7*y))*Math.sin(4*y)
       }else if(type==='rib')g=203+32*Math.cos(64*x)+15*Math.sin(128*x)+(random()-.5)*30
       else g=216+(random()-.5)*63+6*Math.cos(128*y)
       pixels.data[index]=pixels.data[index+1]=pixels.data[index+2]=g
@@ -87,33 +87,6 @@ function grain(type:'wool'|'rib'|'cloth'|'leather') {
 export function standard(color:string, roughness=.68, map?:T.Texture,bumpScale=.005) {
   return new T.MeshStandardMaterial({color,roughness,map:map||null,bumpMap:map||null,bumpScale})
 }
-// 球面贴图的正面位于 U = .25。眼窝、脸颊和下颌的色泽随头部一起转动。
-function complexion() {
-  return paint(512, ctx=>{
-    ctx.fillStyle='#fff6ee'
-    ctx.fillRect(0,0,512,512)
-    const tint=(x:number,y:number,w:number,h:number,color:string)=>{
-      ctx.save()
-      ctx.translate(x,y)
-      ctx.scale(w,h)
-      const g=ctx.createRadialGradient(0,0,0,0,0,1)
-      g.addColorStop(0,color)
-      g.addColorStop(1,'rgba(255,161,134,0)')
-      ctx.fillStyle=g
-      ctx.fillRect(-1,-1,2,2)
-      ctx.restore()
-    }
-    for(const s of [-1,1]){
-      tint(128+54*s,304,39,45,'#ff8176cd')
-      tint(128+33*s,246,37,53,'#ab5744ad')
-      tint(128+102*s,275,33,96,'#c85a38aa')
-    }
-    tint(128,333,50,32,'#e5695977')
-    tint(128,476,166,116,'#a24e424b')
-    tint(128,110,152,63,'#713027bb')
-  })
-}
-
 // 顺着发束生成细微的纵向纹理，发根和发尖略深。
 function hairTexture(){
   return paint(512,ctx=>{
@@ -160,15 +133,22 @@ export function palette() {
   fabric.repeat.set(1.8,1.8)
   return {
     skin:standard('#eca174',.6),
-    face:standard('#ffc39e',.66,complexion(),.0005),
+    face:new T.MeshStandardMaterial({roughness:.64,vertexColors:true,side:T.DoubleSide}),
+    enamel:new T.MeshStandardMaterial({roughness:.45,vertexColors:true,side:T.DoubleSide}),
+    mouth:standard('#34111a',.88),
+    eyes:standard('#fff3da',.44),
+    nostril:standard('#7c2f20',.77),
+    blush:standard('#ea9167',.64),
+    lid:standard('#c86b48',.79),
+    tongue:new T.MeshStandardMaterial({vertexColors:true,roughness:.43,side:T.DoubleSide}),
     ear:standard('#ca6449',.74),
     nose:standard('#f89875',.58),
-    hair:standard('#362b30',.48,locks,.014),
-    strand:standard('#44333a',.47,locks,.017),
-    deep:standard('#231f2b',.48,locks,.012),
+    hair:standard('#382e31',.6,locks,.037),
+    strand:standard('#493940',.61,locks,.039),
+    deep:standard('#231f2b',.59,locks,.028),
     frame:standard('#231922',.25),
     brass:new T.MeshStandardMaterial({color:'#efa747',metalness:.34,roughness:.32}),
-    shirt:standard('#363840',.88,wool,.017),
+    shirt:new T.MeshStandardMaterial({color:'#414045',roughness:.85,map:wool,bumpMap:wool,bumpScale:.034,vertexColors:true,side:T.DoubleSide}),
     knit:standard('#e49632',.76,knit,.02),
     hem:standard('#282730',.82,knit,.024),
     stitch:standard('#53505a',.9),

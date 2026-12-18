@@ -1,5 +1,6 @@
 @import '@fontsource/anton/latin-400.css';
 @import './folder.css';
+@import './resume.css';
 
 :root {
   font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
@@ -13,12 +14,12 @@
   --textures: url('./assets/textures.png');
 }
 *{box-sizing:border-box}
-html { scroll-behavior:smooth;scroll-snap-type:y proximity }
+html { scroll-behavior:smooth }
 body,h1,h2,h3,p,blockquote {margin:0}
 body{min-width:300px;line-height:1.6}
-body::before,body::after{content:"";inset:0;position:fixed;pointer-events:none;z-index:-1}
+body::before,body::after{content:"";inset:0;position:fixed;pointer-events:none;z-index:-3}
 body::before{background:var(--textures) no-repeat left top/201% 201%}
-body::after{background:linear-gradient(90deg,#201b14aa 0%,#34291e20 36%,#24171008 65%,#1b1914a1),linear-gradient(#201c1759,transparent 25%,transparent 70%,#1b16107d)}
+body::after{z-index:-1;background:linear-gradient(90deg,#201b14aa 0%,#34291e20 36%,#24171008 65%,#1b1914a1),linear-gradient(#201c1759,transparent 25%,transparent 70%,#1b16107d)}
 a,button {color:inherit; text-decoration:none;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit}
 button{background:none;border:0;padding:0;cursor:pointer}
@@ -61,31 +62,33 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffce
 .present{background-position:right top;right:-.7vw;bottom:-2px;width:min(63vw,94svh);clip-path:inset(0 0 0 .75%)}
 .seated{background-position:left bottom;clip-path:inset(1.8% 1% 0 0)}
 .float{background-position:right bottom;clip-path:inset(1.8% 0 0 1.2%)}
-.intro-left,.note,.welcome,.summary,.experience,.portfolio-heading,.goodbye,.exit-links{position:absolute}
-.intro-left,.summary,.portfolio-heading,.goodbye{left:var(--gutter)}
-.intro-left,.note{top:18%}
-.intro-left h1{margin:1svh 0 2.5svh;font-size:clamp(64px, min(6.55vw,11.5svh),145px)}
-.intro-left p,.note blockquote,.summary-copy,.experience p,.portfolio-heading p{line-height:1.78;text-shadow:0 1px 5px #21160966}
+.intro-left,.note,.welcome,.portfolio-heading,.goodbye,.exit-links{position:absolute}
+.intro-left,.portfolio-heading,.goodbye{left:var(--gutter)}
+.intro .face{width:min(99svh,70vw)}
+.intro-left,.note{top:17.5%}
+.intro-left{max-width:22.8vw}
+.intro-left p span{display:block;text-wrap:balance}
+.intro-left h1{margin:1.1svh 0 2.4svh;font-size:clamp(56px,min(6.45vw,11.4svh),96px)}
+.intro-left p,.note blockquote,.portfolio-heading p{line-height:1.78;text-shadow:0 1px 5px #21160966}
+.intro-left p,.note blockquote{font-size:clamp(16px,1.25vw,18px)}
 .intro-left .pill{margin-top:3.2svh}
+.intro-left .arrow,.welcome .arrow{transition:translate .18s}
+.intro-left .pill:hover .arrow,.welcome:hover .arrow{translate:2px -2px}
 .note,.welcome{right:var(--gutter);text-align:right}
-.note h2{font-size:clamp(26px,2.35vw,54px)}
-.note blockquote{margin:2.2svh 0 .45em;letter-spacing:.04em}
+.note h2{font-size:clamp(25px,2.24vw,38px)}
+.note blockquote{margin:2.2svh 0 .45em;letter-spacing:.05em}
 .note blockquote span{display:block}
-.note cite{font-size:.89em;font-style:normal}
-.welcome{bottom:14%;display:grid;gap:.25em}
-.welcome strong{font-size:clamp(22px,1.9vw,42px)}
-.welcome .micro{font-size:.7em}
-.summary{top:15.8%;width:22vw}
-.summary h2{font-size:clamp(44px,min(5.3vw,9.5svh),112px);margin:.8svh 0 2.3svh}
-.summary h3,.experience h3{font-size:clamp(22px,2vw,41px);line-height:1.4}
-.summary h3::after{content:"";display:block;height:1px;width:2.2em;background:#fff5de98;margin:2.5svh 0}
-.summary-copy{font-size:clamp(14px,1.18vw,23px)}
-.summary .text-action{margin-top:2svh}
-.experience{left:29%;top:25%;width:28%;max-width:580px;color:#f6e8cf}
-.experience h3{margin:1.4svh 0}
-.experience p{max-width:17em;line-height:1.7;text-wrap:pretty}
-.experience .micro{font-size:.8em}
-.watermark{position:absolute;left:29%;bottom:21%;font-size:min(10.5vw,17svh);opacity:.2;z-index:-2}
+.note cite{font-size:clamp(13px,1.04vw,16px);font-style:normal;color:#f8ead3}
+.note cite span{font-size:.88em}
+.welcome{bottom:14%;display:grid;min-height:48px;text-shadow:0 1px 5px #21160955}
+.welcome>span{grid-area:1/1;display:grid;justify-items:end;gap:.35em;align-content:center;transition:opacity .16s,translate .2s}
+.welcome strong{font-size:clamp(18px,1.66vw,27px)}
+.welcome .micro,.intro-scroll{font-size:clamp(10px,.81vw,14px)}
+.welcome .arrow{width:1.3em;height:1.3em;margin-top:-.2em}
+.welcome .reaction,.welcome[data-looking=true]:not(:is(:hover,:focus-visible)) .invitation{opacity:0;translate:0 4px}
+.welcome[data-looking=true]:not(:is(:hover,:focus-visible)) .reaction{opacity:1;translate:0}
+.intro-scroll{position:absolute;bottom:6.1%;left:50%;transform:translateX(-50%);padding:12px 20px;white-space:nowrap}
+.intro-scroll:hover{color:#ffd185}
 .portfolio .seated{width:min(67vw,110svh);right:-3%;top:12%}
 .portfolio-heading{top:13%}
 .portfolio-heading>div{display:flex;align-items:center;gap:2.3vw;margin-top:1.5svh}
@@ -127,29 +130,42 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffce
 /* 主图中心固定在视口中轴，不受右边人物影响。 */
 .carousel{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);width:min(82vw,143svh);height:min(25vw,44svh);perspective:1900px}
 .cover,.turn{position:absolute;top:50%;transform:translateY(-50%);overflow:hidden}
-.cover{height:100%;width:46%;box-shadow:0 17px 22px #21160785;background:#584327;border:1.5px solid #ffda99;border-radius:min(1.55vw,24px);text-align:left;isolation:isolate}
-.cover.current{left:27%;z-index:2}
-.cover.before,.cover.after{height:84%;width:32%;border-color:#dec199}
-.cover.before{left:9%;transform:translateY(-50%) rotateY(19deg)}
-.cover.after{right:9%;transform:translateY(-50%) rotateY(-19deg)}
+/* 连续五个位置共用一条路径，封面和说明随同一张卡片移动。 */
+.carousel{
+  --slide:520ms cubic-bezier(.22,.72,.22,1);
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none
+}
+.cover{
+  left:50%;width:46%;height:100%;translate:var(--drag,0px) 0;
+  transform:translate(-50%,-50%) rotateY(0deg);
+  box-shadow:0 17px 22px #21160785;background:#584327;border:1.5px solid #ffda99;
+  border-radius:min(1.55vw,24px);text-align:left;isolation:isolate;
+  transition:left var(--slide),width var(--slide),height var(--slide),transform var(--slide),
+    translate var(--slide),opacity .36s,border-color .36s;
+}
+.cover.current{z-index:2}
+.cover:not(.current){height:84%;width:21%;border-color:#dec199}
+.cover.before,.cover.far-left{left:18.25%;transform:translate(-50%,-50%) rotateY(16deg)}
+.cover.after,.cover.far-right{left:81.75%;transform:translate(-50%,-50%) rotateY(-16deg)}
+.cover.far-left,.cover.far-right{opacity:0;height:73%;pointer-events:none}
+.cover.far-left{left:-3%}
+.cover.far-right{left:103%}
+.carousel[data-dragging] .cover{transition:none;cursor:grabbing}
 .artwork{position:absolute;inset:0;background:var(--textures) no-repeat;background-size:202% 202%;transition:scale .3s;z-index:-1}
 .artwork.nature{background-position:99.6% .2%}
 .artwork.campus{background-position:.2% 99.6%}
 .artwork.timer{background-position:99.6% 99.6%}
-/* 侧图只裁切画面，保留封面的原始宽高比。 */
-.cover:not(.current) .artwork{height:100%;width:auto;right:auto;aspect-ratio:1.5;transform:translateX(-50%)}
-.cover.after .artwork{left:76%}
-.cover.before .artwork{left:28%}
+/* 图片按高度居中裁切，收窄卡片时不压扁画面。 */
+.cover .artwork{left:50%;right:auto;width:auto;height:100%;min-width:100%;aspect-ratio:1.5;transform:translateX(-50%);transform-origin:0 50%}
 .cover:hover .artwork{scale:1.035}
 .cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 41%,#24150511 51%,#160e08e8)}
-.caption{position:absolute;bottom:6%;left:5%;right:4%;color:#fff9ee;font-size:clamp(14px,1.2vw,24px);text-shadow:0 1px 4px #1b100c}
-.caption b,.caption span{display:block}
-.caption b{font-size:1.82em;line-height:1.4}
+.caption{position:absolute;bottom:6%;left:5%;right:4%;white-space:nowrap;transition:opacity .25s,font-size var(--slide),left var(--slide);color:#fff9ee;font-size:clamp(14px,1.2vw,24px);text-shadow:0 1px 4px #1b100c}
+.caption b,.caption span{display:block;overflow:hidden;text-overflow:ellipsis}
+.caption b{font-size:1.82em;line-height:1.4;transition:font-size var(--slide)}
 .cover:not(.current) .caption{font-size:clamp(13px,1vw,20px)}
 .cover:not(.current) b{font-size:1.52em}
-.cover.after .caption{left:49%}
-.cover.before .caption{right:46%}
-.turn{border:1px solid;border-radius:50%;width:clamp(42px,3.2vw,64px);aspect-ratio:1;display:grid;place-items:center}
+.cover:not(.current) .caption{left:9%}
+.turn{z-index:3;border:1px solid;border-radius:50%;width:clamp(42px,3.2vw,64px);aspect-ratio:1;display:grid;place-items:center}
 .turn.prev{left:3%}
 .turn.next{right:3%}
 .works-bottom{position:absolute;bottom:9.3%;left:var(--gutter);right:var(--gutter);display:flex;justify-content:space-between;align-items:flex-end}
@@ -164,6 +180,23 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffce
 .goodbye p{font-size:1.25em;letter-spacing:.03em;margin-bottom:1em}
 .exit-links{left:var(--gutter);bottom:18%}
 .exit-links .back-link{color:var(--ink);background:var(--paper)}
+@media (min-width:761px){
+  .contact .float{width:min(56vw,84svh);left:61%;right:auto;top:51%;transform:translate(-50%,-50%)}
+  .goodbye{top:16%;opacity:clamp(0,calc((var(--chapter-alpha,1) - .3) * 2),1)}
+  /* 等画廊退开后再引入按钮，抵消尾屏上滑时靠近进度线的那段位移。 */
+  .contact-actions{
+    position:absolute;left:var(--gutter);bottom:13%;display:grid;justify-items:start;gap:2svh;max-width:29vw;
+    opacity:clamp(0,calc((var(--chapter-alpha,1) - .78) * 4.55),1);
+    translate:0 calc((var(--chapter-alpha,1) - 1) * 42svh);
+  }
+  .contact-actions .exit-links{position:static;flex-wrap:wrap;justify-content:flex-start}
+  .contact-actions .text-action{overflow-wrap:anywhere}
+  .contact-actions .back-link:hover{background:#ffcc73}
+}
+@media (min-width:761px) and (max-width:1230px){
+  .contact .float{top:48%}
+  .contact-actions{max-width:22vw}
+}
 body:has(dialog[open]){overflow:hidden}
 dialog{width:min(540px,90vw);border:none;border-radius:22px;max-height:84svh;padding:0;color:#3c3021;background:#fff6e2;box-shadow:0 40px 120px #0006}
 dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
@@ -171,8 +204,6 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
 .sheet h2{font-size:30px;margin-right:30px}
 .sheet p{line-height:1.8;margin:.5em 0}
 .dismiss{position:absolute;right:12px;top:12px;width:44px;height:44px;font-size:30px}
-.history{margin-top:24px;padding-top:18px;border-top:1px solid #3b302448}
-.history h3{margin-top:8px}
 .detail-art{position:relative;isolation:isolate;border-radius:12px;overflow:hidden;aspect-ratio:1.5;margin:1em 0}
 .demo-image{position:absolute;inset:0;transform-origin:70% bottom;z-index:-1}
 .demo-image .face{left:68%}
@@ -186,15 +217,6 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
 @media (max-aspect-ratio: 6/5) and (min-width:761px){
   .topbar nav{gap:16px}
   .signature .micro{display:none}
-  .intro-left{top:15%}
-  .intro-left p{max-width:17em;font-size:15px}
-  .intro .face{width:82vw}
-  .intro .note{top:16%}
-  .intro .welcome{bottom:9%}
-  .resume .present{width:82vw;right:-11vw}
-  .summary{width:26vw}
-  .experience,.watermark{left:34%}
-  .experience{top:20%;width:35%}
   .portfolio .seated{width:88vw;right:-19vw;top:27%}
   .portfolio-heading .display{font-size:6.5vw}
   .portfolio-heading>div{display:block}
@@ -204,8 +226,9 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
   .carousel{width:99vw;height:34vw}
   .works .seated{width:66vw;right:-19vw;bottom:1%}
   .works-bottom{bottom:13%}
-  .contact .float{width:77vw;right:1%;top:23%}
+  .contact .float{width:min(62vw,69svh);left:58%;top:50%}
   .goodbye{top:14%}
+  .contact-actions{max-width:90vw;bottom:11%}
 }
 
 @media (max-width: 760px) {
@@ -225,29 +248,6 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
   .progress .micro{font-size:11px}
   .chapter{min-height:640px;font-size:16px}
   .micro{font-size:11px}
-  .intro-left{top:11%;bottom:9.8%;width:88%;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.55}
-  .intro-left .display{font-size:clamp(40px,12.5vw,72px);margin-top:1svh}
-  .intro-left .display br{display:none}
-  .intro-left p{margin-top:auto;font-size:15px;text-wrap:balance}
-  .intro-left .pill{margin-top:1.6svh}
-  .intro .face{width:min(108vw,53svh);bottom:24%;mask-image:linear-gradient(black 78%,transparent 99%)}
-  .intro .welcome,.note .display{display:none}
-  .intro .note{top:22.7%;right:0;width:100%;font-size:12px;text-align:center}
-  .note blockquote,.note cite,.note blockquote span{display:inline;letter-spacing:0}
-  .note cite{margin-left:.35em}
-  .summary{width:88vw;top:11%}
-  .summary h2{font-size:clamp(32px,8.2vw,54px);margin:1svh 0}
-  .summary h2 br{display:none}
-  .summary h3{font-size:20px}
-  .summary h3::after{display:none}
-  .summary-copy{font-size:13px;margin-top:4px}
-  .summary .text-action{margin-top:0;font-size:14px}
-  .experience{top:43%;left:var(--gutter);width:59%;text-shadow:0 1px 6px #2c2415a6}
-  .experience .micro{font-size:11px}
-  .experience h3{font-size:19px;margin:6px 0}
-  .experience p{font-size:14px}
-  .resume .present{width:min(93vw,50svh);right:-6%;bottom:0}
-  .watermark{left:var(--gutter);bottom:25%;font-size:18vw}
   .portfolio-heading{top:10%;text-align:center;width:88%;left:var(--gutter)}
   .portfolio-heading>div{display:block;margin-top:.5em}
   .portfolio-heading .display{font-size:clamp(36px,10.4vw,65px)}
@@ -260,11 +260,13 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
   .filters button{font-size:14px;padding:5px 13px;min-height:40px}
   .works .seated{width:min(85vw,44svh);top:29%;right:-12vw;filter:blur(5px) brightness(.8)}
   .carousel{top:56%;height:min(54vw,31svh);width:100vw}
-  .cover.current{width:76%;left:12%}
-  .cover{border-radius:14px}
-  .cover.before{left:-24%}
-  .cover.after{right:-24%}
-  .cover:not(.current) .caption{display:none}
+  .cover{width:76%;border-radius:14px}
+  .cover:not(.current){width:32%}
+  .cover.before{left:-8%}
+  .cover.after{left:108%}
+  .cover.far-left{left:-48%}
+  .cover.far-right{left:148%}
+  .cover:not(.current) .caption{opacity:0}
   .caption{font-size:14px}
   .caption b{font-size:21px}
   .turn{width:42px;z-index:3;background:#191713cd}
@@ -281,13 +283,52 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
   .demo-image .face{width:min(93vw,46svh);left:70%}
 }
 @media (max-height:680px) and (max-width:760px){
-  .intro .face{width:47svh;bottom:27%}
-  .resume .present{width:40svh}
-  .summary{top:10%}
-  .experience{top:44%}
   .portfolio .seated{top:29%}
   .works .seated{top:32%}
-  .intro .note{top:23%}
+}
+@media (max-width:1130px) and (min-width:761px) and (min-aspect-ratio:6/5){
+  .note cite span{display:block}
+  .signature .micro{display:none}
+}
+@media (max-width:760px) and (min-height:541px),(max-aspect-ratio:6/5){
+  .intro{
+    display:grid;grid-template-columns:100%;grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
+    place-items:center;text-align:center;
+    padding:max(10svh,66px) var(--gutter) max(9svh,60px);
+  }
+  .intro-left{display:contents}
+  .intro-left .micro{grid-row:1}
+  .intro-left .display{grid-row:2;font-size:clamp(44px,min(12.5vw,7svh),56px);margin:.8svh 0 0}
+  .intro-left .display br{display:none}
+  .intro .face{grid-row:3;position:relative;inset:auto;transform:none;width:auto;height:100%;max-height:118vw;mask-image:linear-gradient(black 78%,transparent 100%)}
+  .intro-left p{grid-row:4;line-height:1.6;font-size:clamp(16px,2.2vw,18px);text-wrap:balance}
+  .intro-left .pill{grid-row:6;margin-top:2.1svh}
+  .intro .note{grid-row:5;text-align:center;position:static;color:#f6e5cb;line-height:1.5;margin-top:1.1svh}
+  .note blockquote,.note cite,.note blockquote span{font-size:clamp(13px,3.4vw,16px);display:inline;letter-spacing:0;line-height:1.5}
+  .note cite{margin-left:.28em}
+  .note cite span,.intro .welcome,.note .display,.intro-scroll{display:none}
+  .step-link{height:44px;top:45%}
+}
+@media (max-height:700px) and (max-width:760px){
+  .intro{min-height:540px}
+  .intro-left .micro{display:none}
+  .intro-left .display{margin:0}
+  .intro-left .pill{margin-top:1.3svh}
+}
+@media (max-height:540px) and (min-aspect-ratio:6/5){
+  .intro{min-height:340px}
+  .intro .face{width:min(93svh,64vw)}
+  .intro-left,.intro .note{top:19%}
+  .intro-left{max-width:26vw}
+  .intro-left .micro,.intro-scroll,.note cite span{display:none}
+  .intro-left h1{font-size:min(6.4vw,10.6svh);margin:0 0 2svh}
+  .intro-left p,.note blockquote{font-size:clamp(13px,1.7vw,16px);line-height:1.45;text-wrap:balance}
+  .intro-left .pill{margin-top:2.5svh;font-size:14px;padding:5px 13px}
+  .intro .note h2{font-size:clamp(18px,3vw,25px)}
+  .note cite{font-size:12px}
+  .welcome strong{font-size:clamp(14px,2vw,17px)}
+  .progress{bottom:27px}
+  .step-link{top:32%;height:36px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto;scroll-snap-type:none}
