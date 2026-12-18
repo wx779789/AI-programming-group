@@ -2,6 +2,7 @@ import type { BiographyProgress } from '../biography'
 import type { Group } from 'three'
 import type { Palette } from './materials'
 import type { Pose, PoseId } from './poses'
+import { teamActor } from './teamActor'
 import { createMannequin } from './mannequin'
 
 // pose 是插值后的关节目标，target / progress 供带命名动画片段的模型使用。
@@ -19,7 +20,7 @@ export type Actor = {
   dispose?(): void
 }
 
-// 临时人偶节点 → 推荐 GLB 名称。左右按角色自身定义。
+// 后续带原生动画的 GLB 推荐名。当前静态模型的绑定由 teamActor.ts 负责。
 // 替换时只需在这个模块加载资源、校正基准姿势并返回同一个 Actor 接口。
 export const glbMapping = {
   bones: {
@@ -42,6 +43,11 @@ export const glbMapping = {
   },
 } as const
 
-export function createActor(parent:Group, materials:Palette):Actor {
+export function createActor(parent:Group, materials:Palette,model:Group|null):Actor {
+  const team=model && teamActor(model,materials)
+  if(team){
+    parent.add(team.root)
+    return team
+  }
   return createMannequin(parent,materials)
 }

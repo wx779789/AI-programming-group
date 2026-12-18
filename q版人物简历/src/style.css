@@ -207,6 +207,7 @@ dialog::backdrop{background:#17150ec7;backdrop-filter:blur(6px)}
 .detail-art{position:relative;isolation:isolate;border-radius:12px;overflow:hidden;aspect-ratio:1.5;margin:1em 0}
 .demo-image{position:absolute;inset:0;transform-origin:70% bottom;z-index:-1}
 .demo-image .face{left:68%}
+@media(min-width:761px){.demo-image .face{width:calc(min(94svh,62vw)*var(--zoom,1))}}
 .demo form{position:absolute;top:50%;transform:translateY(-50%);left:9%;width:clamp(260px,21vw,410px);display:grid;gap:18px}
 .demo h1{font-size:clamp(40px,4vw,88px);line-height:1.2}
 .demo label{font-size:15px;display:grid;gap:.4em}

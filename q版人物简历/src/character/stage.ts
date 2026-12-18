@@ -7,6 +7,7 @@ import { lightPass } from './lightPass'
 import { canUseWater, rippleField } from './ripple'
 import {seating} from './seat'
 import * as T from 'three'
+import { loadModel } from './teamActor'
 import { createActor } from './adapter'
 import { createProps } from './props'
 import { joint, palette, rad } from './materials'
@@ -37,10 +38,15 @@ function lighting(scene:T.Scene){
   return sun
 }
 
-// 一个渲染器和一份角色实例，镜头位置、画布构图和姿势共享同一过渡进度。
-export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:PoseId,slot:number,viewpoint:View,onLook?:LookNotice,biography?:BiographyProgress) {
+// 先确认设备能画 3D，避免静态后备页下载整份 GLB。
+export async function prepareStage(canvas:HTMLCanvasElement,signal:AbortSignal){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true})
-  if (!gl) throw new Error('WebGL 2 unavailable')
+  if(!gl)throw new Error('WebGL 2 unavailable')
+  return {gl,model:await loadModel(signal)}
+}
+
+// 一个渲染器和一份角色实例，镜头位置、画布构图和姿势共享同一过渡进度。
+export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:PoseId,slot:number,viewpoint:View,{gl,model}:Awaited<ReturnType<typeof prepareStage>>,onLook?:LookNotice,biography?:BiographyProgress) {
   const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFShadowMap
@@ -52,7 +58,8 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
   const world=joint(scene,'stage')
   const c=palette()
   const anchor=joint(world,'pelvis-anchor')
-  const actor=createActor(anchor,c)
+  const actor=createActor(anchor,c,model)
+  canvas.dataset.model=actor.root===model ? 'team' : 'placeholder'
   const props=createProps(world,c)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let layout:Frame[]=[]

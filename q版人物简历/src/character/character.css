@@ -32,3 +32,11 @@
   .studio-window{bottom:185px;width:min(100vw,48svh)}
 }
 @media (prefers-reduced-motion:reduce){.player button+button{display:none}.player{grid-template-columns:1fr}}
+
+@media(min-width:761px){
+  .actor-stage[data-mode=loading]::after{
+    content:'角色加载中…';position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);
+    font-size:14px;letter-spacing:.12em;animation:actor-wait .2s .45s both
+  }
+  @keyframes actor-wait{from{opacity:0}to{opacity:.78}}
+}

@@ -23,18 +23,22 @@ export function Character({ pose, slot, paused=false, view='page', onLook, biogr
   },[pose,slot,paused,view])
   useEffect(()=>{
     let released=false
+    const loading=new AbortController()
     const surface=canvas.current!
     const fallback=()=>{
+      loading.abort()
       stage.current?.destroy()
       stage.current=null
       if (!released) setMode('fallback')
     }
     surface.addEventListener('webglcontextlost',fallback)
-    import('./stage').then(({mountStage})=>{
+    import('./stage').then(async ({mountStage,prepareStage})=>{
       if(released)return
+      const prepared=await prepareStage(surface,loading.signal)
+      if(loading.signal.aborted)return
       const {pose,slot,paused,view}=config.current
       const slots=Array.from(document.querySelectorAll<HTMLElement>('[data-actor-slot]'))
-      stage.current=mountStage(surface,slots,pose,slot,view,onLook,biography)
+      stage.current=mountStage(surface,slots,pose,slot,view,prepared,onLook,biography)
       stage.current.setFolder(folderState.current)
       stage.current.pause(paused)
       setMode('ready')
