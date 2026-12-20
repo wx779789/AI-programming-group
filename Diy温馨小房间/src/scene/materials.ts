@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import type { RoomData, MaterialDef } from '../state/model';
+import { metres } from '../state/units';
+
+export class Materials {
+  private cache=new Map<string,THREE.MeshStandardMaterial>();
+  private textures=new Map<string,{color:THREE.Texture;normal:THREE.Texture;rough:THREE.Texture}>();
+  private defs: Record<string,MaterialDef>;
+  private loader:THREE.TextureLoader;
+  constructor(data: RoomData, manager?:THREE.LoadingManager) { this.defs=data.materials; this.loader=new THREE.TextureLoader(manager); }
+  update(data:RoomData) {
+    // Definitions may change when a saved plan is imported.
+    this.defs=data.materials; this.cache.clear();
+  }
+  get(color: string,roughness=.75,metalness=0) {
+    const key=color+'|'+roughness+'|'+metalness;
+    let mat=this.cache.get(key);
+    if(!mat) { mat=new THREE.MeshStandardMaterial({color,roughness,metalness}); this.cache.set(key,mat); }
+    return mat;
+  }
+  private maps(id: string) {
+    let maps=this.textures.get(id);
+    if(maps) return maps;
+    const base=import.meta.env.BASE_URL+'textures/'+id+'/';
+    const color=this.loader.load(base+'color.jpg',tex=>{
+      // Keep the photographic grain while softening its contrast for the room palette.
+      if(id==='wood_floor' || id==='white_plaster_02' || id==='rough_linen' || id==='terlenka' || id==='dirty_carpet' || id==='tiled_floor_001') {
+        const image=tex.image as HTMLImageElement;
+        const canvas=document.createElement('canvas'); canvas.width=image.width;canvas.height=image.height;
+        const ctx=canvas.getContext('2d')!;
+        ctx.filter=id==='wood_floor'?'saturate(0.55) brightness(1.32)':
+          id==='tiled_floor_001'?'saturate(.35) brightness(1.35)':id==='white_plaster_02'?'grayscale(1) contrast(.10) brightness(1.85)':'grayscale(1)';
+        ctx.drawImage(image,0,0);
+        if(id==='rough_linen'||id==='terlenka'||id==='dirty_carpet'||id==='white_plaster_02'||id==='tiled_floor_001'||id==='wood_floor') {
+          ctx.filter='none';ctx.fillStyle=id==='wood_floor'?'rgba(243,222,190,.18)':id==='tiled_floor_001'?'rgba(238,229,212,.68)':id==='dirty_carpet'?'rgba(237,228,209,.70)':'rgba(255,255,255,.55)';ctx.fillRect(0,0,canvas.width,canvas.height);
+        }
+        tex.image=canvas;tex.needsUpdate=true;
+      }
+    });
+    color.colorSpace=THREE.SRGBColorSpace;
+    const normal=this.loader.load(base+'normal.jpg'),rough=this.loader.load(base+'rough.jpg');
+    for(const t of [color,normal,rough]) {t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}
+    maps={color,normal,rough};this.textures.set(id,maps);return maps;
+  }
+  surface(id: string,tint?: string) {
+    const def=this.defs[id] ?? this.defs.plaster;
+    const key='surface|'+id+'|'+(tint??'');
+    let mat=this.cache.get(key);
+    if(mat) return mat;
+    if(!def.texture) return this.get(tint??def.color);
+    const maps=this.maps(def.texture);
+    const strength=def.surface==='wall'?.12:def.surface==='fabric'?.28:.38;
+    mat=new THREE.MeshStandardMaterial({
+      color:tint??def.color,map:maps.color,normalMap:maps.normal,normalScale:new THREE.Vector2(strength,strength),
+      roughnessMap:maps.rough,roughness:1,side:THREE.DoubleSide
+    });
+    this.cache.set(key,mat);return mat;
+  }
+  fabric(color: string,carpet=false) { return this.surface(carpet?'rug':'linen',color); }
+  scale(id: string) {
+    const size=this.defs[id]?.tileSize??[1000,1000];return [metres(size[0]),metres(size[1])];
+  }
+  dispose() {
+    this.cache.forEach(m=>m.dispose());
+    this.textures.forEach(t=>Object.values(t).forEach(v=>v.dispose()));
+  }
+}
