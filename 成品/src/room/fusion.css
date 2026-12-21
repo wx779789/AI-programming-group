@@ -1,0 +1,56 @@
+#app{position:fixed;inset:0;z-index:50;background:transparent;pointer-events:none}
+#app #viewport{background:transparent}
+#app :is(.topbar,#viewport>*){pointer-events:auto}
+#app .topbar{inset:auto}
+#app .sleepOverlay{background:#19193444;pointer-events:none}
+#app .sleepOverlay::before{display:none}
+body:not([data-world=room]) #app,#trip>*{display:none}
+body[data-world]:not([data-world=resume]){overflow:hidden}
+body[data-world]:not([data-world=resume]) .actor-stage{z-index:5;pointer-events:auto}
+body[data-world]:not([data-world=resume]) #root>:not(.actor-stage){opacity:0!important;pointer-events:none;transition:opacity .36s}
+#trip{position:fixed;inset:0;z-index:80;pointer-events:none;color:#fff5db;font:600 14px system-ui}
+#trip>*{position:absolute;pointer-events:auto}
+#trip :is(button,select){background:#282219e8;color:inherit;border:1px solid #fff5;border-radius:40px;padding:12px 20px;cursor:pointer;touch-action:none;white-space:nowrap}
+#trip button:hover{background:#995510}
+[data-world=room] #meet:not([hidden]),[data-world=focus] :is(#bio,#backHome),[data-world=fall] #skipFilm,[data-world=resume][data-tail] #descend{display:block}
+#meet,#skipFilm{right:3%;bottom:13%}
+#bio,#descend{left:50%;transform:translateX(-50%);bottom:9%}
+#backHome{top:5%;left:4%}
+[data-tail] .step-link{visibility:hidden}
+#scrub:not([hidden]){bottom:1%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:98%;background:#201c19dd;border-radius:22px;padding:4px;flex-wrap:wrap;width:max-content}
+#scrub button{padding:7px 10px}
+@media(pointer:coarse){[data-world=room] #touchWalk{display:flex;bottom:1%;left:2%}#touchWalk button{padding:12px}}
+body:is([data-world=focus],[data-world=intro],[data-world=fall]) .actor-stage canvas{pointer-events:none}
+.actor-stage[data-mode=fallback]{z-index:100;display:grid;place-content:center;background:#242019}
+.actor-stage[data-mode=fallback]~main .figure{visibility:hidden}
+@keyframes roomEnter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+[data-world=room] #app,[data-world=room] #meet,[data-world=resume][data-tail] #descend{animation:roomEnter .46s ease-out both}
+#app .topbar .modes{position:static;transform:none;display:flex;gap:3px}
+#app .scene-caption,#app .hint,#app .lockHint,#app .interactPrompt{pointer-events:none}
+#app .sleepOverlay{place-items:end start}
+#app .sleep-card{padding:20px;text-align:left;text-shadow:0 2px 6px #120d08}
+#app .sleep-card strong{font-size:36px}
+#app .sleep-card p{display:none}
+#app .sleepOverlay:not([hidden])~.hint,#app #viewport:has(.sleepOverlay:not([hidden])) :is(.hint,.lockHint){display:none}
+#meet{bottom:16%}
+#trip #descend{font-weight:500;letter-spacing:.07em;border-color:#ffedbf44;background:#211b14a6}
+#trip #skipFilm{bottom:auto;top:4%;font-size:12px;opacity:.82}
+#trip #scrub input{accent-color:#e5b369}
+@media(max-width:760px){
+ #app .topbar{height:auto;min-height:58px;padding:6px;flex-wrap:wrap;gap:4px}
+ #app .brand{display:none}
+ #app .modes button{font-size:12px;padding:7px 4px}
+ #app .history{flex:0 1 auto;margin-left:auto}
+ #app .history button{min-width:29px;height:32px}
+ #app[data-mode]:not([data-mode=edit]) .history button:not([data-action=edit-plan]):not([data-action=save-plan]){display:none}
+ #app .hint,#app .lockHint,#app footer{display:none}
+ #app .sleep-card{padding-bottom:72px}
+ #app .interactPrompt{bottom:64px;left:12px;transform:none}
+ #meet{bottom:72px}
+ #trip #scrub{width:98%}
+ #app .inspector{width:163px}
+}
+[data-mode=edit] #trip #touchWalk{display:none}
+body[data-world=resume] #root>:not(.actor-stage){transition:opacity .42s ease}
+body:not([data-world]) #root:has(>.actor-stage:not([data-mode=ready]))>:not(.actor-stage){visibility:hidden}
+@media(max-width:760px){.actor-stage[data-mode=loading]::after{content:"角色加载中…";position:absolute;top:50%;left:50%;translate:-50% -50%}}

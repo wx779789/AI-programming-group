@@ -1,0 +1,162 @@
+/* 同一套位移和透明度驱动各章的内容层。画布独立于页面滚动。 */
+main .chapter,.bio-years{
+  translate:0 var(--chapter-y,0px);
+  opacity:var(--chapter-alpha,1);
+}
+.intro :is(.intro-left p,.pill,.note,.welcome,.intro-scroll,.micro){
+  opacity:var(--cover-note,1);
+}
+.resume :is(.summary > :not(h2,.micro),.bio-copy){opacity:var(--bio-detail,1)}
+.bio-track{
+  display:grid;align-items:start;position:relative;--distance:65svh;--column:29%;--copy-width:min(29vw,620px);--copy-top:25%;
+  height:calc(100svh + var(--distance) * var(--steps));
+}
+.bio-track .resume,.bio-years{grid-area:1/1}
+.bio-track .resume{
+  position:sticky;top:0;min-height:0;scroll-snap-align:none;
+  overflow-wrap:anywhere;
+}
+/* 两层共用吸顶区间。年份位于画布后，文字和翻页键位于画布前。 */
+.bio-years{position:sticky;top:0;height:100svh;z-index:-2;overflow:clip;pointer-events:none}
+/* 所有经历叠在同一网格内，滚轮区域始终覆盖箭头和最长的一条正文。 */
+.bio-copy{
+  position:absolute;left:var(--column);top:calc(var(--copy-top) - 13px);width:var(--copy-width);
+  display:grid;grid-template-columns:minmax(0,1fr);padding-top:calc(13px + 1.05em);
+}
+.summary{position:absolute;left:var(--gutter);top:15.4%;width:21vw;text-shadow:0 1px 5px #21160955}
+.summary h2.display{font-size:clamp(40px,min(5.35vw,9.1svh),112px);margin:1svh 0 2.5svh}
+.summary h3,.experience h3{font-size:clamp(20px,min(2vw,3.5svh),41px);line-height:1.4}
+.summary h3{border-bottom:1px solid #fff5de63;padding-bottom:1.9svh;margin-bottom:2svh}
+.summary-copy{font-size:clamp(14px,1.15vw,21px);line-height:1.75}
+.summary .skills{font-size:clamp(12px,.99vw,19px);letter-spacing:.04em;color:#f3e2c6;margin-top:1svh}
+.summary .text-action{outline-offset:0;margin-top:2.1svh;font-size:clamp(14px,1.1vw,21px)}
+.bio-entry{grid-area:1/1}
+.bio-entry,.bio-years .watermark{
+  transition:opacity .26s ease-out .08s,translate .34s ease-out;
+}
+:is(.bio-entry,.watermark)[aria-hidden=true]{opacity:0;translate:0 1rem;transition:opacity .14s,translate .23s}
+:is(.bio-entry,.watermark)[aria-hidden=true][data-before=true]{translate:0 -1rem}
+.experience{color:#fff1d8;text-shadow:0 1px 6px #2116098c}
+.experience h3{margin:1.35svh 0;font-weight:600}
+.experience p{font-size:clamp(14px,1.2vw,23px);line-height:1.7;text-wrap:balance;max-width:21em}
+.experience .result{margin-top:.45em}
+.bio-years .watermark{
+  position:absolute;left:var(--column);bottom:22%;font-size:min(10.8vw,17svh);
+  color:rgb(255 246 226 / .21);letter-spacing:-.035em;user-select:none;
+}
+.bio-controls{
+  position:absolute;inset:0 0 auto;
+  display:flex;align-items:center;min-height:44px;font-variant-numeric:tabular-nums;
+}
+.bio-controls .micro{
+  font-size:clamp(11px,.88vw,17px);margin-right:auto;letter-spacing:.1em;
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-shadow:0 1px 5px #2116098c;
+}
+.bio-controls button{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center}
+.bio-controls button[aria-disabled=true]{opacity:.4;cursor:default}
+.bio-controls button[aria-disabled=false]:hover{color:#ffd185}
+.summary :is(h3,.summary-copy,.skills),.experience :is(h3,p){
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+.summary :is(h3,.skills),.experience .result{-webkit-line-clamp:1}
+#resume dialog{width:min(910px,92vw);overscroll-behavior:contain;overflow-wrap:anywhere}
+#resume .sheet{padding-top:0}
+#resume .dismiss{position:sticky;float:right;top:8px;margin:8px -12px 0 0;border-radius:50%;background:#fff6e2}
+#resume .sheet h2{padding-top:clamp(24px,4vw,40px);margin-bottom:3px}
+.resume-content{user-select:text;-webkit-user-select:text}
+.resume-content small{display:block;color:#796449;font-size:13px;font-weight:500}
+.resume-content h3{margin-top:1.3em}
+.resume-content .resume-skills{font-size:14px;color:#695235}
+.resume-content table{border-collapse:collapse;width:100%;margin:24px 0;font-size:15px;text-align:left}
+.resume-content :is(td,th){vertical-align:top;padding:15px 14px 15px 0;border-bottom:1px solid #45351833}
+.resume-content thead th{font-size:14px;border-top:1px solid #45351866;color:#705937}
+.resume-content thead :first-child{width:12%}
+.resume-content thead :nth-child(2){width:25%}
+.resume-content thead :last-child{width:25%}
+.resume-content tr :last-child{padding-right:0}
+.copy-row{display:flex;align-items:center;gap:1em;font-size:14px}
+.copy-row button.pill{color:var(--paper);font-size:14px;white-space:nowrap}
+.copy-row button.pill:hover{background:#6e502e}
+
+@media (max-aspect-ratio:6/5) and (min-width:761px){
+  .resume .present{width:82vw;right:-11vw}
+  .bio-track{--column:34%;--copy-top:25%;--copy-width:34vw}
+  .summary{width:26vw}
+  .bio-years .watermark{bottom:26%}
+}
+@media (min-width:761px) and (max-aspect-ratio: 1/1) {
+  .resume .present{width:95vw;right:-16vw}
+  .bio-years .watermark{bottom:32%}
+}
+@media (max-width:760px) and (max-aspect-ratio:6/5){
+  .bio-track{--column:var(--gutter);--copy-top:max(39%,231px);--copy-width:min(88vw,420px)}
+  .summary{width:88vw;top:max(64px,10svh)}
+  .summary .micro{display:none}
+  .summary h2.display{font-size:clamp(29px,min(8.3vw,5.3svh),52px);margin:0 0 1.1svh}
+  .summary h2 br{display:none}
+  .summary h3{border:none;margin:0;padding:0;font-size:clamp(17px,2.55svh,22px)}
+  .summary-copy{font-size:clamp(13px,1.9svh,16px);line-height:1.5;margin-top:4px}
+  .summary-copy p{display:inline}
+  .summary .skills{margin-top:4px}
+  .summary .text-action{font-size:14px;margin-top:0}
+  .experience h3{font-size:clamp(18px,2.6svh,24px);margin:.7svh 0;-webkit-line-clamp:1}
+  .experience p{font-size:clamp(14px,1.95svh,16px);line-height:1.52;max-width:100%}
+  .experience .result{margin-top:.25em}
+  .resume .present{width:min(89vw,43svh);right:-7%;bottom:0}
+  .bio-years .watermark{bottom:22%;font-size:min(18vw,10svh)}
+}
+@media (max-height:650px) and (max-width:760px) and (max-aspect-ratio:6/5){
+  .summary{top:58px}
+  .summary h2.display{margin-bottom:4px}
+  .bio-track .resume{--copy-top:229px}
+  .resume .present{width:min(76vw,37svh)}
+}
+@media (max-width:760px){
+  .resume-content :is(table,tbody,tr,td,th){display:block;width:100%}
+  .resume-content thead{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+  .resume-content tbody tr{border-top:1px solid #45351855;padding:18px 0}
+  .resume-content tbody :is(td,th){border:none;padding:0 0 10px}
+  .resume-content td:empty{display:none}
+  .resume-content tbody :is(td,th)::before{display:block;content:attr(data-label);font-size:12px;color:#796449;font-weight:600}
+}
+@media (max-height:640px) and (min-aspect-ratio:6/5){
+  .summary{top:max(15%,59px);width:22vw}
+  .summary h2.display{font-size:8.1svh;margin:0 0 1svh}
+  .summary h3,.experience h3{font-size:clamp(15px,3.4svh,20px)}
+  .summary h3{padding-bottom:1svh;margin-bottom:1svh}
+  .summary-copy,.experience p{font-size:clamp(12px,2.4svh,15px);line-height:1.45}
+  .summary-copy p{display:inline}
+  .summary .summary-copy{-webkit-line-clamp:3}
+  .summary .skills{font-size:11px;letter-spacing:0}
+  .summary .text-action{margin-top:0;font-size:13px}
+  .bio-track{--column:30%}
+  .bio-track .resume{--copy-top:22%;--copy-width:32vw}
+  .experience h3{margin:.7svh 0}
+  .bio-years .watermark{font-size:14svh;bottom:25%}
+}
+@media (max-height:480px) and (min-aspect-ratio:6/5){
+  .summary .micro,.experience .result{display:none}
+  .summary{width:23vw}
+  .resume .present{width:92svh}
+}
+@media (max-height:535px) and (max-aspect-ratio:6/5){
+  .summary h2.display,.experience .result{display:none}
+  .bio-track .resume{--copy-top:198px}
+  .resume .present{width:35svh}
+}
+@media (max-width:960px) and (min-aspect-ratio:6/5){
+  .summary-copy p{display:inline}
+  .summary .summary-copy{-webkit-line-clamp:3}
+  .summary .skills{font-size:11px;letter-spacing:0}
+  .bio-controls .micro{letter-spacing:0}
+}
+@media (max-width:660px) and (min-aspect-ratio:6/5){
+  .bio-track .resume{--copy-width:37vw}
+}
+@media (max-width:760px) and (min-aspect-ratio:6/5){
+  .summary .skills{font-size:10px;-webkit-line-clamp:2}
+  .summary .text-action{outline-offset:-1px}
+}
+@media (prefers-reduced-motion: reduce){
+  .bio-entry,.bio-years .watermark{translate:none!important}
+}

@@ -1,0 +1,20 @@
+/** Palette borrowed from the group's personal-resume page (ink / paper / amber / olive). */
+export const palette = {
+  ink: '#272218',
+  inkSoft: '#433f34',
+  backdrop: '#433f34',
+  ground: '#373129',
+  paper: '#fff6e2',
+  paperDeep: '#f8ecd6',
+  gold: '#ffd185',
+  amber: '#ffb039',
+  amberDeep: '#cc5a03',
+  rust: '#8f3a00',
+  olive: '#5b6023',
+  blue: '#265866',
+  woodDeep: '#4d3a28',
+  wood: '#6d4f35',
+  woodLight: '#8b6a47',
+  cream: '#f1e4cd',
+  sand: '#d2b487',
+} as const;
