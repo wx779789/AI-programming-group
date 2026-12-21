@@ -10,11 +10,11 @@ try {
   const url=await page.evaluate(async id=>{
    const img=new Image();img.src='/textures/'+id+'/color.jpg';await img.decode();
    const c=document.createElement('canvas');c.width=c.height=180;const ctx=c.getContext('2d');
-   ctx.filter=id==='wood_floor'?'saturate(.55) brightness(1.32)':id==='tiled_floor_001'?'saturate(.35) brightness(1.35)':
+   ctx.filter=id==='wood_floor'?'saturate(.70) brightness(1.25)':id==='tiled_floor_001'?'saturate(.25) brightness(1.32)':
     id==='white_plaster_02'?'grayscale(1) contrast(.10) brightness(1.85)':'grayscale(1)';
    ctx.drawImage(img,0,0,180,180);ctx.filter='none';
-   ctx.fillStyle=id==='wood_floor'?'rgba(243,222,190,.18)':id==='tiled_floor_001'?'rgba(238,229,212,.68)':
-    id==='dirty_carpet'?'rgba(237,228,209,.70)':'rgba(255,255,255,.55)';
+   ctx.fillStyle=id==='wood_floor'?'rgba(255,224,181,.20)':id==='tiled_floor_001'?'rgba(245,232,206,.68)':
+    id==='dirty_carpet'?'rgba(244,228,203,.70)':'rgba(255,255,255,.55)';
    ctx.fillRect(0,0,180,180);return c.toDataURL('image/jpeg',.92).split(',')[1];
   },id);
   writeFileSync('public/textures/'+id+'/thumb.jpg',Buffer.from(url,'base64'));

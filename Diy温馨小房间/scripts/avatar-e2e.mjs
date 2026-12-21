@@ -57,7 +57,7 @@ try {
 
   // Walk through the foyer doorway while holding W. The avatar must switch to walk
   // and use code-driven translation; the room's collision also has to stay active.
-  await page.evaluate(() => Object.assign(window.roomStudio.walker, { x: 10200, z: 8200, yaw: -Math.PI / 2, pitch: 0 }));
+  await page.evaluate(() => Object.assign(window.roomStudio.walker, { x: 12750, z: 10250, yaw: -Math.PI / 2, pitch: 0 }));
   const before = await page.evaluate(() => window.roomStudio.walker.x);
   await page.keyboard.down('w');
   await page.waitForFunction(() => window.roomStudio.avatar.info.walking === true, {}, { timeout: 5000 });
@@ -67,7 +67,7 @@ try {
   await page.waitForFunction(() => window.roomStudio.avatar.info.walking === false, {}, { timeout: 5000 });
   assert.ok(during.x < before - 100, 'walker should advance while the avatar walks');
 
-  await page.evaluate(() => Object.assign(window.roomStudio.walker, { x: 4400, z: 7500, yaw: -Math.PI / 2, pitch: -0.04 }));
+  await page.evaluate(() => Object.assign(window.roomStudio.walker, { x: 5500, z: 9375, yaw: -Math.PI / 2, pitch: -0.04 }));
   await page.waitForTimeout(1200);
   mkdirSync('docs/screenshots', { recursive: true });
   await page.screenshot({ path: 'docs/screenshots/avatar-test.png' });

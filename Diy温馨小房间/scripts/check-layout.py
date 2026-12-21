@@ -63,8 +63,8 @@ def check(d):
     errors = []
     def fail(message):
         errors.append(message)
-    if d.get('units') != 'mm' or d.get('schemaVersion') not in (1,2):
-        fail('Expected mm and schemaVersion 1')
+    if d.get('units') != 'mm' or d.get('schemaVersion') not in (1,2,3):
+        fail('Expected mm and schemaVersion 1/2/3')
     for key in ('rooms','walls','doors','windows','furniture'):
         ids = [o['id'] for o in d[key]]
         if len(set(ids)) != len(ids):
@@ -248,9 +248,11 @@ def check(d):
 
 
 def svg(d):
-    s=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="-700 -850 16500 12000" role="img" aria-labelledby="title desc">',
+    W = max(max(w['start'][0], w['end'][0]) for w in d['walls'])
+    H = max(max(w['start'][1], w['end'][1]) for w in d['walls'])
+    s=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="-700 -850 '+str(W+4500)+' '+str(H+2300)+'" role="img" aria-labelledby="title desc">',
        '<title id="title">房间布局修订草案</title><desc id="desc">北在上，单位毫米，编号对应 room.json。黑色栏杆固定为半高，门洞无门扇。</desc>',
-       '<rect x="-700" y="-850" width="16500" height="12000" fill="#faf6ee"/>',
+       '<rect x="-700" y="-850" width="'+str(W+4500)+'" height="'+str(H+2300)+'" fill="#faf6ee"/>',
        '<g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">']
     def rect(x,z,w,h,c,extra=''):
         return f'<rect x="{x}" y="{z}" width="{w}" height="{h}" fill="{c}" {extra}/>'
@@ -260,7 +262,7 @@ def svg(d):
         return f'<line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="{color}" stroke-width="{width}"/>'
     for r in d['rooms']:
         x,z,x1,z1=bounds(r['polygon'])
-        s.append(rect(x,z,x1-x,z1-z,'#ddbc94' if r['floorMaterial']=='oak' else '#d2d1c8'))
+        s.append(rect(x,z,x1-x,z1-z,'#d8b573' if r['floorMaterial']=='oak' else '#c8b79a'))
     wm={w['id']:w for w in d['walls']}
     for w in wm.values():
         s.append(line(w['start'],w['end'],'#776b5e',w['thickness']))
@@ -282,10 +284,10 @@ def svg(d):
         else:
             s.append(rect(-w/2,-h/2,w,h,c,'stroke="#796450" stroke-width="16"'))
             if f['type']=='bed':
-                s.append(rect(-w*.43,-h*.42,w*.86,h*.23,'#eee6d8'))
-                s.append(rect(-w*.46,-h*.1,w*.92,h*.57,'#c5d3ce'))
+                s.append(rect(-w*.43,-h*.42,w*.86,h*.23,'#f6ead4'))
+                s.append(rect(-w*.46,-h*.1,w*.92,h*.57,'#c99d58'))
             if f['type'] in ('sofa','armchair','chair'):
-                s.append(rect(-w*.43,-h*.43,w*.86,h*.22,'#547e7b'))
+                s.append(rect(-w*.43,-h*.43,w*.86,h*.22,'#5b6023'))
         s.append('</g>')
     for f in d['furniture']:
         x,z=f['position']
@@ -293,15 +295,15 @@ def svg(d):
     for r in d['rooms']:
         x,z,x1,z1=bounds(r['polygon'])
         s.append(label((x+x1)/2,z+220,r['name'],190))
-    s += [line((0,-350),(12000,-350),'#65594b',18),label(6000,-420,'12 000 mm',210),
-          line((-350,0),(-350,10000),'#65594b',18),
-          '<text transform="translate(-420 5000) rotate(-90)" text-anchor="middle" font-size="210">10 000 mm</text>',
-          label(12800,0,'北 ↑',240,'start'),label(12800,500,'布局修订',300,'start'),
-          label(12800,850,'单位 mm · 无门扇',170,'start'),
-          label(12800,1200,'蓝色为窗，黑线为栏杆',170,'start'),
-          label(12800,1550,'家具编号对应 room.json',170,'start')]
+    s += [line((0,-350),(W,-350),'#65594b',18),label(W/2,-420,str(W)+' mm',210),
+          line((-350,0),(-350,H),'#65594b',18),
+          '<text transform="translate(-420 '+str(H/2)+') rotate(-90)" text-anchor="middle" font-size="210">'+str(H)+' mm</text>',
+          label(W+800,0,'北 ↑',240,'start'),label(W+800,500,'布局修订',300,'start'),
+          label(W+800,850,'单位 mm · 无门扇',170,'start'),
+          label(W+800,1200,'蓝色为窗，黑线为栏杆',170,'start'),
+          label(W+800,1550,'家具编号对应 room.json',170,'start')]
     for i,f in enumerate(d['furniture']):
-        s.append(label(12800,1950+i*205,f['id']+'  '+f['type'],150,'start'))
+        s.append(label(W+800,1950+i*205,f['id']+'  '+f['type'],150,'start'))
     s.append('</g></svg>')
     (ROOT/'docs/layout.svg').write_text('\n'.join(s)+'\n')
 
