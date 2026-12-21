@@ -24,6 +24,62 @@ export interface RoomData {
     clips:{idle:string;walk:string};firstPersonVisibility:boolean;shadow:boolean};
 }
 export const initial=seed as RoomData;
+/** The apartment plan was enlarged after the first saved plans were made. */
+const PLAN_SCALE=1.25;
+function scalePoint(p:number[]):number[] {return [Math.round(p[0]*PLAN_SCALE),Math.round(p[1]*PLAN_SCALE)];}
+function wallAxes(w:{start:number[];end:number[];thickness:number}) {
+  const dx=w.end[0]-w.start[0],dz=w.end[1]-w.start[1],length=Math.hypot(dx,dz);
+  return {x:w.start[0],z:w.start[1],ux:dx/length,uz:dz/length,length};
+}
+/**
+ * v2 plans were laid out on a 12 × 10 m footprint. v3 keeps furniture, doors,
+ * windows and wall heights in real-world millimetres but gives the plan 25%
+ * more floor space, and applies the resume palette to old saves.
+ */
+function upgradeV2Plan(d:Record<string,any>) {
+  const walls:any[]=Array.isArray(d.walls)?d.walls:[];
+  const oldWalls=new Map<string,{start:number[];end:number[];thickness:number}>(
+    walls.map(w=>[w.id,{start:[...w.start],end:[...w.end],thickness:w.thickness}]));
+  const mounts=new Map<string,{wallId:string;along:number;side:string}>();
+  for(const f of (Array.isArray(d.furniture)?d.furniture:[])) {
+    if(!f.wallMount) continue;
+    const old=oldWalls.get(f.wallMount.wallId); if(!old) continue;
+    const a=wallAxes(old);
+    mounts.set(f.id,{wallId:f.wallMount.wallId,side:f.wallMount.side,
+      along:(f.position[0]-a.x)*a.ux+(f.position[1]-a.z)*a.uz});
+  }
+  for(const w of walls) {w.start=scalePoint(w.start);w.end=scalePoint(w.end);}
+  for(const r of (Array.isArray(d.rooms)?d.rooms:[])) {
+    if(Array.isArray(r.polygon)) r.polygon=r.polygon.map(scalePoint);
+  }
+  for(const o of [...(Array.isArray(d.doors)?d.doors:[]),...(Array.isArray(d.windows)?d.windows:[])]) {
+    if(typeof o.offset==='number') o.offset=Math.round(o.offset*PLAN_SCALE);
+  }
+  for(const f of (Array.isArray(d.furniture)?d.furniture:[])) {
+    if(!f.wallMount) {f.position=scalePoint(f.position);continue;}
+    const m=mounts.get(f.id); if(!m) {f.position=scalePoint(f.position);continue;}
+    const w=walls.find((x:any)=>x.id===m.wallId); if(!w) continue;
+    const a=wallAxes(w), sign=m.side==='right'?1:-1;
+    const t=w.thickness/2+f.size.d/2;
+    f.position=[Math.round(a.x+a.ux*m.along*PLAN_SCALE-a.uz*sign*t),
+                Math.round(a.z+a.uz*m.along*PLAN_SCALE+a.ux*sign*t)];
+  }
+  // Replace the known material definitions while keeping the user's choices of
+  // which material is applied to each room and wall.
+  for(const id of Object.keys(d.materials ?? {})) {
+    if(initial.materials[id]) d.materials[id]=copy(initial.materials[id]);
+  }
+  // Re-theme furniture colours. Seed pieces keep their per-piece variant colour;
+  // user-added pieces take the palette colour of the same furniture type.
+  const byId=new Map(initial.furniture.map(f=>[f.id,f]));
+  const byType=new Map<string,Furniture>();
+  for(const f of initial.furniture) if(!byType.has(f.type)) byType.set(f.type,f);
+  for(const f of (Array.isArray(d.furniture)?d.furniture:[])) {
+    const target=byId.get(f.id) ?? byType.get(f.type);
+    if(target) f.color=target.color;
+  }
+  d.schemaVersion=3;
+}
 const copy=<T>(value:T):T=>structuredClone(value);
 const finite=(n:unknown):n is number=>typeof n==='number' && Number.isFinite(n);
 const pair=(v:unknown):v is number[]=>Array.isArray(v)&&v.length===2&&v.every(finite);
@@ -34,7 +90,7 @@ export function migrate(input:unknown):RoomData {
   if(!object(input)) throw new Error('方案必须是 JSON 对象');
   const d=copy(input) as Record<string,any>;
   const version=d.schemaVersion??1;
-  if(version!==1&&version!==2) throw new Error('不支持的方案版本 '+String(version));
+  if(version!==1&&version!==2&&version!==3) throw new Error('不支持的方案版本 '+String(version));
   if(version===1) {
     d.schemaVersion=2; d.units=d.units??'mm'; d.furniture=d.furniture??[];
     const oldMaterials=object(d.materials)?d.materials:{};
@@ -67,6 +123,7 @@ export function migrate(input:unknown):RoomData {
     d.avatar=d.avatar??copy(initial.avatar);
     if(Array.isArray(d.furniture)) for(const f of d.furniture) if(object(f)) f.elevation=f.elevation??0;
   }
+  if(version!==3) upgradeV2Plan(d);
   return d as RoomData;
 }
 export function validate(input:unknown):RoomData {
@@ -133,6 +190,7 @@ export class RoomStore {
     } catch { /* Keep seed. */ }
   }
   private save() {try {localStorage.setItem(this.key,JSON.stringify(this.data));} catch { /* Storage unavailable. */ }}
+  saveNow() {this.save();}
   transact(change:(draft:RoomData)=>void) {
     const next=copy(this.data);change(next);validate(next);
     if(JSON.stringify(next)===JSON.stringify(this.data)) return false;

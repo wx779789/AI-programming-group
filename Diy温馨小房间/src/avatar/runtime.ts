@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AvatarAdapter, AvatarConfig } from './adapter';
+import type { AvatarAdapter, AvatarConfig, AvatarPose } from './adapter';
 import { Placeholder } from './placeholder';
 import { loadGltfAvatar } from './gltfAvatar';
 
@@ -20,6 +20,7 @@ export class AvatarRuntime implements AvatarAdapter {
   private state: AvatarState = 'placeholder';
   private message = '';
   private walking = false;
+  private pose: AvatarPose = 'stand';
   private readonly notify: (message: string) => void;
   private readonly onChange: () => void;
 
@@ -36,6 +37,7 @@ export class AvatarRuntime implements AvatarAdapter {
       message: this.message,
       modelUrl: this.config.modelUrl ?? null,
       walking: this.walking,
+      pose: this.pose,
     };
   }
 
@@ -95,8 +97,9 @@ export class AvatarRuntime implements AvatarAdapter {
     });
   }
 
-  update(dt: number, walking: boolean) {
+  update(dt: number, walking: boolean, pose: AvatarPose = 'stand') {
     this.walking = walking;
-    this.active.update(dt, walking);
+    this.pose = pose;
+    this.active.update(dt, walking, pose);
   }
 }

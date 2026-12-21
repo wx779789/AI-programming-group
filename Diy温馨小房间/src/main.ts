@@ -8,11 +8,23 @@ import { AvatarRuntime } from './avatar/runtime';
 import { EditorUi } from './ui/editorUi';
 import { catalog } from './editor/catalog';
 import { moveTo,mountNear,placeNear,roomAt,validPlacement } from './editor/placement';
+import { palette } from './theme';
+import { findInteraction,sitPose,type InteractionCandidate } from './scene/interactions';
 import './style.css';
+type ActiveInteraction =
+ | {type:'sit';furniture:Furniture;seat:ReturnType<typeof sitPose>;returnTo:{x:number;z:number;yaw:number;pitch:number}}
+ | {type:'sleep';furniture:Furniture};
 
 const app=document.querySelector<HTMLDivElement>('#app')!;
 const store=new RoomStore(),scene=new THREE.Scene();
-scene.background=new THREE.Color('#f2e9dc');
+scene.background=new THREE.Color(palette.backdrop);
+function dataBounds() {
+ const xs:number[]=[],zs:number[]=[];
+ for(const w of store.data.walls) for(const p of [w.start,w.end]) {xs.push(p[0]);zs.push(p[1]);}
+ for(const r of store.data.rooms) for(const p of r.polygon) {xs.push(p[0]);zs.push(p[1]);}
+ return {minX:Math.min(...xs)-100,maxX:Math.max(...xs)+100,minZ:Math.min(...zs)-100,maxZ:Math.max(...zs)+100};
+}
+const planBounds=dataBounds(),roomCenter=new THREE.Vector3(m((planBounds.minX+planBounds.maxX)/2),0,m((planBounds.minZ+planBounds.maxZ)/2));
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -20,16 +32,20 @@ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 const camera=new THREE.PerspectiveCamera(30,1,.05,180);
-scene.add(new THREE.HemisphereLight('#fff5e7','#e4d6c4',2.05));
-const sun=new THREE.DirectionalLight('#ffe9d0',1.65);
-sun.position.set(-9,17,-8);sun.target.position.set(6,0,5);scene.add(sun,sun.target);
+scene.add(new THREE.HemisphereLight('#f8e6c8','#7a6043',2.0));
+const sun=new THREE.DirectionalLight('#ffd39a',1.8);
+sun.position.copy(roomCenter).add(new THREE.Vector3(-15,17,-13));sun.target.position.copy(roomCenter);scene.add(sun,sun.target);
 sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
-Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:65});
+const shadowExtent=Math.max(planBounds.maxX-planBounds.minX,planBounds.maxZ-planBounds.minZ)/2+7;
+Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:75});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=3;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshStandardMaterial({color:'#f3e9d9',roughness:1}));
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshStandardMaterial({color:palette.ground,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.20;ground.receiveShadow=true;scene.add(ground);
 const room=new RoomScene(scene,store.data),walker=new Walker(store.data);
-let mode:Mode='edit',target:Target|null=null;
+let mode:Mode='edit',target:Target|null=null,interaction:ActiveInteraction|null=null,nearby:InteractionCandidate|null=null;
+const EDIT_LOCK_KEY='cozy-room-edit-lock';
+let editUnlocked=true;
+try {editUnlocked=localStorage.getItem(EDIT_LOCK_KEY)!=='1';} catch { /* Storage unavailable. */ }
 const ui=new EditorUi(app,store.data,{action,field});
 const viewport=document.querySelector<HTMLElement>('#viewport')!;
 const avatar=new AvatarRuntime(store.data.avatar,message=>ui.message(message),()=>{renderer.shadowMap.needsUpdate=true;});
@@ -40,10 +56,10 @@ orbit.enableDamping=true;orbit.dampingFactor=.09;orbit.maxPolarAngle=Math.PI*.48
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function referenceCamera() {
  camera.fov=30;camera.updateProjectionMatrix();
- const dir=new THREE.Vector3(-.20,1.4,1.12).normalize(),points:THREE.Vector3[]=[];
- for(const x of [-.10,12.10])for(const z of [-.10,10.10])points.push(new THREE.Vector3(x,0,z));
+ const bounds=dataBounds(),dir=new THREE.Vector3(-.20,1.4,1.12).normalize(),points:THREE.Vector3[]=[];
+ for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ])points.push(new THREE.Vector3(m(x),0,m(z)));
  for(const w of store.data.walls)for(const p of [w.start,w.end])points.push(new THREE.Vector3(m(p[0]),m(w.cutHeight),m(p[1])));
- const centre=new THREE.Vector3(6,.8,5);
+ const centre=new THREE.Vector3(m((bounds.minX+bounds.maxX)/2),.8,m((bounds.minZ+bounds.maxZ)/2));
  function fit(distance:number) {
   const t=centre.clone();
   for(let k=0;k<4;k++) {
@@ -70,7 +86,7 @@ function refresh() {
   const list=target.kind==='furniture'?store.data.furniture:target.kind==='wall'?store.data.walls:store.data.rooms;
   if(!list.some(x=>x.id===target!.id))target=null;
  }
- room.selectTarget(target);ui.update(store.data,target,mode,store.canUndo,store.canRedo);
+ room.selectTarget(target);ui.update(store.data,target,mode,store.canUndo,store.canRedo,editUnlocked);
 }
 function select(t:Target|null) {target=t;refresh();}
 function sync() {
@@ -82,10 +98,45 @@ function change(fn:()=>boolean) {
 }
 function setMode(next:Mode) {
  if(mode===next)return;
+ if(interaction) endInteraction();
  if(document.pointerLockElement)document.exitPointerLock();
  walker.clear();mode=next;target=null;room.setMode(mode);renderer.shadowMap.needsUpdate=true;
  orbit.enabled=mode==='edit';avatar.root.visible=mode==='follow';
  if(mode==='edit')referenceCamera();else {camera.fov=mode==='first'?65:55;camera.updateProjectionMatrix();}
+ ui.setInteractPrompt(null);ui.setSleeping(false);
+ refresh();
+}
+function startSleep(candidate:InteractionCandidate) {
+ interaction={type:'sleep',furniture:candidate.furniture};nearby=null;walker.clear();renderer.shadowMap.needsUpdate=true;
+ ui.setSleeping(true);ui.setInteractPrompt(null);
+}
+function startSit(candidate:InteractionCandidate) {
+ if(candidate.action!=='sit'||candidate.seatTop===undefined) return;
+ const seat=sitPose(candidate.furniture,candidate.seatTop),returnTo={x:walker.x,z:walker.z,yaw:walker.yaw,pitch:walker.pitch};
+ walker.clear();walker.x=seat.x;walker.z=seat.z;walker.yaw=seat.yaw;walker.pitch=0;
+ interaction={type:'sit',furniture:candidate.furniture,seat,returnTo};nearby=null;renderer.shadowMap.needsUpdate=true;
+ ui.setSleeping(false);ui.setInteractPrompt('起身');
+}
+function endInteraction() {
+ if(!interaction) {ui.setSleeping(false);return;}
+ const current=interaction;interaction=null;nearby=null;
+ if(current.type==='sit') {walker.x=current.returnTo.x;walker.z=current.returnTo.z;walker.yaw=current.returnTo.yaw;walker.pitch=current.returnTo.pitch;}
+ if(current.type==='sleep') ui.setSleeping(false);
+ walker.clear();renderer.shadowMap.needsUpdate=true;ui.setInteractPrompt(null);
+}
+function refreshNearby() {
+ if(mode==='edit') {ui.setInteractPrompt(null);return;}
+ if(interaction?.type==='sit') {ui.setInteractPrompt('起身');return;}
+ if(interaction?.type==='sleep') {ui.setInteractPrompt(null);return;}
+ nearby=findInteraction(store.data,walker.x,walker.z);
+ ui.setInteractPrompt(nearby?.label??null);
+}
+function setEditing(next:boolean) {
+ if(editUnlocked===next) {if(next&&mode!=='edit')setMode('edit');refresh();return;}
+ editUnlocked=next;
+ try {if(editUnlocked)localStorage.removeItem(EDIT_LOCK_KEY);else localStorage.setItem(EDIT_LOCK_KEY,'1');} catch { /* Storage unavailable. */ }
+ if(editUnlocked) {if(mode!=='edit')setMode('edit');target=null;}
+ else target=null;
  refresh();
 }
 function id() {return 'F-'+crypto.randomUUID();}
@@ -101,6 +152,9 @@ function add(type:string,origin?:[number,number]) {
 }
 function action(a:string,arg:string) {
  if(a.startsWith('mode-')){setMode(a.slice(5) as Mode);return;}
+ if(a==='edit-plan'){setEditing(true);ui.message('编辑模式：可以增删、移动家具');return;}
+ if(a==='save-plan'){if(!editUnlocked){ui.message('家具已锁定，点击编辑后可继续修改');return;}store.saveNow();setEditing(false);ui.message('已保存，家具位置已锁定');return;}
+ if(!editUnlocked&&['undo','redo','add','materials','import','import-data','apply-material','delete','duplicate','rotate'].includes(a)){ui.message('家具已锁定，点击「编辑」后可继续修改');return;}
  if(a==='reset'){referenceCamera();return;}
  if(a==='undo'){change(()=>store.undo());return;}
  if(a==='redo'){change(()=>store.redo());return;}
@@ -136,7 +190,7 @@ function action(a:string,arg:string) {
  if(a==='rotate')field('rotation',(f.rotation+90)%360);
 }
 function field(name:string,value:number) {
- if(!target||!Number.isFinite(value))return;
+ if(!editUnlocked||!target||!Number.isFinite(value))return;
  const t=target;
  if(t.kind==='furniture') {
   const f=store.data.furniture.find(f=>f.id===t.id);if(!f)return;
@@ -176,11 +230,10 @@ function floorAt(x:number,y:number):[number,number]|null {
  return p?[mm(p.x),mm(p.z)]:null;
 }
 type Drag={id:string;startX:number;startY:number;offset:[number,number];next:Furniture;changed:boolean};
-let dragging:Drag|null=null,down:[number,number]|null=null,lookDrag=false,lastX=0,lastY=0;
+let dragging:Drag|null=null,down:[number,number]|null=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(mode==='first') {const p=renderer.domElement.requestPointerLock();if(p&&typeof p.catch==='function')p.catch(()=>{});return;}
- if(mode==='follow'){lookDrag=true;lastX=e.clientX;lastY=e.clientY;return;}
- if(e.button!==0)return;
+ if(mode==='first'||mode==='follow') {const p=renderer.domElement.requestPointerLock();if(p&&typeof p.catch==='function')p.catch(()=>{});return;}
+ if(!editUnlocked||e.button!==0)return;
  down=[e.clientX,e.clientY];setRay(e.clientX,e.clientY);
  const hit=room.pickTarget(ray);
  if(hit?.kind==='furniture') {
@@ -192,8 +245,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
  }
 },true);
 window.addEventListener('pointermove',e=>{
- if(mode==='first'&&document.pointerLockElement===renderer.domElement){walker.look(e.movementX,e.movementY);return;}
- if(mode==='follow'&&lookDrag){walker.look(e.clientX-lastX,e.clientY-lastY);lastX=e.clientX;lastY=e.clientY;return;}
+ if((mode==='first'||mode==='follow')&&document.pointerLockElement===renderer.domElement){walker.look(e.movementX,e.movementY);return;}
  if(!dragging||mode!=='edit')return;
  if(Math.hypot(e.clientX-dragging.startX,e.clientY-dragging.startY)<4&&!dragging.changed)return;
  const p=floorAt(e.clientX,e.clientY),f=store.data.furniture.find(f=>f.id===dragging!.id);
@@ -202,45 +254,81 @@ window.addEventListener('pointermove',e=>{
  if(next){dragging.next=next;dragging.changed=true;room.preview(next);}
 });
 window.addEventListener('pointerup',e=>{
- lookDrag=false;
  if(dragging) {
   const d=dragging;dragging=null;down=null;
   if(d.changed)change(()=>store.transact(s=>{s.furniture=s.furniture.map(f=>f.id===d.id?d.next:f);}));
   return;
  }
- if(mode==='edit'&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5) {
+ if(mode==='edit'&&editUnlocked&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5) {
   setRay(e.clientX,e.clientY);select(room.pickTarget(ray));
  }
  down=null;
 });
-window.addEventListener('pointercancel',()=>{if(dragging){room.preview(store.data.furniture.find(f=>f.id===dragging!.id)!);dragging=null;}down=null;lookDrag=false;});
+window.addEventListener('pointercancel',()=>{if(dragging){room.preview(store.data.furniture.find(f=>f.id===dragging!.id)!);dragging=null;}down=null;});
 renderer.domElement.addEventListener('dragover',e=>{if(mode==='edit'){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';}});
 renderer.domElement.addEventListener('drop',e=>{
- if(mode!=='edit')return;e.preventDefault();
+ if(mode!=='edit'||!editUnlocked)return;e.preventDefault();
  const type=e.dataTransfer?.getData('text/plain'),p=floorAt(e.clientX,e.clientY);if(type&&p)add(type,p);
 });
 const editing=(t:EventTarget|null)=>t instanceof HTMLElement && (!!t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||t.isContentEditable);
 window.addEventListener('keydown',e=>{
  if(editing(e.target)){walker.clear();return;}
- if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();action(e.shiftKey?'redo':'undo','');return;}
+ if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();if(!editUnlocked)return;action(e.shiftKey?'redo':'undo','');return;}
  if(mode==='edit') {
+  if(!editUnlocked)return;
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();action('delete','');}
   if((e.metaKey||e.ctrlKey)&&e.code==='KeyD'){e.preventDefault();action('duplicate','');}
   return;
+ }
+ const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ if(e.code==='KeyE'&&!e.repeat) {
+  e.preventDefault();
+  if(interaction){endInteraction();return;}
+  const near=findInteraction(store.data,walker.x,walker.z);
+  if(!near)return;
+  if(near.action==='sleep')startSleep(near);else startSit(near);
+  return;
+ }
+ if(interaction) {
+  if(e.code==='Space'){e.preventDefault();endInteraction();return;}
+  if(!moveCodes.includes(e.code))return;
+  endInteraction();
  }
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  walker.key(e.code,true);
 });
 window.addEventListener('keyup',e=>walker.key(e.code,false));
 window.addEventListener('focusin',e=>{if(editing(e.target))walker.clear();});
-window.addEventListener('blur',()=>{walker.clear();lookDrag=false;down=null;});
+window.addEventListener('blur',()=>{walker.clear();down=null;});
 document.addEventListener('pointerlockchange',refresh);
 function updateWalker(dt:number) {
- const moving=walker.update(dt);
- avatar.root.position.copy(walker.position(0));avatar.root.rotation.y=walker.yaw;avatar.update(dt,moving);
+ const sitting=interaction?.type==='sit',sleeping=interaction?.type==='sleep',seat=interaction?.type==='sit'?interaction.seat:null;
+ const moving=sitting||sleeping?false:walker.update(dt);
+ avatar.root.position.copy(walker.position(seat?seat.rootOffset:0));
+ avatar.root.rotation.y=seat?seat.yaw:walker.yaw;
+ avatar.root.visible=mode==='follow'&&!sleeping;
+ avatar.update(dt,moving,interaction?.type??'stand');
  if(mode==='follow'&&moving)renderer.shadowMap.needsUpdate=true;
  const dir=walker.direction();
- if(mode==='first'){camera.position.copy(walker.position(1600));camera.lookAt(camera.position.clone().add(dir));}
+ if(mode==='first'){camera.position.copy(walker.position(seat?seat.eyeHeight:1600));camera.lookAt(camera.position.clone().add(dir));}
+ else if(seat) {
+  // While sitting, try orbit positions around the seat until one has clear wall space.
+  // This avoids the old camera collapsing into the chair when a table or wall is behind it.
+  const focus=walker.position(seat.focusHeight);
+  const camHeight=THREE.MathUtils.clamp(m(seat.cameraHeight)+Math.sin(walker.pitch)*1.0,.85,2.55);
+  const behind=walker.yaw+Math.PI,angles=[0,.45,-.45,.9,-.9,1.35,-1.35,1.8,-1.8,2.3,-2.3,Math.PI];
+  let placed:THREE.Vector3|null=null;
+  for(const off of angles) {
+   const ang=behind+off,pos=focus.clone().add(new THREE.Vector3(Math.sin(ang)*2.9,0,Math.cos(ang)*2.9));pos.y=camHeight;
+   const delta=pos.clone().sub(focus),length=delta.length();ray.set(focus,delta.normalize());ray.far=length;
+   const hit=ray.intersectObject(room.wallsForCamera,true)[0];ray.far=Infinity;
+   if(!hit||hit.distance>=length-.05){placed=pos;break;}
+  }
+  if(!placed) {
+   placed=focus.clone().addScaledVector(new THREE.Vector3(Math.sin(walker.yaw),0,Math.cos(walker.yaw)),-1.0);placed.y=camHeight;
+  }
+  camera.position.copy(placed);camera.lookAt(focus);
+ }
  else {
   const focus=walker.position(1220),horizontal=new THREE.Vector3(Math.sin(walker.yaw),0,Math.cos(walker.yaw));
   const desired=focus.clone().addScaledVector(horizontal,-3.1);desired.y=1.95;
@@ -249,6 +337,7 @@ function updateWalker(dt:number) {
   if(hit)desired.copy(focus).addScaledVector(delta,Math.max(.2,hit.distance-.20));
   camera.position.copy(desired);camera.lookAt(focus.clone().addScaledVector(dir,.9));
  }
+ refreshNearby();
 }
 let last=performance.now();
 function animate(now:number) {
@@ -258,4 +347,5 @@ function animate(now:number) {
 }
 new ResizeObserver(resize).observe(viewport);resize();refresh();requestAnimationFrame(animate);
 Object.assign(window,{roomStudio:{setMode,referenceCamera,getMode:()=>mode,walker,renderer,scene,camera,avatar,
- getData:()=>structuredClone(store.data),getTarget:()=>target}});
+ getData:()=>structuredClone(store.data),getTarget:()=>target,isEditing:()=>editUnlocked,
+ getInteraction:()=>interaction?{type:interaction.type,id:interaction.furniture.id}:null}});

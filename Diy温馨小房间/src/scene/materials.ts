@@ -28,11 +28,11 @@ export class Materials {
         const image=tex.image as HTMLImageElement;
         const canvas=document.createElement('canvas'); canvas.width=image.width;canvas.height=image.height;
         const ctx=canvas.getContext('2d')!;
-        ctx.filter=id==='wood_floor'?'saturate(0.55) brightness(1.32)':
-          id==='tiled_floor_001'?'saturate(.35) brightness(1.35)':id==='white_plaster_02'?'grayscale(1) contrast(.10) brightness(1.85)':'grayscale(1)';
+        ctx.filter=id==='wood_floor'?'saturate(.70) brightness(1.25)':
+          id==='tiled_floor_001'?'saturate(.25) brightness(1.32)':id==='white_plaster_02'?'grayscale(1) contrast(.10) brightness(1.85)':'grayscale(1)';
         ctx.drawImage(image,0,0);
         if(id==='rough_linen'||id==='terlenka'||id==='dirty_carpet'||id==='white_plaster_02'||id==='tiled_floor_001'||id==='wood_floor') {
-          ctx.filter='none';ctx.fillStyle=id==='wood_floor'?'rgba(243,222,190,.18)':id==='tiled_floor_001'?'rgba(238,229,212,.68)':id==='dirty_carpet'?'rgba(237,228,209,.70)':'rgba(255,255,255,.55)';ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.filter='none';ctx.fillStyle=id==='wood_floor'?'rgba(255,224,181,.20)':id==='tiled_floor_001'?'rgba(245,232,206,.68)':id==='dirty_carpet'?'rgba(244,228,203,.70)':'rgba(255,255,255,.55)';ctx.fillRect(0,0,canvas.width,canvas.height);
         }
         tex.image=canvas;tex.needsUpdate=true;
       }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AvatarAdapter } from './adapter';
+import type { AvatarAdapter, AvatarPose } from './adapter';
 import { metres as m } from '../state/units';
 
 export class Placeholder implements AvatarAdapter {
@@ -9,7 +9,7 @@ export class Placeholder implements AvatarAdapter {
   private phase=0;
   constructor() {
     const mat=(color: string)=>new THREE.MeshStandardMaterial({color,roughness:.8});
-    const skin=mat('#c79270'), coat=mat('#587f7c'), pants=mat('#53595a'), hair=mat('#503d32'), shoe=mat('#554638');
+    const skin=mat('#c79270'), coat=mat('#4b4936'), pants=mat('#2b2722'), hair=mat('#261a10'), shoe=mat('#e8dcc5');
     const add=(parent: THREE.Group,geo: THREE.BufferGeometry,material: THREE.Material,x: number,y: number,z: number) => {
       const mesh=new THREE.Mesh(geo,material); mesh.position.set(m(x),m(y),m(z));
       mesh.castShadow=true; parent.add(mesh); return mesh;
@@ -28,7 +28,17 @@ export class Placeholder implements AvatarAdapter {
       add(arm,new THREE.SphereGeometry(m(58),12,10),skin,side*20,-440,0);
     }
   }
-  update(dt: number,walking: boolean) {
+  update(dt: number,walking: boolean,pose:AvatarPose='stand') {
+    if(pose==='sit') {
+      this.legs[0].rotation.x=-1.32; this.legs[1].rotation.x=-1.32;
+      this.arms[0].rotation.x=-.55; this.arms[1].rotation.x=-.55;
+      return;
+    }
+    if(pose==='sleep') {
+      this.legs[0].rotation.x=0; this.legs[1].rotation.x=0;
+      this.arms[0].rotation.x=0; this.arms[1].rotation.x=0;
+      return;
+    }
     if(walking) this.phase+=dt*8;
     const swing=walking?Math.sin(this.phase)*.55:0;
     this.legs[0].rotation.x=swing; this.legs[1].rotation.x=-swing;

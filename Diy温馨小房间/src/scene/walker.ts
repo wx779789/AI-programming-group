@@ -4,7 +4,7 @@ import { metres as m, millimetres as mm, radians } from '../state/units';
 import { wallFrame, wallPieces } from './wallMath';
 
 export class Walker {
-  x=10800; z=8650; yaw=-Math.PI/2; pitch=-.04;
+  x=13500; z=10812; yaw=-Math.PI/2; pitch=-.04;
   private data: RoomData;
   private keys=new Set<string>();
   constructor(data: RoomData) { this.data=data; }

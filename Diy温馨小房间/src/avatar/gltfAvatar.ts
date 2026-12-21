@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AvatarAdapter, AvatarConfig } from './adapter';
+import type { AvatarAdapter, AvatarConfig, AvatarPose } from './adapter';
 
 interface GltfLike {
   scene: THREE.Group;
@@ -88,7 +88,7 @@ export class GltfAvatar implements AvatarAdapter {
     }
   }
 
-  update(dt: number, walking: boolean) {
+  update(dt: number, walking: boolean, _pose?: AvatarPose) {
     this.mixer.update(dt);
     if (walking === this.walking) return;
     this.walking = walking;

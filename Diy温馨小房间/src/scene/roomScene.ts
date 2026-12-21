@@ -5,6 +5,7 @@ import { metres as m, planPoint } from '../state/units';
 import { Materials } from './materials';
 import { makeFurniture } from './furniture';
 import { wallFrame, wallPieces } from './wallMath';
+import { palette } from '../theme';
 
 export type Mode = 'edit' | 'first' | 'follow';
 export type Target = {kind:'furniture'|'room'|'wall'; id:string};
@@ -21,7 +22,7 @@ export class RoomScene {
   private skyTexture() {
     const c=document.createElement('canvas');c.width=64;c.height=256;
     const ctx=c.getContext('2d')!,g=ctx.createLinearGradient(0,0,0,256);
-    g.addColorStop(0,'#a9cfe5');g.addColorStop(.58,'#e4eff0');g.addColorStop(1,'#e1d7bd');
+    g.addColorStop(0,'#d6b680');g.addColorStop(.58,'#f4e6ca');g.addColorStop(1,'#c7ad84');
     ctx.fillStyle=g;ctx.fillRect(0,0,64,256);
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
   }
@@ -50,16 +51,16 @@ export class RoomScene {
     obj.position.set(m(x),m(y+sy/2),m(z)); obj.castShadow=true; obj.receiveShadow=true; parent.add(obj); return obj;
   }
   private buildFloor() {
-    const base=this.mats.get('#9b8063');
-    this.solid(this.root,6000,-175,5000,12200,150,10200,base);
-    this.solid(this.root,6000,-220,5000,12220,45,10220,this.mats.get('#76604a'));
+    const base=this.mats.get(palette.woodDeep);
+    this.solid(this.root,7500,-175,6250,15200,150,12700,base);
+    this.solid(this.root,7500,-220,6250,15220,45,12720,this.mats.get(palette.ink));
     this.buildRoomFloors();
-    const ceiling=this.solid(this.ceiling,6000,2700,5000,12000,65,10000,this.mats.surface('plaster'));
+    const ceiling=this.solid(this.ceiling,7500,2700,6250,15000,65,12500,this.mats.surface('plaster'));
     ceiling.castShadow=false;
     const ceilingMat=this.mats.surface('plaster');
     ceiling.material=ceilingMat.clone();
-    (ceiling.material as THREE.MeshStandardMaterial).emissive.set('#d7c6ae');
-    (ceiling.material as THREE.MeshStandardMaterial).emissiveIntensity=.24;
+    (ceiling.material as THREE.MeshStandardMaterial).emissive.set('#c29a5c');
+    (ceiling.material as THREE.MeshStandardMaterial).emissiveIntensity=.18;
   }
   private buildRoomFloors() {
     this.floors.clear();
@@ -136,8 +137,8 @@ export class RoomScene {
     const group=new THREE.Group(); group.position.copy(planPoint([x,z]));
     group.rotation.y=-Math.atan2(uz,ux); group.userData.wallId=w.id; this.architecture.add(group);
     const plaster=this.mats.surface(w.material);
-    const dark=this.mats.get(w.railColor ?? '#282825',.48,.35);
-    const trim=this.mats.get('#d9cbb7');
+    const dark=this.mats.get(w.railColor ?? palette.ink,.48,.35);
+    const trim=this.mats.get('#ecd8b6');
     if(w.kind==='railing') {
       const base=w.baseHeight ?? 600;
       this.solid(group,length/2,0,0,length,base,w.thickness,plaster);
@@ -166,12 +167,12 @@ export class RoomScene {
       }
     }
     // Thin window frames stay within the visible wall height.
-    const glass=new THREE.MeshPhysicalMaterial({color:'#bcd3cf',transparent:true,opacity:.10,
+    const glass=new THREE.MeshPhysicalMaterial({color:'#e2d2b3',transparent:true,opacity:.12,
       roughness:.12,metalness:.12,side:THREE.DoubleSide,depthWrite:false});
     for(const o of this.data.windows.filter(o=>o.wallId===w.id)) {
       const bottom=o.sill ?? 0, top=Math.min(bottom+o.height,height);
       if(top<=bottom) continue;
-      const frame=this.mats.get('#b8a58b',.55,.08), hh=top-bottom;
+      const frame=this.mats.get('#8a6b45',.55,.08), hh=top-bottom;
       if(w.kind==='exterior') {
         const sign=Math.sign((-x+6000)*(-uz)+(-z+5000)*ux)||1;
         const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(m(o.width),m(hh)),this.skyMaterial);

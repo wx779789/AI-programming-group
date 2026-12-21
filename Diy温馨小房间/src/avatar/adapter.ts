@@ -1,5 +1,7 @@
 import type { Group } from 'three';
 
+export type AvatarPose = 'stand' | 'walk' | 'sit' | 'sleep';
+
 export interface AvatarConfig {
   mode?: string;
   modelUrl?: string | null;
@@ -13,6 +15,6 @@ export interface AvatarConfig {
 
 export interface AvatarAdapter {
   readonly root: Group;
-  update(dt: number, walking: boolean): void;
+  update(dt: number, walking: boolean, pose?: AvatarPose): void;
   dispose?(): void;
 }
