@@ -1,0 +1,1536 @@
+{
+  "schemaVersion": 3,
+  "units": "mm",
+  "coordinateSystem": {
+    "x": "east",
+    "z": "south",
+    "rotation": "clockwise degrees viewed from above",
+    "position": "footprint centre",
+    "zeroFacing": "+z"
+  },
+  "rooms": [
+    {
+      "id": "bed-a",
+      "name": "主卧",
+      "polygon": [
+        [
+          0,
+          0
+        ],
+        [
+          5875,
+          0
+        ],
+        [
+          5875,
+          4375
+        ],
+        [
+          0,
+          4375
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "bath-a",
+      "name": "主卫",
+      "polygon": [
+        [
+          5875,
+          0
+        ],
+        [
+          9125,
+          0
+        ],
+        [
+          9125,
+          4375
+        ],
+        [
+          5875,
+          4375
+        ]
+      ],
+      "floorMaterial": "tile"
+    },
+    {
+      "id": "bed-b",
+      "name": "次卧",
+      "polygon": [
+        [
+          9125,
+          0
+        ],
+        [
+          15000,
+          0
+        ],
+        [
+          15000,
+          4375
+        ],
+        [
+          9125,
+          4375
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "hall",
+      "name": "走廊",
+      "polygon": [
+        [
+          0,
+          4375
+        ],
+        [
+          15000,
+          4375
+        ],
+        [
+          15000,
+          5625
+        ],
+        [
+          0,
+          5625
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "study",
+      "name": "书房",
+      "polygon": [
+        [
+          0,
+          5625
+        ],
+        [
+          5875,
+          5625
+        ],
+        [
+          5875,
+          8000
+        ],
+        [
+          0,
+          8000
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "hall-mid",
+      "name": "过厅",
+      "polygon": [
+        [
+          5875,
+          5625
+        ],
+        [
+          9125,
+          5625
+        ],
+        [
+          9125,
+          8000
+        ],
+        [
+          5875,
+          8000
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "kitchen",
+      "name": "简易厨房",
+      "polygon": [
+        [
+          9125,
+          5625
+        ],
+        [
+          15000,
+          5625
+        ],
+        [
+          15000,
+          8000
+        ],
+        [
+          9125,
+          8000
+        ]
+      ],
+      "floorMaterial": "tile"
+    },
+    {
+      "id": "living",
+      "name": "客厅",
+      "polygon": [
+        [
+          0,
+          8000
+        ],
+        [
+          6500,
+          8000
+        ],
+        [
+          6500,
+          12500
+        ],
+        [
+          0,
+          12500
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "dining",
+      "name": "餐厅",
+      "polygon": [
+        [
+          6500,
+          8000
+        ],
+        [
+          11750,
+          8000
+        ],
+        [
+          11750,
+          12500
+        ],
+        [
+          6500,
+          12500
+        ]
+      ],
+      "floorMaterial": "oak"
+    },
+    {
+      "id": "foyer",
+      "name": "玄关",
+      "polygon": [
+        [
+          11750,
+          8000
+        ],
+        [
+          15000,
+          8000
+        ],
+        [
+          15000,
+          12500
+        ],
+        [
+          11750,
+          12500
+        ]
+      ],
+      "floorMaterial": "oak"
+    }
+  ],
+  "walls": [
+    {
+      "id": "north",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        15000,
+        0
+      ],
+      "thickness": 160,
+      "height": 2700,
+      "cutHeight": 2400,
+      "kind": "exterior",
+      "material": "plaster"
+    },
+    {
+      "id": "west",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        0,
+        12500
+      ],
+      "thickness": 160,
+      "height": 2700,
+      "cutHeight": 2250,
+      "kind": "exterior",
+      "material": "plaster"
+    },
+    {
+      "id": "east",
+      "start": [
+        15000,
+        0
+      ],
+      "end": [
+        15000,
+        8000
+      ],
+      "thickness": 160,
+      "height": 2700,
+      "cutHeight": 2100,
+      "kind": "exterior",
+      "material": "plaster"
+    },
+    {
+      "id": "south",
+      "start": [
+        0,
+        12500
+      ],
+      "end": [
+        15000,
+        12500
+      ],
+      "thickness": 160,
+      "height": 2700,
+      "cutHeight": 650,
+      "kind": "exterior",
+      "material": "plaster"
+    },
+    {
+      "id": "north-div-a",
+      "start": [
+        5875,
+        0
+      ],
+      "end": [
+        5875,
+        4375
+      ],
+      "thickness": 120,
+      "height": 2700,
+      "cutHeight": 2100,
+      "kind": "partition",
+      "material": "plaster"
+    },
+    {
+      "id": "north-div-b",
+      "start": [
+        9125,
+        0
+      ],
+      "end": [
+        9125,
+        4375
+      ],
+      "thickness": 120,
+      "height": 2700,
+      "cutHeight": 2100,
+      "kind": "partition",
+      "material": "plaster"
+    },
+    {
+      "id": "north-hall",
+      "start": [
+        0,
+        4375
+      ],
+      "end": [
+        15000,
+        4375
+      ],
+      "thickness": 120,
+      "height": 2700,
+      "cutHeight": 1100,
+      "kind": "partition",
+      "material": "plaster"
+    },
+    {
+      "id": "hall-south",
+      "start": [
+        0,
+        5625
+      ],
+      "end": [
+        15000,
+        5625
+      ],
+      "thickness": 120,
+      "height": 2700,
+      "cutHeight": 1100,
+      "kind": "partition",
+      "material": "plaster"
+    },
+    {
+      "id": "study-hall",
+      "start": [
+        5875,
+        5625
+      ],
+      "end": [
+        5875,
+        8000
+      ],
+      "thickness": 120,
+      "height": 2700,
+      "cutHeight": 1950,
+      "kind": "partition",
+      "material": "plaster"
+    },
+    {
+      "id": "kitchen-hall",
+      "start": [
+        9125,
+        5625
+      ],
+      "end": [
+        9125,
+        8000
+      ],
+      "thickness": 120,
+      "height": 2700,
+      "cutHeight": 1100,
+      "kind": "partition",
+      "material": "plaster"
+    },
+    {
+      "id": "study-living-rail",
+      "start": [
+        0,
+        8000
+      ],
+      "end": [
+        5875,
+        8000
+      ],
+      "kind": "railing",
+      "height": 1100,
+      "cutHeight": 1100,
+      "thickness": 120,
+      "material": "plaster",
+      "railColor": "#282825",
+      "baseHeight": 600
+    },
+    {
+      "id": "hall-living-north",
+      "start": [
+        5875,
+        8000
+      ],
+      "end": [
+        9125,
+        8000
+      ],
+      "kind": "partition",
+      "height": 2700,
+      "cutHeight": 1100,
+      "thickness": 120,
+      "material": "plaster"
+    },
+    {
+      "id": "kitchen-front",
+      "start": [
+        9125,
+        8000
+      ],
+      "end": [
+        15000,
+        8000
+      ],
+      "kind": "partition",
+      "height": 2700,
+      "cutHeight": 2000,
+      "thickness": 120,
+      "material": "plaster"
+    },
+    {
+      "id": "dining-foyer",
+      "start": [
+        11750,
+        8000
+      ],
+      "end": [
+        11750,
+        12500
+      ],
+      "kind": "partition",
+      "height": 2700,
+      "cutHeight": 1950,
+      "thickness": 120,
+      "material": "plaster"
+    },
+    {
+      "id": "east-foyer",
+      "start": [
+        15000,
+        8000
+      ],
+      "end": [
+        15000,
+        12500
+      ],
+      "thickness": 160,
+      "height": 2700,
+      "cutHeight": 2100,
+      "kind": "exterior",
+      "material": "plaster"
+    }
+  ],
+  "doors": [
+    {
+      "id": "d-bed-a",
+      "wallId": "north-hall",
+      "offset": 4375,
+      "width": 900,
+      "height": 2100,
+      "type": "hinged",
+      "renderLeaf": false,
+      "swing": "intoRoom"
+    },
+    {
+      "id": "d-bath-a",
+      "wallId": "north-hall",
+      "offset": 7500,
+      "width": 800,
+      "height": 2100,
+      "type": "hinged",
+      "renderLeaf": false,
+      "swing": "intoRoom"
+    },
+    {
+      "id": "d-bed-b",
+      "wallId": "north-hall",
+      "offset": 10625,
+      "width": 900,
+      "height": 2100,
+      "type": "hinged",
+      "renderLeaf": false,
+      "swing": "intoRoom"
+    },
+    {
+      "id": "d-study",
+      "wallId": "hall-south",
+      "offset": 4125,
+      "width": 900,
+      "height": 2100,
+      "type": "hinged",
+      "renderLeaf": false,
+      "swing": "intoRoom"
+    },
+    {
+      "id": "d-kitchen",
+      "wallId": "hall-south",
+      "offset": 10625,
+      "width": 900,
+      "height": 2100,
+      "type": "hinged",
+      "renderLeaf": false,
+      "swing": "intoRoom"
+    },
+    {
+      "id": "d-hall",
+      "wallId": "hall-south",
+      "offset": 7500,
+      "width": 1800,
+      "height": 2100,
+      "type": "open",
+      "renderLeaf": false
+    },
+    {
+      "id": "d-dining",
+      "wallId": "hall-living-north",
+      "offset": 1938,
+      "width": 1800,
+      "height": 2100,
+      "type": "open",
+      "renderLeaf": false
+    },
+    {
+      "id": "d-foyer",
+      "wallId": "dining-foyer",
+      "offset": 2250,
+      "width": 800,
+      "height": 2100,
+      "type": "hinged",
+      "renderLeaf": false,
+      "swing": "intoFoyer"
+    },
+    {
+      "id": "d-kitchen-dining",
+      "wallId": "kitchen-front",
+      "offset": 1250,
+      "width": 1600,
+      "height": 2100,
+      "type": "open",
+      "renderLeaf": false
+    },
+    {
+      "id": "d-entry",
+      "wallId": "south",
+      "offset": 13500,
+      "width": 1000,
+      "height": 2100,
+      "type": "entry",
+      "renderLeaf": false
+    }
+  ],
+  "windows": [
+    {
+      "id": "w-bed-a",
+      "wallId": "north",
+      "offset": 2750,
+      "width": 2200,
+      "height": 1400,
+      "sill": 900
+    },
+    {
+      "id": "w-bed-b",
+      "wallId": "north",
+      "offset": 12125,
+      "width": 2300,
+      "height": 1400,
+      "sill": 900
+    },
+    {
+      "id": "w-study",
+      "wallId": "west",
+      "offset": 6812,
+      "width": 1300,
+      "height": 1200,
+      "sill": 1000
+    },
+    {
+      "id": "w-living",
+      "wallId": "west",
+      "offset": 10125,
+      "width": 2300,
+      "height": 1500,
+      "sill": 800
+    },
+    {
+      "id": "w-bed-b-east",
+      "wallId": "east",
+      "offset": 2000,
+      "width": 1800,
+      "height": 1400,
+      "sill": 900
+    },
+    {
+      "id": "w-kitchen",
+      "wallId": "east",
+      "offset": 6188,
+      "width": 700,
+      "height": 900,
+      "sill": 1400
+    },
+    {
+      "id": "w-dining",
+      "wallId": "south",
+      "offset": 7625,
+      "width": 1000,
+      "height": 1300,
+      "sill": 1000
+    }
+  ],
+  "furniture": [
+    {
+      "id": "F01",
+      "roomId": "bed-a",
+      "type": "bed",
+      "position": [
+        2875,
+        1875
+      ],
+      "size": {
+        "w": 1800,
+        "d": 2000,
+        "h": 950
+      },
+      "rotation": 0,
+      "color": "#f1e4cd",
+      "elevation": 0
+    },
+    {
+      "id": "F02",
+      "roomId": "bed-a",
+      "type": "nightstand",
+      "position": [
+        1250,
+        1000
+      ],
+      "size": {
+        "w": 520,
+        "d": 500,
+        "h": 520
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F03",
+      "roomId": "bed-a",
+      "type": "nightstand",
+      "position": [
+        4500,
+        1000
+      ],
+      "size": {
+        "w": 520,
+        "d": 500,
+        "h": 520
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F04",
+      "roomId": "bed-a",
+      "type": "bench",
+      "position": [
+        2875,
+        3500
+      ],
+      "size": {
+        "w": 1500,
+        "d": 450,
+        "h": 420
+      },
+      "rotation": 0,
+      "color": "#5b6023",
+      "elevation": 0
+    },
+    {
+      "id": "F05",
+      "roomId": "bed-b",
+      "type": "bed",
+      "position": [
+        12000,
+        1875
+      ],
+      "size": {
+        "w": 1800,
+        "d": 2000,
+        "h": 950
+      },
+      "rotation": 0,
+      "color": "#d2b487",
+      "elevation": 0
+    },
+    {
+      "id": "F06",
+      "roomId": "bed-b",
+      "type": "nightstand",
+      "position": [
+        10462,
+        1062
+      ],
+      "size": {
+        "w": 500,
+        "d": 500,
+        "h": 520
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F07",
+      "roomId": "bed-b",
+      "type": "nightstand",
+      "position": [
+        13538,
+        1062
+      ],
+      "size": {
+        "w": 500,
+        "d": 500,
+        "h": 520
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F08",
+      "roomId": "bed-b",
+      "type": "wardrobe",
+      "position": [
+        9544,
+        1875
+      ],
+      "size": {
+        "w": 1500,
+        "d": 550,
+        "h": 2200
+      },
+      "rotation": 270,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F09",
+      "roomId": "bath-a",
+      "type": "shower",
+      "position": [
+        6600,
+        725
+      ],
+      "size": {
+        "w": 1000,
+        "d": 1000,
+        "h": 2100
+      },
+      "rotation": 0,
+      "color": "#b9a17f",
+      "elevation": 0
+    },
+    {
+      "id": "F10",
+      "roomId": "bath-a",
+      "type": "toilet",
+      "position": [
+        8581,
+        1938
+      ],
+      "size": {
+        "w": 650,
+        "d": 750,
+        "h": 800
+      },
+      "rotation": 90,
+      "color": "#f4ead7",
+      "elevation": 0
+    },
+    {
+      "id": "F11",
+      "roomId": "bath-a",
+      "type": "vanity",
+      "position": [
+        6231,
+        2625
+      ],
+      "size": {
+        "w": 850,
+        "d": 450,
+        "h": 850
+      },
+      "rotation": 270,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F12",
+      "roomId": "study",
+      "type": "desk",
+      "position": [
+        2250,
+        6750
+      ],
+      "size": {
+        "w": 1500,
+        "d": 700,
+        "h": 760
+      },
+      "rotation": 0,
+      "color": "#7a5633",
+      "elevation": 0
+    },
+    {
+      "id": "F13",
+      "roomId": "study",
+      "type": "chair",
+      "position": [
+        2250,
+        7562
+      ],
+      "size": {
+        "w": 550,
+        "d": 550,
+        "h": 900
+      },
+      "rotation": 180,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F14",
+      "roomId": "study",
+      "type": "bookcase",
+      "position": [
+        1875,
+        6000
+      ],
+      "size": {
+        "w": 1600,
+        "d": 400,
+        "h": 1900
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F15",
+      "roomId": "kitchen",
+      "type": "counter",
+      "position": [
+        12625,
+        6075
+      ],
+      "size": {
+        "w": 2200,
+        "d": 600,
+        "h": 900
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "F16",
+      "roomId": "kitchen",
+      "type": "fridge",
+      "position": [
+        14494,
+        7125
+      ],
+      "size": {
+        "w": 650,
+        "d": 650,
+        "h": 1850
+      },
+      "rotation": 90,
+      "color": "#e8ddc7",
+      "elevation": 0
+    },
+    {
+      "id": "F17",
+      "roomId": "living",
+      "type": "rug",
+      "position": [
+        3312,
+        10250
+      ],
+      "size": {
+        "w": 3200,
+        "d": 2300,
+        "h": 20
+      },
+      "rotation": 0,
+      "color": "#b49466",
+      "elevation": 0
+    },
+    {
+      "id": "F18",
+      "roomId": "living",
+      "type": "sofa",
+      "position": [
+        3250,
+        11750
+      ],
+      "size": {
+        "w": 2800,
+        "d": 950,
+        "h": 850
+      },
+      "rotation": 180,
+      "color": "#4d4934",
+      "elevation": 0
+    },
+    {
+      "id": "F19",
+      "roomId": "living",
+      "type": "armchair",
+      "position": [
+        1312,
+        9625
+      ],
+      "size": {
+        "w": 850,
+        "d": 850,
+        "h": 850
+      },
+      "rotation": 90,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F20",
+      "roomId": "living",
+      "type": "coffee-table",
+      "position": [
+        3250,
+        10188
+      ],
+      "size": {
+        "w": 1150,
+        "d": 650,
+        "h": 450
+      },
+      "rotation": 0,
+      "color": "#7a5633",
+      "elevation": 0
+    },
+    {
+      "id": "F21",
+      "roomId": "living",
+      "type": "side-table",
+      "position": [
+        875,
+        11438
+      ],
+      "size": {
+        "w": 480,
+        "d": 480,
+        "h": 500
+      },
+      "rotation": 0,
+      "color": "#d6bf99",
+      "elevation": 0
+    },
+    {
+      "id": "F22",
+      "roomId": "living",
+      "type": "plant",
+      "position": [
+        5812,
+        11750
+      ],
+      "size": {
+        "w": 500,
+        "d": 500,
+        "h": 1100
+      },
+      "rotation": 0,
+      "color": "#58623d",
+      "elevation": 0
+    },
+    {
+      "id": "F23",
+      "roomId": "dining",
+      "type": "dining-table",
+      "position": [
+        9125,
+        10500
+      ],
+      "size": {
+        "w": 1700,
+        "d": 900,
+        "h": 750
+      },
+      "rotation": 0,
+      "color": "#7a5633",
+      "elevation": 0
+    },
+    {
+      "id": "F24",
+      "roomId": "dining",
+      "type": "chair",
+      "position": [
+        8500,
+        9688
+      ],
+      "size": {
+        "w": 480,
+        "d": 480,
+        "h": 850
+      },
+      "rotation": 0,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F25",
+      "roomId": "dining",
+      "type": "chair",
+      "position": [
+        9750,
+        9688
+      ],
+      "size": {
+        "w": 480,
+        "d": 480,
+        "h": 850
+      },
+      "rotation": 0,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F26",
+      "roomId": "dining",
+      "type": "chair",
+      "position": [
+        8500,
+        11312
+      ],
+      "size": {
+        "w": 480,
+        "d": 480,
+        "h": 850
+      },
+      "rotation": 180,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F27",
+      "roomId": "dining",
+      "type": "chair",
+      "position": [
+        9750,
+        11312
+      ],
+      "size": {
+        "w": 480,
+        "d": 480,
+        "h": 850
+      },
+      "rotation": 180,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F28",
+      "roomId": "foyer",
+      "type": "entry-cabinet",
+      "position": [
+        14600,
+        9438
+      ],
+      "size": {
+        "w": 1600,
+        "d": 480,
+        "h": 1100
+      },
+      "rotation": 90,
+      "color": "#7a5633",
+      "elevation": 0
+    },
+    {
+      "id": "F29",
+      "roomId": "foyer",
+      "type": "shoe-bench",
+      "position": [
+        12088,
+        8875
+      ],
+      "size": {
+        "w": 900,
+        "d": 420,
+        "h": 450
+      },
+      "rotation": 270,
+      "color": "#8f5a2d",
+      "elevation": 0
+    },
+    {
+      "id": "F30",
+      "roomId": "foyer",
+      "type": "full-length-mirror",
+      "position": [
+        14900,
+        11312
+      ],
+      "size": {
+        "w": 600,
+        "d": 40,
+        "h": 1800
+      },
+      "rotation": 90,
+      "color": "#8c7352",
+      "elevation": 200,
+      "wallMount": {
+        "wallId": "east-foyer",
+        "side": "right"
+      }
+    },
+    {
+      "id": "F31",
+      "roomId": "bed-a",
+      "type": "plant",
+      "position": [
+        625,
+        3625
+      ],
+      "size": {
+        "w": 450,
+        "d": 450,
+        "h": 950
+      },
+      "rotation": 0,
+      "color": "#58623d",
+      "elevation": 0
+    },
+    {
+      "id": "F32",
+      "roomId": "bed-b",
+      "type": "plant",
+      "position": [
+        13125,
+        3750
+      ],
+      "size": {
+        "w": 450,
+        "d": 450,
+        "h": 950
+      },
+      "rotation": 0,
+      "color": "#58623d",
+      "elevation": 0
+    },
+    {
+      "id": "F33",
+      "roomId": "study",
+      "type": "desk-lamp",
+      "position": [
+        2938,
+        6500
+      ],
+      "size": {
+        "w": 220,
+        "d": 220,
+        "h": 420
+      },
+      "rotation": 0,
+      "color": "#c49a55",
+      "elevation": 760
+    },
+    {
+      "id": "F34",
+      "roomId": "living",
+      "type": "floor-lamp",
+      "position": [
+        1188,
+        8625
+      ],
+      "size": {
+        "w": 380,
+        "d": 380,
+        "h": 1600
+      },
+      "rotation": 0,
+      "color": "#d8b981",
+      "elevation": 0
+    },
+    {
+      "id": "F35",
+      "roomId": "study",
+      "type": "chair",
+      "position": [
+        3500,
+        7562
+      ],
+      "size": {
+        "w": 550,
+        "d": 550,
+        "h": 900
+      },
+      "rotation": 180,
+      "color": "#a8632c",
+      "elevation": 0
+    },
+    {
+      "id": "F36",
+      "roomId": "study",
+      "type": "monitor",
+      "position": [
+        2062,
+        6500
+      ],
+      "size": {
+        "w": 600,
+        "d": 160,
+        "h": 420
+      },
+      "rotation": 0,
+      "color": "#2c2620",
+      "elevation": 760
+    },
+    {
+      "id": "F37",
+      "roomId": "study",
+      "type": "books",
+      "position": [
+        1562,
+        6875
+      ],
+      "size": {
+        "w": 260,
+        "d": 210,
+        "h": 90
+      },
+      "rotation": 0,
+      "color": "#b57a3f",
+      "elevation": 760
+    },
+    {
+      "id": "F38",
+      "roomId": "foyer",
+      "type": "rug",
+      "position": [
+        13375,
+        10938
+      ],
+      "size": {
+        "w": 1000,
+        "d": 1200,
+        "h": 15
+      },
+      "rotation": 0,
+      "color": "#d6bf99",
+      "elevation": 0
+    },
+    {
+      "id": "F39",
+      "roomId": "bed-a",
+      "type": "wall-art",
+      "position": [
+        98,
+        2000
+      ],
+      "size": {
+        "w": 550,
+        "d": 35,
+        "h": 650
+      },
+      "rotation": 270,
+      "color": "#b07a3d",
+      "elevation": 1300,
+      "wallMount": {
+        "wallId": "west",
+        "side": "left"
+      }
+    },
+    {
+      "id": "F40",
+      "roomId": "bed-b",
+      "type": "wall-art",
+      "position": [
+        9202,
+        3562
+      ],
+      "size": {
+        "w": 550,
+        "d": 35,
+        "h": 650
+      },
+      "rotation": 270,
+      "color": "#b07a3d",
+      "elevation": 1300,
+      "wallMount": {
+        "wallId": "north-div-b",
+        "side": "left"
+      }
+    },
+    {
+      "id": "F41",
+      "roomId": "bed-a",
+      "type": "wall-art",
+      "position": [
+        98,
+        3312
+      ],
+      "size": {
+        "w": 900,
+        "d": 35,
+        "h": 650
+      },
+      "rotation": 270,
+      "color": "#b07a3d",
+      "elevation": 1400,
+      "wallMount": {
+        "wallId": "west",
+        "side": "left"
+      }
+    },
+    {
+      "id": "F42",
+      "roomId": "study",
+      "type": "wall-art",
+      "position": [
+        5798,
+        6875
+      ],
+      "size": {
+        "w": 650,
+        "d": 35,
+        "h": 500
+      },
+      "rotation": 90,
+      "color": "#b07a3d",
+      "elevation": 1350,
+      "wallMount": {
+        "wallId": "study-hall",
+        "side": "right"
+      }
+    },
+    {
+      "id": "F43",
+      "roomId": "dining",
+      "type": "wall-art",
+      "position": [
+        11672,
+        11625
+      ],
+      "size": {
+        "w": 700,
+        "d": 35,
+        "h": 550
+      },
+      "rotation": 90,
+      "color": "#b07a3d",
+      "elevation": 1300,
+      "wallMount": {
+        "wallId": "dining-foyer",
+        "side": "right"
+      }
+    },
+    {
+      "id": "F44",
+      "roomId": "foyer",
+      "type": "wall-art",
+      "position": [
+        13125,
+        8078
+      ],
+      "size": {
+        "w": 700,
+        "d": 35,
+        "h": 550
+      },
+      "rotation": 0,
+      "color": "#b07a3d",
+      "elevation": 1350,
+      "wallMount": {
+        "wallId": "kitchen-front",
+        "side": "right"
+      }
+    }
+  ],
+  "materials": {
+    "oak": {
+      "name": "浅暖橡木",
+      "color": "#ffffff",
+      "surface": "floor",
+      "tileSize": [
+        1700,
+        1700
+      ],
+      "rotation": 0,
+      "texture": "wood_floor",
+      "category": "wood"
+    },
+    "tile": {
+      "name": "暖石砖",
+      "color": "#ffffff",
+      "surface": "floor",
+      "tileSize": [
+        1500,
+        1500
+      ],
+      "rotation": 0,
+      "texture": "tiled_floor_001",
+      "category": "stone"
+    },
+    "plaster": {
+      "name": "暖纸灰泥",
+      "color": "#f2e4cb",
+      "surface": "wall",
+      "tileSize": [
+        1000,
+        1000
+      ],
+      "rotation": 0,
+      "texture": "white_plaster_02",
+      "category": "plaster"
+    },
+    "linen": {
+      "name": "暖纸布艺",
+      "color": "#ead8b8",
+      "surface": "fabric",
+      "tileSize": [
+        300,
+        300
+      ],
+      "rotation": 0,
+      "texture": "rough_linen",
+      "category": "fabric"
+    },
+    "terlenka": {
+      "name": "橄榄细织布",
+      "color": "#5c5438",
+      "surface": "fabric",
+      "tileSize": [
+        300,
+        300
+      ],
+      "rotation": 0,
+      "texture": "terlenka",
+      "category": "fabric"
+    },
+    "rug": {
+      "name": "赭金地毯",
+      "color": "#c3a274",
+      "surface": "floor",
+      "tileSize": [
+        600,
+        600
+      ],
+      "rotation": 0,
+      "texture": "dirty_carpet",
+      "category": "carpet"
+    },
+    "wall-linen": {
+      "name": "橄榄墙布",
+      "color": "#6b6348",
+      "surface": "wall",
+      "tileSize": [
+        600,
+        600
+      ],
+      "rotation": 0,
+      "texture": "rough_linen",
+      "category": "wallcover"
+    },
+    "wall-fine": {
+      "name": "暖金墙布",
+      "color": "#d9bd8d",
+      "surface": "wall",
+      "tileSize": [
+        600,
+        600
+      ],
+      "rotation": 0,
+      "texture": "terlenka",
+      "category": "wallcover"
+    }
+  },
+  "avatar": {
+    "mode": "resume",
+    "modelUrl": "models/f2516649.glb",
+    "scale": 1,
+    "yawOffset": 0,
+    "height": 1700,
+    "clips": {
+      "idle": "Idle",
+      "walk": "Walk"
+    },
+    "firstPersonVisibility": false,
+    "shadow": true
+  },
+  "defaults": {
+    "newRoomFurniture": [],
+    "libraryAutoPopulate": false
+  }
+}
