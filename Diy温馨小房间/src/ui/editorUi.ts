@@ -196,13 +196,14 @@ export class EditorUi {
   el.innerHTML='<div class="drawer-head"><div><small>材质目录</small><h2>材质库</h2></div>'+
    btn('close-materials','关闭','close')+'</div><p class="muted">'+context+'</p><div class="material-groups">'+group('floor','地面材质')+group('wall','墙面材质')+'</div>';
  }
- setInteractPrompt(label:string|null) {
-  if(label===this.prompt) return;
-  this.prompt=label??'';
+ setInteractPrompt(label:string|null, withKey=true) {
+  const cache=(label??'')+(withKey?'':'|busy');
+  if(cache===this.prompt) return;
+  this.prompt=cache;
   const el=this.el('interactPrompt');
   if(!el) return;
   if(!label||this.mode==='edit'||this.sleeping) {el.hidden=true;el.innerHTML='';return;}
-  el.hidden=false;el.innerHTML='<kbd>E</kbd><span>'+esc(label)+'</span>';
+  el.hidden=false;el.innerHTML=(withKey?'<kbd>E</kbd>':'')+'<span>'+esc(label)+'</span>';
  }
  setSleeping(on:boolean) {
   this.sleeping=on;

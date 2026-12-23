@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { existsSync,readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { installWeatherMock, isWeatherUrl } from './weather-mocks.mjs';
 const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(existsSync(chrome)?chrome:undefined),headless:true,args:['--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1,acceptDownloads:true});
@@ -8,7 +9,7 @@ const errors=[],external=[],base=process.env.ROOM_URL||'http://127.0.0.1:5173';
 const legacyV2=JSON.parse(readFileSync('scripts/fixtures/room-v2.json','utf8'));
 page.on('pageerror',e=>errors.push(e.message));
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))external.push(r.url());});
+page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:')&&!isWeatherUrl(r.url()))external.push(r.url());});
 const act=async(a,id)=>page.locator('[data-action="'+a+'"]'+(id?'[data-id="'+id+'"]':'')).first().click();
 const data=()=>page.evaluate(()=>window.roomStudio.getData());
 const target=()=>page.evaluate(()=>window.roomStudio.getTarget());
@@ -31,7 +32,9 @@ async function field(name,value) {
  const input=page.locator('[data-field="'+name+'"]');
  await input.fill(String(value));await input.press('Tab');
 }
+let success=false;
 try {
+ await installWeatherMock(page);
  await page.goto(base,{waitUntil:'networkidle'});
  await page.waitForFunction(()=>window.roomStudio?.renderer.info.render.calls>0);
  await page.waitForTimeout(900);
@@ -212,4 +215,8 @@ try {
  console.log(JSON.stringify({add:true,drag:true,dragAdd:true,rotate:true,resize:true,duplicate:true,delete:true,undoRedo:true,
   floor:true,wall:true,persistence:true,exportImport:true,legacy:true,v2Migration:true,invalidImport:true,focusGuard:true,
   sleep:true,sit:true,mouseLook:true,editSave:true,saveLock:true,consoleErrors:errors.length,externalRequests:external.length},null,2));
-} finally {await browser.close();}
+ success=true;
+} finally {
+ await Promise.race([browser.close().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+ if(success)process.exit(0);
+}

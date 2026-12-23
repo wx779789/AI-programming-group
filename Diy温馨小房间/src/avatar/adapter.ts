@@ -1,6 +1,6 @@
 import type { Group } from 'three';
 
-export type AvatarPose = 'stand' | 'walk' | 'sit' | 'sleep';
+export type AvatarPose = 'stand' | 'walk' | 'sit' | 'sleep' | 'eat' | 'wash' | 'reach';
 
 export interface AvatarConfig {
   mode?: string;

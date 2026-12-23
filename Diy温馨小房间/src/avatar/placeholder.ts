@@ -29,19 +29,41 @@ export class Placeholder implements AvatarAdapter {
     }
   }
   update(dt: number,walking: boolean,pose:AvatarPose='stand') {
-    if(pose==='sit') {
-      this.legs[0].rotation.x=-1.32; this.legs[1].rotation.x=-1.32;
-      this.arms[0].rotation.x=-.55; this.arms[1].rotation.x=-.55;
-      return;
+    let legL=0,legR=0,armL=0,armR=0,bob=0,leanX=0,leanZ=0;
+    if(pose==='sit') { legL=legR=-1.32; armL=armR=-.55; }
+    else if(pose==='sleep') { /* resting pose is covered by the sleep layer */ }
+    else if(pose==='eat') {
+      this.phase+=dt*5;
+      const lift=Math.sin(this.phase)*.10;
+      armL=-1.9+lift; armR=-1.25-lift;
     }
-    if(pose==='sleep') {
-      this.legs[0].rotation.x=0; this.legs[1].rotation.x=0;
-      this.arms[0].rotation.x=0; this.arms[1].rotation.x=0;
-      return;
+    else if(pose==='wash') {
+      this.phase+=dt*5;
+      const wash=Math.sin(this.phase)*.18;
+      armL=-1.15+wash; armR=-1.15-wash;
     }
-    if(walking) this.phase+=dt*8;
-    const swing=walking?Math.sin(this.phase)*.55:0;
-    this.legs[0].rotation.x=swing; this.legs[1].rotation.x=-swing;
-    this.arms[0].rotation.x=-swing; this.arms[1].rotation.x=swing;
+    else if(pose==='reach') {
+      this.phase+=dt*6;
+      armL=-.15; armR=-1.35+Math.sin(this.phase)*.06; leanX=.08;
+    }
+    else if(walking) {
+      this.phase+=dt*9;
+      const s=Math.sin(this.phase);
+      legL=s*.58; legR=-s*.58; armL=-s*.5; armR=s*.5;
+      bob=Math.abs(Math.sin(this.phase*2))*m(18);
+      leanX=.035; leanZ=s*.012;
+    }
+    else {
+      this.phase+=dt*1.7;
+      const b=Math.sin(this.phase);
+      armL=b*.035; armR=-b*.035;
+    }
+    this.legs[0].rotation.x=THREE.MathUtils.damp(this.legs[0].rotation.x,legL,14,dt);
+    this.legs[1].rotation.x=THREE.MathUtils.damp(this.legs[1].rotation.x,legR,14,dt);
+    this.arms[0].rotation.x=THREE.MathUtils.damp(this.arms[0].rotation.x,armL,14,dt);
+    this.arms[1].rotation.x=THREE.MathUtils.damp(this.arms[1].rotation.x,armR,14,dt);
+    this.root.position.y=THREE.MathUtils.damp(this.root.position.y,bob,10,dt);
+    this.root.rotation.x=THREE.MathUtils.damp(this.root.rotation.x,leanX,10,dt);
+    this.root.rotation.z=THREE.MathUtils.damp(this.root.rotation.z,leanZ,10,dt);
   }
 }

@@ -18,14 +18,6 @@ export class RoomScene {
   readonly objects=new Map<string,THREE.Group>();
   readonly wallsForCamera=new THREE.Group();
   private mats: Materials;
-  private skyMaterial=new THREE.MeshBasicMaterial({map:this.skyTexture(),side:THREE.DoubleSide});
-  private skyTexture() {
-    const c=document.createElement('canvas');c.width=64;c.height=256;
-    const ctx=c.getContext('2d')!,g=ctx.createLinearGradient(0,0,0,256);
-    g.addColorStop(0,'#d6b680');g.addColorStop(.58,'#f4e6ca');g.addColorStop(1,'#c7ad84');
-    ctx.fillStyle=g;ctx.fillRect(0,0,64,256);
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
-  }
   private selection: THREE.BoxHelper | null=null;
   private scene: THREE.Scene;
   private data: RoomData;
@@ -173,12 +165,6 @@ export class RoomScene {
       const bottom=o.sill ?? 0, top=Math.min(bottom+o.height,height);
       if(top<=bottom) continue;
       const frame=this.mats.get('#8a6b45',.55,.08), hh=top-bottom;
-      if(w.kind==='exterior') {
-        const sign=Math.sign((-x+6000)*(-uz)+(-z+5000)*ux)||1;
-        const backdrop=new THREE.Mesh(new THREE.PlaneGeometry(m(o.width),m(hh)),this.skyMaterial);
-        backdrop.position.set(m(o.offset),m(bottom+hh/2),m(-sign*(w.thickness/2+35)));
-        group.add(backdrop);
-      }
       const pane=this.solid(group,o.offset,bottom,0,o.width,hh,10,glass);
       pane.castShadow=false;
       for(const xx of [o.offset-o.width/2+20,o.offset,o.offset+o.width/2-20])

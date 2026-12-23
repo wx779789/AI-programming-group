@@ -1,7 +1,8 @@
 import type { Furniture, RoomData } from '../state/model';
 import { radians } from '../state/units';
+import { roomAt } from '../editor/placement';
 
-export type InteractionAction = 'sleep' | 'sit';
+export type InteractionAction = 'sleep' | 'sit' | 'wardrobe' | 'fridge' | 'faucet' | 'wash' | 'eat';
 export interface InteractionCandidate {
   action: InteractionAction;
   furniture: Furniture;
@@ -10,6 +11,7 @@ export interface InteractionCandidate {
 }
 
 const SEATS = new Set(['chair','armchair','sofa','bench','shoe-bench']);
+const DOORS = new Set(['wardrobe','fridge']);
 
 /** Distance from a plan point to the furniture's footprint, in millimetres. */
 export function distanceToFurniture(x: number, z: number, f: Furniture) {
@@ -29,21 +31,33 @@ export function seatTopOf(f: Furniture) {
   return f.elevation+h;
 }
 
-/** Find the closest bed or seat interaction around a walking position. */
+/** Find the closest contextual interaction around a walking position. */
 export function findInteraction(data: RoomData, x: number, z: number): InteractionCandidate | null {
+  const room=roomAt(data,[x,z]);
+  if(!room) return null;
   let best: {action:InteractionAction; f:Furniture; distance:number} | null = null;
   for(const f of data.furniture) {
+    if(f.roomId && f.roomId!==room.id) continue;
     let action: InteractionAction | null = null, margin = 600;
     if(f.type==='bed') {action='sleep';margin=700;}
     else if(SEATS.has(f.type)) {action='sit';margin=600;}
+    else if(DOORS.has(f.type)) {action=f.type==='wardrobe'?'wardrobe':'fridge';margin=720;}
+    else if(f.type==='dining-table') {action='eat';margin=700;}
+    else if(f.type==='vanity') {action='wash';margin=650;}
+    else if(f.type==='counter') {action='faucet';margin=650;}
     if(!action) continue;
     const distance=distanceToFurniture(x,z,f);
     if(distance<=margin && (!best || distance<best.distance)) best={action,f,distance};
   }
   if(!best) return null;
-  if(best.action==='sleep') return {action:'sleep',furniture:best.f,label:'睡觉'};
-  const seatTop=seatTopOf(best.f)!;
-  return {action:'sit',furniture:best.f,seatTop,label:'坐下'};
+  const f=best.f;
+  if(best.action==='sleep') return {action:'sleep',furniture:f,label:'睡觉'};
+  if(best.action==='sit') return {action:'sit',furniture:f,seatTop:seatTopOf(f)!,label:'坐下'};
+  if(best.action==='wardrobe') return {action:'wardrobe',furniture:f,label:'打开衣柜'};
+  if(best.action==='fridge') return {action:'fridge',furniture:f,label:'打开冰箱'};
+  if(best.action==='faucet') return {action:'faucet',furniture:f,label:'打开水龙头'};
+  if(best.action==='wash') return {action:'wash',furniture:f,label:'洗手'};
+  return {action:'eat',furniture:f,label:'吃饭'};
 }
 
 /** Pose/camera data for sitting on a seat (all values in mm / radians). */

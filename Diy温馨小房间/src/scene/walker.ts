@@ -5,10 +5,17 @@ import { wallFrame, wallPieces } from './wallMath';
 
 export class Walker {
   x=13500; z=10812; yaw=-Math.PI/2; pitch=-.04;
+  /** Last actual movement direction, used by the visible avatar to face where it walks. */
+  facingYaw=-Math.PI/2;
   private data: RoomData;
   private keys=new Set<string>();
+  private bounds: {minX:number;maxX:number;minZ:number;maxZ:number}|null=null;
+  private obstacles: {x:number;z:number;r:number}[]=[];
   constructor(data: RoomData) { this.data=data; }
   sync(data: RoomData) { this.data=data; }
+  /** Keep the walker inside the fenced garden (coordinates in mm). */
+  setBounds(bounds: {minX:number;maxX:number;minZ:number;maxZ:number}|null) { this.bounds=bounds; }
+  setObstacles(obstacles: {x:number;z:number;r:number}[]) { this.obstacles=obstacles; }
   key(key: string, down: boolean) { if(down) this.keys.add(key); else this.keys.delete(key); }
   clear() { this.keys.clear(); }
   look(dx: number,dy: number) {
@@ -30,6 +37,9 @@ export class Walker {
         if(Math.hypot(along-nearest,across-side)<radius) return true;
       }
     }
+    for(const o of this.obstacles) {
+      if(Math.hypot(x-o.x,z-o.z)<o.r+radius) return true;
+    }
     for(const f of this.data.furniture) {
       if(f.elevation>0 || f.wallMount || f.type==='rug') continue;
       const a=radians(f.rotation), c=Math.cos(a), s=Math.sin(a);
@@ -49,9 +59,18 @@ export class Walker {
     const step=mm(Math.min(dt,.05)*speed)/norm;
     const dx=(Math.sin(this.yaw)*forward-Math.cos(this.yaw)*right)*step;
     const dz=(Math.cos(this.yaw)*forward+Math.sin(this.yaw)*right)*step;
+    const beforeX=this.x,beforeZ=this.z;
     let moved=false;
     if(!this.blocked(this.x+dx,this.z)) { this.x+=dx; moved=true; }
     if(!this.blocked(this.x,this.z+dz)) { this.z+=dz; moved=true; }
+    if(this.bounds) {
+      const margin=260;
+      const clampedX=THREE.MathUtils.clamp(this.x,this.bounds.minX+margin,this.bounds.maxX-margin);
+      const clampedZ=THREE.MathUtils.clamp(this.z,this.bounds.minZ+margin,this.bounds.maxZ-margin);
+      if(clampedX!==this.x||clampedZ!==this.z) { this.x=clampedX; this.z=clampedZ; moved=true; }
+    }
+    const movedX=this.x-beforeX,movedZ=this.z-beforeZ;
+    if(moved && Math.hypot(movedX,movedZ)>1) this.facingYaw=Math.atan2(movedX,movedZ);
     return moved;
   }
 }

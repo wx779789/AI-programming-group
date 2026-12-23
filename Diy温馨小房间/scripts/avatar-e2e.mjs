@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { installWeatherMock, isWeatherUrl } from './weather-mocks.mjs';
 
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const base = process.env.ROOM_URL || 'http://127.0.0.1:5173';
@@ -36,14 +37,16 @@ async function openPage(plan, collectErrors) {
   if (collectErrors) {
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('request', r => {
-      if (!r.url().startsWith(base) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.push(r.url());
+      if (!r.url().startsWith(base) && !r.url().startsWith('data:') && !r.url().startsWith('blob:') && !isWeatherUrl(r.url())) external.push(r.url());
     });
   }
   await page.addInitScript(([key, value]) => localStorage.setItem(key, value), ['cozy-room-v1', JSON.stringify(plan)]);
+  await installWeatherMock(page);
   await page.goto(base, { waitUntil: 'networkidle' });
   return { context, page, errors, external };
 }
 
+let success=false;
 try {
   const valid = await openPage(withAvatar('./avatars/test/robot-expressive/RobotExpressive.glb'), true);
   const { context, page, errors, external } = valid;
@@ -105,6 +108,8 @@ try {
     externalRequests: external.length,
     screenshot: 'docs/screenshots/avatar-test.png',
   }, null, 2));
+  success=true;
 } finally {
-  await browser.close();
+  await Promise.race([browser.close().catch(()=>{}),new Promise(r=>setTimeout(r,3000))]);
+  if(success)process.exit(0);
 }
