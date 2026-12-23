@@ -72,3 +72,29 @@ test('回正尚未结束时反向慢滚，转角持续收敛，刷新率不影�
     assert.equal(exit(0,pose),poses.front)
   }
 })
+
+test('向下翻时先注视再伸食指上拉，反向翻页下拉，离开经历区不影响打字', async t=>{
+  const {createPresentation,poses}=await setup(t)
+  const p=poses.present
+  const original=structuredClone(p)
+  for(const direction of [1,-1]){
+    const perform=createPresentation()
+    perform(p,1,1,0)
+    const frame=i=>perform(p,1+direction,1,i/60)
+    const eye=frame(1)
+    assert(eye.face.gaze[0]<p.face.gaze[0])
+    assert.equal(eye.head[1],p.head[1])
+    assert.equal(eye.arms[0].wrist[0],p.arms[0].wrist[0])
+    const frames=Array.from({length:96},(_,i)=>frame(i+2))
+    assert(frames[11].head[1]<p.head[1]-6)
+    const y=i=>frames[i].arms[0].wrist[1]
+    assert((y(47)-y(22))*direction>.28)
+    assert(frames[22].arms[0].point>.9 && frames[46].arms[0].point>.9)
+    assert.equal(frames[46].arms[1].point,0)
+    assert(frames[95].arms[0].point<.01)
+    assert(Math.abs(y(95)-p.arms[0].wrist[1])<.04)
+    assert.deepEqual(frames[40].arms[1],p.arms[1])
+    assert.deepEqual(p,original)
+    assert.equal(perform(poses.seated,2,2,2),poses.seated)
+  }
+})

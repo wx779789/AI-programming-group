@@ -4,6 +4,7 @@
   "version": "0.3.0",
   "type": "module",
   "scripts": {
+    "start": "vite --host 127.0.0.1 --port 5188 --open \"/?resume#resume\"",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
@@ -12,9 +13,11 @@
   "dependencies": {
     "@fontsource/anton": "5.3.1",
     "gsap": "3.15.1",
+    "idb-keyval": "^6.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

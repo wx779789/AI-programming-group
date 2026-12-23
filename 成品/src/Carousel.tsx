@@ -5,7 +5,7 @@ import { wrapIndex } from './gallery'
 
 export function Artwork({ project }: { project: Project }) {
   if(project.image)return <img className="artwork custom-art" alt="" draggable={false} src={project.image}/>
-  return <span aria-hidden="true" className={'artwork ' + project.cover}/>
+  return <span aria-hidden="true" className="artwork cover-text">{project.subtitle||project.name}</span>
 }
 
 type Props = {

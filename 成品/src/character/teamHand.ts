@@ -112,12 +112,14 @@ export function armSurface(side:number,baked?:T.BufferGeometry){
       }
     }
   }
-  function fingers(curl:number,beat:number,typing:number){
+  function fingers(curl:number,beat:number,typing:number,pointing:number){
     for(const {finger,thumb,order,length,width} of digits){
       const pulse=typing*Math.max(0,Math.sin(beat+order*1.65))*.14
-      const flex=curl+[.13,.066,.015,0,.045][order]+pulse
-      if(thumb)finger.rotation.set(-.29-curl*.27+.15*typing,side*(.85-curl*.27),side*.57,'YXZ')
-      else finger.rotation.set(-.53*flex,side*[-.173,-.052,.031,.141][order]*(1-.66*curl),0)
+      // order 从小指到拇指。食指单独伸直，其余三指按不同幅度收进掌心。
+      const flex=lerp(curl+[.13,.066,.015,0,.045][order]+pulse,[1.53,1.48,1.32,.027,.64][order],pointing)
+      const spread=lerp(curl,.87,pointing)
+      if(thumb)finger.rotation.set(-.29-spread*.27+.15*typing,side*(.85-spread*.27),side*.57,'YXZ')
+      else finger.rotation.set(-.53*flex,side*[-.173,-.052,.031,.141][order]*(1-.66*spread),0)
       center.copy(finger.position)
       let last=0
       for(const [t,r] of phalanx){
@@ -142,7 +144,7 @@ export function armSurface(side:number,baked?:T.BufferGeometry){
       }
     }
   }
-  function pose(bend:T.Vector3,forearm:T.Vector3,hand:T.Quaternion,curl:number,beat:number,typing=0){
+  function pose(bend:T.Vector3,forearm:T.Vector3,hand:T.Quaternion,curl:number,beat:number,typing=0,pointing=0){
     index=0
     inv.copy(hand).invert()
     u.copy(bend).normalize().applyQuaternion(inv)
@@ -175,7 +177,7 @@ export function armSurface(side:number,baked?:T.BufferGeometry){
       center.set(0,0,z)
       ring(w,h,1,y)
     }
-    fingers(curl,beat,typing)
+    fingers(curl,beat,typing,pointing)
     position.needsUpdate=true
     geometry.computeVertexNormals()
   }

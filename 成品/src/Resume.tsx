@@ -1,65 +1,60 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { Arrow, Figure } from './art'
-import { profile } from './content'
+import { createPortal } from 'react-dom'
+import { useProfile } from './profile'
 import { Dialog } from './Dialog'
 
-const items = profile.experiences.filter(row => row.title.trim())
-const identity = [profile.name, profile.role].filter(value => value.trim()).join(' · ')
-const summary = profile.summary.filter(line => line.trim())
-const skills = profile.skills.filter(skill => skill.trim()).join('  /  ')
-const fields = [
-  ['date','日期'], ['title','事项'], ['description','我的职责'], ['result','成果'],
-] as const
-const columns = fields.filter(([key]) => items.some(row => row[key]?.trim()))
 const pad = (n: number) => String(n).padStart(2,'0')
-
-function FullResume() {
-  const [message,setMessage] = useState('')
-  const content = useRef<HTMLDivElement>(null)
-  async function copy() {
-    const lines = [profile.sample && '个人履历 · 示例资料', identity, ...summary, skills,
-      ...items.map(item => [item.type, ...columns.map(([key,label]) =>
-        item[key] && label + '　' + item[key])].filter(Boolean).join('\n'))]
-    try {
-      await navigator.clipboard.writeText(lines.filter(Boolean).join('\n\n'))
-      setMessage('已复制履历')
-    } catch {
-      window.getSelection()?.selectAllChildren(content.current!)
-      setMessage('已选中文本，请手动复制')
-    }
+function FullResume(){
+  const p=useProfile()
+  const [message,status]=useState('')
+  const content=useRef<HTMLDivElement>(null)
+  const items=p.experiences.filter(e=>e.visible&&e.description!==p.plan)
+  const projects=p.projects.filter(item=>item.visible)
+  async function copy(){
+    try{await navigator.clipboard.writeText(content.current!.innerText);status('已复制简历')}
+    catch{window.getSelection()?.selectAllChildren(content.current!);status('已选中，请手动复制')}
   }
+  const documentBody=<>
+      {p.photo&&<img className="portrait" src={p.photo} alt="头像"/>}
+      <h3>{p.name} {p.english}</h3>
+      <p>{[p.birth&&p.birth+' 年出生',p.role,p.grade].filter(Boolean).join(' · ')}</p>
+      <p>{[p.school,p.college,p.major].filter(Boolean).join(' / ')}</p>
+      {p.bio&&<><h4>个人简介</h4><p>{p.bio}</p></>}
+      {!!items.length&&<h4>教育与成长经历</h4>}
+      {items.map(e=><div key={e.id}><b>{e.date}　{e.title}</b><p>{e.description}</p></div>)}
+      {!!p.skills.length&&<h4>专业技能</h4>}
+      {p.skills.map(s=><p key={s.id}>{s.image&&<img width="24" alt="" src={s.image}/>} {[s.name,s.category,s.level].filter(Boolean).join(' · ')}</p>)}
+      {!!projects.length&&<h4>项目经历</h4>}
+      {projects.map(item=><div key={item.id}><b>{item.name}　{item.date}</b><p>{item.role||item.summary}</p></div>)}
+      {p.interests&&<><h4>兴趣方向</h4><p>{p.interests}</p></>}
+      {p.plan&&<><h4>未来规划</h4><p>{p.plan}</p></>}
+      {p.contacts.some(c=>c.visible&&c.value)&&<h4>联系方式</h4>}
+      {p.contacts.filter(c=>c.visible&&c.value).map(c=><p key={c.id}>{c.label}　{c.value}</p>)}
+  </>
   return <>
-    <div ref={content} className="resume-content">
-      {profile.sample && <small>示例资料{items.length > 0 && ' · 互动简历课程项目'}</small>}
-      {identity && <h3>{identity}</h3>}
-      {summary.length > 0 && <p>{summary.join('')}</p>}
-      {skills && <p className="resume-skills">{skills}</p>}
-      {!!items.length && <table aria-label="个人经历">
-        <thead><tr>{columns.map(([key,label]) => <th key={key} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{items.map((row,index) => <tr key={index}>
-          {columns.map(([key,label]) => key === 'title'
-            ? <th key={key} scope="row" data-label={label}>{row.title}{row.type && <small>{row.type}</small>}</th>
-            : <td key={key} data-label={label}>{row[key]}</td>)}
-        </tr>)}</tbody>
-      </table>}
-    </div>
-    <div className="copy-row">
-      <button type="button" className="pill" onClick={copy}>复制履历</button>
-      <span role="status">{message}</span>
+    <div className="cv" ref={content}>{documentBody}</div>
+    {createPortal(<div className="cv print-copy"><h2>个人简历</h2>{documentBody}</div>,document.body)}
+    <div className="copy-row"><button className="pill" onClick={copy}>复制简历</button>
+      <button className="pill" onClick={()=>window.print()}>导出 PDF</button><span role="status">{message}</span>
     </div>
   </>
 }
 
 export function Resume({selected}: {selected:number}) {
+  const profile=useProfile()
+  const items=profile.experiences.filter(e=>e.visible)
+  const identity=profile.name
+  const summary=[profile.school,[profile.major,profile.grade].filter(Boolean).join(' · ')].filter(Boolean)
+  const skills=profile.skills.slice(0,3).map(s=>s.name).join(' / ')
+  const touch=useRef(0)
   const [open,setOpen] = useState(false)
-  const track = useRef<HTMLElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   function move(index:number) {
-    if (!track.current || !panel.current || index < 0 || index >= items.length) return
-    const distance = (track.current.offsetHeight-panel.current.offsetHeight) / (items.length-1)
-    window.scrollTo({top:track.current.offsetTop + index*distance})
+    // 箭头、触摸与滚轮共用同一次翻页，提前通知角色看向经历。
+    panel.current?.dispatchEvent(new CustomEvent('experience-step',{detail:index}))
   }
-  return <section id="resume" className="bio-track" aria-label="个人履历" ref={track}
+  return <section id="resume" className="bio-track" aria-label="个人履历"
     style={{'--steps': Math.max(0,items.length - 1)} as CSSProperties}>
     <div className="bio-years" aria-hidden="true">
       {items.map((item,index) => item.date && <span key={index} className="watermark display"
@@ -76,21 +71,23 @@ export function Resume({selected}: {selected:number}) {
         {!!summary.length && <div className="summary-copy">{summary.map(line => <p key={line}>{line}</p>)}</div>}
         {skills && <div className="skills">{skills}</div>}
         <button className="text-action" type="button" aria-haspopup="dialog"
-          onClick={() => setOpen(true)}>查看完整履历 <Arrow/></button>
+          onClick={() => setOpen(true)}>查看完整个人简历 <Arrow/></button>
       </div>
-      {items.length > 0 && <div className="bio-copy" role="group" aria-label="个人经历">
+      {items.length > 0 && <div className="bio-copy" role="group" aria-label="个人经历"
+        onTouchStart={e=>touch.current=e.touches[0].clientY}
+        onTouchEnd={e=>{const dy=touch.current-e.changedTouches[0].clientY;if(Math.abs(dy)>30)move(selected+Math.sign(dy))}}>
         {items.map((item,index) => <div key={index} className="bio-entry"
           inert={selected!==index} aria-hidden={selected!==index} data-before={index<selected}>
           <div className="experience">
             <h3>{item.title}</h3>
             {item.description && <p>{item.description}</p>}
-            {item.result && <p className="result">{item.result}</p>}
+
           </div>
         </div>)}
         {items[selected] && <div className="bio-controls">
           <span className="micro" aria-live="polite" aria-atomic="true">
             <span className="sr-only">{items[selected].title}</span>
-            {pad(selected+1)} / {pad(items.length)}　{items[selected].type}{profile.sample && ' · 示例'}
+            {pad(selected+1)} / {pad(items.length)}　{items[selected].type}{items[selected].milestone?' ✦':''}
           </span>
           {items.length>1 && <>
             <button type="button" aria-label="上一条经历" aria-disabled={!selected} onClick={() => move(selected-1)}>

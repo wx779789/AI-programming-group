@@ -65,7 +65,7 @@ export class EditorUi {
    '<section id="materials" class="drawer material-drawer" hidden></section>',
    '<div id="planMenu" class="drawer plan-menu" hidden>'+btn('export','导出 JSON','file')+btn('import','导入 JSON','file')+'<input id="importFile" type="file" accept=".json,application/json" hidden></div>',
    '<div id="hint" class="hint"></div><div class="tools">'+btn('reset','恢复机位','reset')+'<div class="compass">'+icon('edit')+'<small>N</small></div></div>',
-   '<div id="lockHint" class="lockHint" hidden>点击人物进入互动 · 点击空处环视 · Esc 释放</div><div id="interactPrompt" class="interactPrompt" hidden></div><div id="sleepOverlay" class="sleepOverlay" hidden><div class="sleep-card"><small>GOOD NIGHT</small><strong>晚安</strong><p>卧室的灯已经暗下来</p><span>按 <kbd>E</kbd> 或 <kbd>空格</kbd> 起床</span></div></div><div id="toast" role="status" hidden></div></main>',
+   '<div id="lockHint" class="lockHint" hidden>点击场景继续漫游</div><div id="interactPrompt" class="interactPrompt" hidden></div><div id="sleepOverlay" class="sleepOverlay" hidden><div class="sleep-card"><small>GOOD NIGHT</small><strong>晚安</strong><p>卧室的灯已经暗下来</p><span>按 <kbd>E</kbd> 或 <kbd>空格</kbd> 起床</span></div></div><div id="toast" role="status" hidden></div></main>',
    '<footer><span class="status"><i></i> 本地场景</span><span id="count"></span><span id="footHint" class="foot-right">选择家具或表面进行编辑</span></footer>'
   ].join('');
   root.addEventListener('click',e=>{
@@ -121,7 +121,7 @@ export class EditorUi {
     '<strong>第三人称跟随</strong><span>点击画面后移动鼠标环视 · W A S D 移动 · E 交互</span>';
   this.el('footHint').textContent=mode==='edit'?(editing?'选择家具或表面进行编辑':'已保存 · 家具已锁定'):mode==='first'?'第一人称漫游':'第三人称跟随';
   this.el('reset'); // reset button is controlled by CSS in view modes
-  this.el('lockHint').hidden=mode==='edit'||this.sleeping||!!document.pointerLockElement;
+  this.syncPointer();
   if(mode==='edit') {this.prompt='';this.el('interactPrompt').hidden=true;}
   this.panels();
  }
@@ -205,11 +205,16 @@ export class EditorUi {
   if(!label||this.mode==='edit'||this.sleeping) {el.hidden=true;el.innerHTML='';return;}
   el.hidden=false;el.innerHTML='<kbd>E</kbd><span>'+esc(label)+'</span>';
  }
+ syncPointer(){
+  const hint=this.el('lockHint')
+  hint.hidden=this.mode==='edit'||this.sleeping
+  hint.textContent=document.pointerLockElement?'WASD 移动　鼠标转向　Esc 释放鼠标':'点击场景继续漫游'
+ }
  setSleeping(on:boolean) {
   this.sleeping=on;
-  const el=this.el('sleepOverlay'),hint=this.el('lockHint');
+  const el=this.el('sleepOverlay');
   if(el) el.hidden=!on;
-  if(hint) hint.hidden=this.mode==='edit'||on||!!document.pointerLockElement;
+  this.syncPointer();
   if(on){this.prompt='';this.el('interactPrompt').hidden=true;}
  }
  message(text:string) {

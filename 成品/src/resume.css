@@ -36,6 +36,15 @@ main .chapter,.bio-years{
 }
 :is(.bio-entry,.watermark)[aria-hidden=true]{opacity:0;translate:0 1rem;transition:opacity .14s,translate .23s}
 :is(.bio-entry,.watermark)[aria-hidden=true][data-before=true]{translate:0 -1rem}
+/* 指尖拖过经历正文，控制条固定在原处。 */
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){
+  .bio-copy .bio-entry[data-swiping]{
+    translate:0 calc(var(--swipe) * 10svh);
+    clip-path:inset(calc(10px - var(--swipe) * 10svh) -5px -5px);
+    opacity:clamp(0,calc(1.35 - max(var(--swipe),-1 * var(--swipe)) * 2.5),1);
+    transition:none;
+  }
+}
 .experience{color:#fff1d8;text-shadow:0 1px 6px #2116098c}
 .experience h3{margin:1.35svh 0;font-weight:600}
 .experience p{font-size:clamp(14px,1.2vw,23px);line-height:1.7;text-wrap:balance;max-width:21em}

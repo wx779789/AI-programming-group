@@ -109,7 +109,8 @@ test('追视回正、低头、摊手、左右表情和坐姿打字驱动实际�
   assert.equal(get('Head').rotation.y,0)
   assert.equal(weight('lookX'),0)
   assert.equal(weight('puff'),0)
-  assert.equal(weight('close'),0)
+  assert.equal(weight('close'),1)
+  assert.equal(weight('softSmile'),1)
   move(poses.up)
   assert(weight('lookY')>0 && weight('round')===1 && weight('close')===0)
   move(poses.down)
@@ -195,4 +196,66 @@ test('从画廊离座失重再逆向滚回，关节没有残留位移',async t=>
     assert(frames[i].every(Number.isFinite))
     assert.deepEqual(sample(i),frames[i])
   }
+})
+
+test('两眼刚性转向同一注视点，眨眼只闭合眼睑，不压扁眼球',async t=>{
+  const {get,move,poses,actor}=await loadRig(t)
+  const eyes=['RightEye','LeftEye'].map(get)
+  const forward=new Vector3(0,0,1)
+  for(const p of [poses.front,poses.left,poses.right,poses.up,poses.down]){
+    move(p)
+    const rays=eyes.map(eye=>{
+      assert.equal(eye.parent,get('Head'))
+      assert.equal(eye.geometry.type,'SphereGeometry')
+      assert(eye.geometry.parameters.heightSegments>=64)
+      assert.deepEqual(eye.scale.toArray(),[1,1,1])
+      const axis=forward.clone().applyQuaternion(eye.quaternion)
+      return eye.position.clone().addScaledVector(axis,(4.8-eye.position.z)/axis.z)
+    })
+    assert(rays[0].distanceTo(rays[1])<1e-6)
+  }
+  const lids=get('LeftEyeLids').geometry.attributes.position
+  const open=lids.getY(32)-lids.getY(96)
+  const orientation=eyes[1].quaternion.clone()
+  assert(open>.045)
+  actor.blink(1)
+  assert(Math.abs(lids.getY(32)-lids.getY(96))<1e-6)
+  assert.deepEqual(eyes[1].scale.toArray(),[1,1,1])
+  assert(orientation.equals(eyes[1].quaternion))
+  actor.blink(0)
+  assert.equal(lids.getY(32)-lids.getY(96),open)
+})
+
+test('从打字返回首屏收回舌尖，闭唇修正不会残留到露齿微笑',async t=>{
+  const {get,move,poses}=await loadRig(t)
+  const mesh=get('Portrait')
+  const contact=()=>mesh.morphTargetInfluences[mesh.morphTargetDictionary.lipContact]
+  move(poses.seated)
+  assert(get('Tongue').visible)
+  move(poses.left)
+  assert(!get('Tongue').visible)
+  assert.equal(contact(),1)
+  move(poses.front)
+  assert.equal(contact(),1)
+  assert.equal(mesh.morphTargetInfluences[mesh.morphTargetDictionary.softSmile],1)
+  move({...poses.front,face:{...poses.front.face,smile:1,jaw:.7}})
+  assert.equal(contact(),0)
+  assert.equal(mesh.morphTargetInfluences[mesh.morphTargetDictionary.softSmile],0)
+})
+
+test('滑动经历时介绍手只伸直食指，收手后恢复原本的五指姿势',async t=>{
+  const {get,move,poses}=await loadRig(t)
+  const angles=side=>['finger0','finger1','finger2','finger3','thumb']
+    .map(name=>get(side+'Hand').getObjectByName(name).rotation.x)
+  move(poses.present)
+  const open=angles('Right'), hip=angles('Left')
+  const pointing=structuredClone(poses.present)
+  pointing.arms[0].point=1
+  move(pointing)
+  const [index,...rest]=angles('Right')
+  assert(Math.abs(index)<.05)
+  assert(rest.slice(0,3).every(angle=>angle<-.6))
+  assert.deepEqual(angles('Left'),hip)
+  move(poses.present)
+  assert.deepEqual(angles('Right'),open)
 })

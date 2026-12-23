@@ -55,6 +55,7 @@ export function Folder({groups,active,mode,setMode,select}:Props) {
       if(e.target instanceof Element && !el.contains(e.target.closest('a,button')))close()
     }
     function key(e:KeyboardEvent){
+      if(document.querySelector("dialog[open]"))return
       if(e.key==='Escape'){
         e.preventDefault()
         close()
@@ -128,7 +129,7 @@ export function Folder({groups,active,mode,setMode,select}:Props) {
             <span className="print"><Artwork project={group.projects[featured]}/></span>
             <strong>{group.name}</strong>
             <span className="description">{group.description}</span>
-            <span className="card-caption">{group.english}　/　{String(group.projects.length).padStart(2,'0')} <Arrow/></span>
+            <span className="card-caption">{group.english.toUpperCase()}　/　{String(group.projects.length).padStart(2,'0')} <Arrow/></span>
           </a>
         })}
       </div>

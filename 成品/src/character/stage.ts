@@ -2,7 +2,7 @@ import { cinema } from '../room/cinema'
 import type { FolderMode } from '../Folder'
 import type { BiographyProgress } from '../biography'
 import { chapterSeconds } from '../chapters'
-import { biographyPose, createExitMotion } from './biographyPose'
+import { biographyPose, createExitMotion, createPresentation } from './biographyPose'
 import { watchIntro, type LookNotice } from './gaze'
 import { lightPass } from './lightPass'
 import { canUseWater, rippleField } from './ripple'
@@ -86,7 +86,15 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
   const exitMotion=createExitMotion()
   let onCover=true, lastPage=-1
   let folder:FolderMode='closed', glance=0, retreat=0
-  const film=biography?cinema(renderer,scene,world,anchor,actor,props,()=>layout,()=>elapsed):null
+  const introduce=createPresentation()
+  const film=biography?cinema(renderer,pass,scene,world,anchor,actor,props,()=>layout,()=>elapsed,clock=>{
+    // 小屋期间不会推进履历的跨章插值。交棒时不能再从失重姿势向封面插值一遍。
+    elapsed=clock;progress=1;goal=0;target='front'
+    start=end=pose=poses.front
+    source=frame=layout[0]
+    gaze?.resume()
+    lastDraw=performance.now()
+  }):null
   const canLook=()=>!film?.busy() && target==='front' && !biography?.cover && scrollY<=0 && progress===1 && !paused && !reduced.matches
   const gaze=onLook && watchIntro(()=>layout[0],canLook,onLook,water?.waves)
   const resize=new ResizeObserver(()=>{
@@ -233,6 +241,7 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
         }
       }
       pose=mixPose(start,destination,progress)
+      if(biography && !reduced.matches) pose=introduce(pose,biography.swipe?.target??biography.entry,page,elapsed,biography.swipe?.seconds)
       if (gaze && canLook()) pose=gaze.apply(pose,Math.min(.06,(now-lastDraw)/1000))
       frame=blendFrame(source,framing,progress*progress*(3-2*progress))
       draw(now)

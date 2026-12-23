@@ -24,6 +24,7 @@ export type Arm = {
   elbowPole: Vec
   direction: Vec
   palm: Vec
+  point: number
   curl: number
 }
 export type Pose = {
@@ -42,10 +43,10 @@ export type Pose = {
 
 const neutral: Pose = {
   head: [0,0,0], waist: [0,0,0], root: [0,0,0],
-  face: { gaze: [0,0], brow: [.48,.53], smile: .91, jaw: .61, pucker: 0, puff: 0, round: 0, bite: 0, tongueSide: 0, tongueUp: 0, tongue: 0, skew: .16 },
+  face: { gaze: [0,0], brow: [.48,.53], smile: .72, jaw: 0, pucker: 0, puff: 0, round: 0, bite: 0, tongueSide: 0, tongueUp: 0, tongue: 0, skew: .055 },
   arms: [
-    { wrist: [-.86,-.12,.36], elbowPole: [-1,-.8,-1], direction: [.05,-1,.22], palm: [1,0,.25], curl: .46 },
-    { wrist: [.86,-.12,.36], elbowPole: [1,-.8,-1], direction: [-.05,-1,.22], palm: [-1,0,.25], curl: .46 },
+    { wrist: [-.86,-.12,.36], elbowPole: [-1,-.8,-1], direction: [.05,-1,.22], palm: [1,0,.25], point:0, curl: .46 },
+    { wrist: [.86,-.12,.36], elbowPole: [1,-.8,-1], direction: [-.05,-1,.22], palm: [-1,0,.25], point:0, curl: .46 },
   ],
   legs: [[-6,-5,9,-3],[-6,5,9,-3]],
   seated: 0, typing: 0, floating: 0,
@@ -56,17 +57,17 @@ function looking(head: Vec, face: Partial<Face>): Pose {
   return { ...neutral, head, face: { ...neutral.face, ...face } }
 }
 const present: Pose = {
-  ...neutral, root: [0,-12,0], waist: [2,0,1], head: [-3,3,-9],
-  face: { ...neutral.face, gaze:[-.14,0], brow:[.16,.73], smile:.83, jaw:.62, tongue:0, skew:-.38 },
+  ...neutral, root: [0,-8,-1], waist: [7.5,-4,6], head: [-5,5,1],
+  face: { ...neutral.face, gaze:[-.14,0], brow:[.16,.73], smile:.79, jaw:.26, tongue:0, skew:-.13 },
   arms: [
-    { wrist:[-2.08,1.25,.54], elbowPole:[-.25,-1,-.3], direction:[-1,.07,.12], palm:[0,1,.64], curl:.06 },
-    { wrist:[.72,.51,.47], elbowPole:[1,0,-.26], direction:[-.77,-.58,.06], palm:[-.3,.2,-1], curl:.36 },
+    { wrist:[-1.95,1.31,.498], elbowPole:[-.25,-1,-.22], direction:[-1,.19,.10], palm:[0,1,.4], point:0, curl:.13 },
+    { wrist:[.65,.5,.27], elbowPole:[1,0,-.26], direction:[-.74,-.55,.4], palm:[-.58,.08,-1], point:0, curl:.3 },
   ],
   camera:{ center:[-.685,1.65,0],height:4.04,pitch:0, yaw:0 },
 }
 const typeArm = (side:number): Arm => ({
   wrist:[side*.444,.397+side*.015,.732], elbowPole:[side*.71,-.48,-.72],
-  direction:[-side*.22,-.21,1], palm:[0,-1,0], curl:.1,
+  direction:[-side*.22,-.21,1], palm:[0,-1,0], point:0, curl:.1,
 })
 const seated: Pose = {
   ...neutral, root:[0,chairFit.yaw,0], waist:[-3,0,-3], head:[18,7,-7],
@@ -89,8 +90,8 @@ const float: Pose = {
   ...neutral, root:[-12,-33,-44], waist:[-8,0,0], head:[15,13,9],
   face:{...neutral.face,round:1,gaze:[-.28,.72],brow:[1,.82],smile:0,jaw:1,tongue:0,skew:0},
   arms:[
-    {wrist:[-1.8,1.85,.24],elbowPole:[-1,-.3,-1],direction:[-.9,.75,.3],palm:[.5,.08,1],curl:.1},
-    {wrist:[1.87,1.65,.52],elbowPole:[1,-.46,-1],direction:[1,.3,0],palm:[-.12,.12,1],curl:.04},
+    {wrist:[-1.8,1.85,.24],elbowPole:[-1,-.3,-1],direction:[-.9,.75,.3],palm:[.5,.08,1],point:0, curl:.1},
+    {wrist:[1.87,1.65,.52],elbowPole:[1,-.46,-1],direction:[1,.3,0],palm:[-.12,.12,1],point:0, curl:.04},
   ],
   legs:[[-58,-16,29,6],[-87,9,61,4]], floating:1,
   camera:{center:[0,.68,0],height:6.04,pitch:4,yaw:0},

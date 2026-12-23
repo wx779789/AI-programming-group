@@ -4,9 +4,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { armMotion, bindLeg, driveBody } from './rig'
 import { armSurface } from './teamHand'
 import { skinRoughness, skinTone } from './teamSkin'
-import { oval } from './materials'
+import { portraitColor } from './portraitSurface'
+import { portraitMotion } from './portraitMotion'
 import type { Actor } from './adapter'
-import type { Arm, Face } from './poses'
+import type { Arm } from './poses'
 
 // 只从打包目录读取固定资源。来源场景的 avatarId 是往返标识，不拼接到文件路径。
 export async function loadModel(signal:AbortSignal){
@@ -45,14 +46,23 @@ function releaseModel(root:T.Group,detached=false){
 
 // 两张原图里自带的阴影方向不同。沿绑定姿势的皮肤区渐变到同一底色，
 // 保留 Three 的灯光和阴影，转头时过渡区域也跟着皮肤走。
-function blendSkin(material:T.MeshStandardMaterial){
+function blendSkin(material:T.MeshStandardMaterial,relax?:{value:number}){
+  const portrait=!!relax
+  material.customProgramCacheKey=()=>portrait?'portrait-skin':'collar-skin'
   material.onBeforeCompile=shader=>{
     shader.uniforms.skinTone={value:skinTone}
     shader.uniforms.skinRoughness={value:skinRoughness}
     shader.vertexShader='varying vec3 restPoint;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nrestPoint = position;')
+    if(relax){
+      shader.uniforms.relaxLips=relax
+      shader.vertexShader='varying vec3 facialPoint;\n'+shader.vertexShader.replace('#include <morphtarget_vertex>',
+        '#include <morphtarget_vertex>\nfacialPoint=transformed;')
+      shader.fragmentShader='varying vec3 facialPoint;uniform float relaxLips;\n'+shader.fragmentShader
+    }
     shader.fragmentShader='varying vec3 restPoint; uniform vec3 skinTone; uniform float skinRoughness;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
+      ${portrait?portraitColor:''}
       float h = restPoint.y;
       float r = length(restPoint.xz - vec2(0.,.018));
       float neckMix = smoothstep(1.56,1.637,h) * (1.-smoothstep(1.691,1.855,h))
@@ -60,6 +70,7 @@ function blendSkin(material:T.MeshStandardMaterial){
       diffuseColor.rgb = mix(diffuseColor.rgb,skinTone,neckMix);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
+      ${portrait?'roughnessFactor=mix(roughnessFactor,skinRoughness+.035*(1.-warmth)-.025*mouth,skin);':''}
       roughnessFactor = mix(roughnessFactor,skinRoughness,neckMix);
     `)
   }
@@ -71,40 +82,6 @@ export function teamFraming(viewHeight:number,headScale:number,headBase:number){
   const zoom=change*close*2.12
   const drop=change*T.MathUtils.lerp(.49,2.438-headBase,close)-.072*zoom
   return {height:viewHeight-zoom,drop}
-}
-
-function animateFace(mesh:T.SkinnedMesh,head:T.Bone,scale:number){
-  const weights=mesh.morphTargetInfluences!
-  const index=mesh.morphTargetDictionary!
-  if(!weights || !index || ['blink','lookX','lookY','browR','browL','smile','skew','close','round','pucker','puff'].some(key=>index[key]===undefined))throw Error('Missing portrait morphs')
-  const shine=new T.MeshBasicMaterial({color:0xfff7de})
-  const highlights=[-1,1].map(side=>{
-    const spot=oval(head,shine,[0,0,0],[.012,.012,.008])
-    spot.castShadow=spot.receiveShadow=false
-    return {spot,side}
-  })
-  return (f:Face,blink:number)=>{
-    const x=f.gaze[0]*(1-blink)
-    const y=f.gaze[1]*(1-blink)
-    weights[index.blink]=blink
-    weights[index.lookX]=x
-    weights[index.lookY]=y
-    for(const {spot,side} of highlights){
-      spot.position.set(side*.225+.016+.033*x,.469+.013*y,.605-.004*x-.002*y).multiplyScalar(scale)
-      spot.scale.set(.012,.012*(1-blink),.008).multiplyScalar(scale)
-      spot.visible=blink<.76
-    }
-    weights[index.browR]=f.brow[0]-.48
-    weights[index.browL]=f.brow[1]-.53
-    // 原头像的静止表情已经是露齿笑。限制反向嘴角位移与咬合叠加，
-    // 避免向下看、低头打字时上唇被拉平。
-    weights[index.smile]=T.MathUtils.clamp(f.smile-.91-.28*f.pucker-.14*f.puff,-1.39,.25)
-    weights[index.skew]=f.skew*.88
-    weights[index.close]=T.MathUtils.clamp(1-f.jaw/.61+.06*f.bite,0,1)
-    weights[index.round]=f.round
-    weights[index.pucker]=f.pucker
-    weights[index.puff]=f.puff
-  }
 }
 
 function bindArm(upper:T.Bone,lower:T.Bone,hand:T.Bone,side:number,skin:T.Object3D|undefined){
@@ -138,7 +115,7 @@ function bindArm(upper:T.Bone,lower:T.Bone,hand:T.Bone,side:number,skin:T.Object
       axis.crossVectors(forward,direction).normalize()
       worldHand.premultiply(correction.setFromAxisAngle(axis,excess))
     }
-    surface.pose(bend,direction,worldHand,pose.curl,beat+4,typing)
+    surface.pose(bend,direction,worldHand,pose.curl,beat+4,typing,pose.point)
     upper.quaternion.setFromUnitVectors(arm,bend.normalize())
     lowerRotation.setFromUnitVectors(forearm,direction.normalize())
     lower.quaternion.copy(upper.quaternion).invert().multiply(lowerRotation)
@@ -158,10 +135,10 @@ export function teamActor(root:T.Group):Actor|null{
     const outfit=root.getObjectByName('Outfit')
     if(!(portrait instanceof T.SkinnedMesh) || !(outfit instanceof T.SkinnedMesh))throw Error('Missing avatar skin')
     const {headScale=1,headBase=1.69}=portrait.userData
+    const face=portraitMotion(portrait,head)
     for(const {material} of [portrait,outfit]){
-      if(material instanceof T.MeshStandardMaterial)blendSkin(material)
+      if(material instanceof T.MeshStandardMaterial)blendSkin(material,material===portrait.material?face.relax:undefined)
     }
-    const face=animateFace(portrait,head,headScale)
     root.traverse(node=>{
       if(node instanceof T.SkinnedMesh){
         node.frustumCulled=false
@@ -174,10 +151,11 @@ export function teamActor(root:T.Group):Actor|null{
     }))
     return {
       root,
+      blink:face.blink,
       framing:height=>teamFraming(height,headScale,headBase),
       apply(p,motion){
-        const blink=driveBody(root,spine,neck,head,p,motion)
-        face(p.face,blink)
+        driveBody(root,spine,neck,head,p,motion)
+        face.move(p.face,motion.timeSeconds,motion.animated)
         limbs.forEach(({move,leg},i)=>{
           move(p.arms[i],motion.animated?motion.timeSeconds:0,p.typing)
           leg(p.legs[i])

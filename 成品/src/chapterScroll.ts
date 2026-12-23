@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { progressAt, type BiographyProgress } from './biography'
-import { chapterLayer, chapterSeconds, chapterStops, easeRange, offsetAt, pageAt, wheelStop, type Range } from './chapters'
+import { chapterLayer, chapterSeconds, chapterStops, easeRange, offsetAt, pageAt, swipeTravel, wheelStop, type Range } from './chapters'
 
 type WheelStep = {dir:number; overExperience:boolean}
 
@@ -10,7 +10,7 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
   const controller = new AbortController()
   const passive = {passive:true,signal:controller.signal}
   const panel=sections[1].querySelector<HTMLElement>('.resume')!
-  const count=panel.querySelectorAll('.bio-entry').length
+  let count=panel.querySelectorAll('.bio-entry').length
   let ranges:Range[]=[]
   let stops:ReturnType<typeof chapterStops>
   let page=0, previous=scrollY, direction=0, timer=0, holding=false
@@ -20,6 +20,8 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
   let queued:WheelStep | undefined
 
   function measure(){
+    count=panel.querySelectorAll('.bio-entry').length
+    selected=Math.min(selected,Math.max(0,count-1))
     const limit=Math.max(0,document.documentElement.scrollHeight-innerHeight)
     ranges=sections.map((el,i)=>{
       const top=Math.min(el.offsetTop,limit)
@@ -56,7 +58,16 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
     sections[1].style.setProperty('--bio-detail',String(reduced.matches ? 1 : easeRange(cover,.42,.78)))
     update(active,Math.round(entry))
   }
+  function clearSwipe(){
+    if(!progress.swipe)return
+    delete progress.swipe
+    panel.querySelectorAll<HTMLElement>('[data-swiping]').forEach(el=>{
+      delete el.dataset.swiping
+      el.style.removeProperty('--swipe')
+    })
+  }
   function cancel(){
+    clearSwipe()
     clearTimeout(timer)
     cancelAnimationFrame(catchingUp)
     catchingUp=moving=0
@@ -86,6 +97,7 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
     paint(pageAt(scrollY,ranges))
     settle()
   }
+  const speed=()=>Number(document.documentElement.style.getPropertyValue('--tempo'))||1
   function go(to:number, destination:number, focus=false){
     cancel()
     const from=page, distance=Math.abs(to-from)
@@ -101,25 +113,48 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
       if (!reduced.matches && distance>1.01){
         // 跨章直达只显示目标页，角色从当前骨骼姿势直接过渡到目标姿势。
         entrance=sections[to].animate([{opacity:0,transform:'translateY('+Math.sign(to-from)*8+'svh)'},{opacity:1,transform:'none'}],
-          {duration:chapterSeconds*1000,easing:'cubic-bezier(.22,.62,.3,1)'})
+          {duration:chapterSeconds*1000/speed(),easing:'cubic-bezier(.22,.62,.3,1)'})
       }
       return
     }
     const position={t:0}
     const within=distance<.002
     const record=to===1 ? fraction*Math.max(0,count-1) : progress.entry
+    const origin=progress.entry, target=Math.round(record)
+    const swipe=within && to===1 && target!==selected
+    const rows=swipe?panel.querySelectorAll<HTMLElement>('.bio-entry'):null
+    const leaving=rows?.[selected],entering=rows?.[target]
+    if(swipe)progress.swipe={target,seconds:0}
     moving=Math.sign(destination-startY)
     // 相邻章节共用线性时间轴，人物、镜头和文字分别只做一次缓动。
     tween=gsap.to(position,{
-      t:1,duration:within ? .32 : Math.max(.18,chapterSeconds*distance),ease:within ? 'power1.inOut' : 'none',
+      t:1,duration:(swipe ? .89 : within ? .32 : Math.max(.18,chapterSeconds*distance))/speed(),
+      ease:within && !swipe ? 'power1.inOut' : 'none',
       onUpdate:()=>{
-        const t=position.t
+        let t=position.t
+        if(swipe && progress.swipe){
+          progress.swipe.seconds=t*.89
+          t=swipeTravel(progress.swipe.seconds)
+          // 按住时只移动两段正文。进度条和翻页按钮留在原位。
+          if(leaving && entering){
+            leaving.dataset.swiping=entering.dataset.swiping=''
+            leaving.style.setProperty('--swipe',String(-moving*t))
+            entering.style.setProperty('--swipe',String(moving*(1-t)))
+          }
+        }
         const at=from+(to-from)*t
-        scroll(within ? startY+(landing()-startY)*t : t===1 ? landing() : offsetAt(at,ranges))
-        paint(at,within ? undefined : record)
+        if(swipe){
+          // sticky 区内只拖动正文。避免频繁滚动整个文档造成固定画布错一帧。
+          paint(at,origin+(record-origin)*t)
+        }else{
+          scroll(within ? startY+(landing()-startY)*t : t===1 ? landing() : offsetAt(at,ranges))
+          paint(at,within ? undefined : record)
+        }
       },
       onComplete:()=>{
+        if(swipe)scroll(landing())
         tween=undefined
+        clearSwipe()
         moving=0
         paint(to)
         if(focus)sections[to].focus({preventScroll:true})
@@ -136,6 +171,8 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
   // 触控板的一次滑动会产生一串惯性事件。只响应开头，反向可从当前帧折返。
   let wheelTime=-Infinity, wheelDirection=0, accumulated=0
   function wheel(event:WheelEvent){
+    const contacts=event.target instanceof Element && event.target.closest('.contacts')
+    if(contacts && contacts.scrollHeight>contacts.clientHeight)return
     if(document.body.dataset.world && document.body.dataset.world!=="resume")return
     if(event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
        !event.deltaY || Math.abs(event.deltaX)>Math.abs(event.deltaY) || document.querySelector('dialog[open]'))return
@@ -151,6 +188,13 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
     // 排队时保留这次手势的起点，避免鼠标移开后误翻章节。
     const overExperience=count>1 && event.target instanceof Element && !!event.target.closest('.bio-copy')
     const request={dir,overExperience}
+    if(progress.swipe && dir!==moving){
+      // 反向滚轮交给当前目标条目处理，不能从旧文档坐标越过一条经历。
+      const back=progress.swipe.target+dir
+      const range=ranges[1]
+      if(back>=0 && back<count && count>1)go(1,range.top+(range.end-range.top)*back/(count-1))
+      return
+    }
     if(tween && dir===moving) queued=request
     else step(request)
   }
@@ -173,7 +217,7 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
     const dt=Math.min(.05,Math.max(0,(now-last)/1000))
     last=now
     const delta=target-page
-    const step=dt/chapterSeconds
+    const step=dt*speed()/chapterSeconds
     if (Math.abs(delta)<=step || Math.abs(delta)>1.05 || reduced.matches) {
       paint(target)
     } else {
@@ -218,6 +262,10 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
   if(!restoreGallery() && initial>=0)window.scrollTo({top:ranges[initial].top,behavior:'instant'})
   paint(pageAt(scrollY,ranges))
   window.addEventListener('popstate',restoreGallery,passive)
+  panel.addEventListener('experience-step',event=>{
+    const index=(event as CustomEvent<number>).detail
+    if(index>=0 && index<count && count>1)go(1,ranges[1].top+(ranges[1].end-ranges[1].top)*index/(count-1))
+  },passive)
   document.addEventListener('click',jump,{signal:controller.signal})
   window.addEventListener('resize',refresh,passive)
   window.addEventListener('scroll',sync,passive)

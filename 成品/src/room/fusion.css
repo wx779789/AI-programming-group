@@ -54,3 +54,21 @@ body:is([data-world=focus],[data-world=intro],[data-world=fall]) .actor-stage ca
 body[data-world=resume] #root>:not(.actor-stage){transition:opacity .42s ease}
 body:not([data-world]) #root:has(>.actor-stage:not([data-mode=ready]))>:not(.actor-stage){visibility:hidden}
 @media(max-width:760px){.actor-stage[data-mode=loading]::after{content:"角色加载中…";position:absolute;top:50%;left:50%;translate:-50% -50%}}
+
+#app:not([data-mode=edit]) .hint{display:none}
+#app .lockHint{top:auto;bottom:22px;white-space:nowrap;background:#2b211ab5;color:#fff7e5;border:1px solid #fff3;border-radius:28px;letter-spacing:.03em;padding:9px 17px;font-size:12px}
+@media(pointer:coarse){#app .lockHint{display:none}}
+[data-world=room] #toResume:not([hidden]){display:block;bottom:16%;right:calc(3% + 128px)}
+#trip #toResume{background:#f2bf69;color:#39220e;border-color:#fff5cf88}
+#trip #toResume:hover{background:#ffda97}
+#trip #meet[hidden]+#toResume{right:3%}
+@media(max-width:760px){[data-world=room] #toResume:not([hidden]){bottom:72px}}
+
+/* 文案和镜头共用同一时钟，进入履历前不可点击。 */
+body[data-world=intro][data-arrival] .actor-stage{z-index:-1}
+body[data-world=intro][data-arrival] #root>main:not(.actor-stage){opacity:1!important;transition:none}
+body[data-world=intro][data-arrival] #root>:is(.topbar,.progress){opacity:var(--in-nav)!important;transition:none}
+body[data-arrival] .intro-left>:is(.micro,h1){opacity:var(--in-title);translate:0 calc(14px * (1 - var(--in-title)))}
+body[data-arrival] .intro-left>:is(p,.pill){opacity:var(--in-copy);translate:0 calc(10px * (1 - var(--in-copy)))}
+body[data-arrival] .intro :is(.note,.welcome){opacity:var(--in-note);translate:0 calc(10px * (1 - var(--in-note)))}
+body[data-arrival] .intro .intro-scroll{opacity:var(--in-nav)}

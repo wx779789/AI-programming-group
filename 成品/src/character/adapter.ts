@@ -14,6 +14,7 @@ export type Motion = {
 
 export type Actor = {
   root: Group
+  blink?(value:number):void
   framing?(height:number):{height:number;drop:number}
   apply(pose: Pose, motion: Motion): void
   dispose?(): void

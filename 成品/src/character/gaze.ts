@@ -103,6 +103,8 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
   const options={passive:true,signal:controller.signal}
   const center={x:0,y:0}
   let target=center, label='', idle=0, leave=0
+  let responseAt=-Infinity, resumedAt=-Infinity
+  let pointer:PointerEvent|undefined
   let press:{id:number;x:number;y:number;time:number}|undefined
 
   function announce(next:string) {
@@ -120,14 +122,19 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
   }
   function reset(){
     release()
+    responseAt=resumedAt=-Infinity
     motion.reset()
   }
   function available(){
     return enabled() && scrollY<=1 && !document.hidden
   }
-  function look(e:PointerEvent,click=false){
-    effects?.disturb(e.clientX,e.clientY,click,performance.now())
+  function look(e:PointerEvent,click=false,disturb=true){
+    if(click)responseAt=performance.now()
+    if(document.querySelector("dialog[open]"))return
+    if(disturb&&document.documentElement.dataset.ripple!=="0")effects?.disturb(e.clientX,e.clientY,click,performance.now())
     target=aimAt(e.clientX,e.clientY,frame(),innerWidth,innerHeight)
+    const sensitivity=Number(document.documentElement.dataset.gaze??1)
+    target={x:clamp(target.x*sensitivity),y:clamp(target.y*sensitivity)}
     announce(direction(target))
     clearTimeout(leave)
     clearTimeout(idle)
@@ -136,7 +143,10 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
   window.addEventListener('pointermove',e=>{
     if (e.pointerType==='touch') {
       if (press && (e.pointerId!==press.id || Math.hypot(press.x-e.clientX,press.y-e.clientY)>10)) press=undefined
-    } else if (e.isPrimary && available()) look(e)
+    } else if(e.isPrimary){
+      if(!document.pointerLockElement)pointer=e
+      if(available())look(e)
+    }
   },options)
   window.addEventListener('pointerdown',e=>{
     press=undefined
@@ -157,6 +167,7 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
     }
   },options)
   document.documentElement.addEventListener('pointerleave',e=>{
+    pointer=undefined
     if (e.pointerType==='touch' || target===center) return
     clearTimeout(leave)
     leave=window.setTimeout(release,300)
@@ -168,8 +179,22 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
   document.addEventListener('visibilitychange',reset,options)
   return {
     reset,
+    resume(){
+      reset()
+      if(!available())return
+      resumedAt=performance.now()
+      if(pointer)look(pointer,false,false)
+    },
     get moving(){ return motion.movingTo(target) },
-    apply:(pose:Pose,dt:number)=>motion.apply(pose,target,dt),
+    apply(pose:Pose,dt:number){
+      const weight=ramp((performance.now()-resumedAt)/1000,.05,.91)
+      const look=motion.apply(pose,{x:weight*target.x,y:weight*target.y},dt)
+      const seconds=(performance.now()-responseAt)/1000
+      if(seconds>=.66)return look
+      const face=look.face
+      const smile=ramp(seconds,0,.155)*(1-ramp(seconds,.18,.66))*(1-face.round)*(1-face.pucker)*(1-face.puff)
+      return {...look,face:{...face,smile:face.smile+.12*smile,jaw:face.jaw+.17*smile,skew:face.skew+.13*smile}}
+    },
     dispose(){controller.abort();release()},
   }
 }

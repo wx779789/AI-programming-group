@@ -1,12 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Arrow, Figure } from './art'
-import { Artwork, Carousel } from './Carousel'
-import { categories, profile, type Project } from './content'
-import { Dialog } from './Dialog'
+import { Carousel } from './Carousel'
+import { categoriesFor, type Project } from './content'
+import { useProfile } from './profile'
 import { detailHash, enterDetail, readGallery, wrapIndex, type Selection } from './gallery'
 
-export const groups=categories.filter(group=>group.projects.length)
-const all=groups.flatMap((group,category)=>group.projects.map((project,index)=>({project,selection:{category,index}})))
 const pad=(n:number)=>String(n).padStart(2,'0')
 const desktop=matchMedia('(min-width:761px)')
 
@@ -17,14 +15,16 @@ type Props = {
 }
 
 export function Works({active,selection,setSelection}:Props) {
-  const {category,index:position}=selection
+  const {projects}=useProfile()
+  const groups=categoriesFor(projects)
+  const category=groups[selection.category]?selection.category:0
+  const position=selection.index
   const group=groups[category]
   const size=group?.projects.length || 0
   const index=wrapIndex(position,size)
   const selectedId=group?.projects[index]?.id
   const root=useRef<HTMLElement>(null)
   const [detail,setDetail]=useState<Selection>()
-  const [compactProject,setCompactProject]=useState<Project>()
 
   useLayoutEffect(()=>{
     let focusFrame=0
@@ -44,22 +44,21 @@ export function Works({active,selection,setSelection}:Props) {
         root.current?.querySelector<HTMLButtonElement>('.cover.current')?.focus({preventScroll:true})
       })
     }
-    if(desktop.matches)read()
+    read()
     window.addEventListener('popstate',read)
     return ()=>{
       cancelAnimationFrame(focusFrame)
       window.removeEventListener('popstate',read)
     }
-  },[setSelection])
+  },[setSelection,projects])
 
   // 只记录当前作品的稳定编号。翻看详情时，保留打开详情前的那张封面。
   useEffect(()=>{
-    if(!desktop.matches || !active || !selectedId || detail || history.state?.detail)return
+    if(!active || !selectedId || detail || history.state?.detail)return
     if(history.state?.galleryId!==selectedId)history.replaceState({...history.state,galleryId:selectedId},'')
   },[active,selectedId,detail])
 
   function open(project:Project){
-    if(!desktop.matches){setCompactProject(project);return}
     enterDetail(history,project,scrollY-root.current!.offsetTop)
     setDetail({category,index})
   }
@@ -82,7 +81,7 @@ export function Works({active,selection,setSelection}:Props) {
     <Figure pose="seated"/>
     <span className="micro works-mark">04 &nbsp;/&nbsp; WORKS</span>
     {!!size && <div className="works-total">
-      <b className="micro">{pad(groups.length)} 类　/　{pad(all.length)} 件{profile.sample?'示例':''}作品</b>
+      <b className="micro">{pad(groups.length)} 类　/　{pad(groups.reduce((n,g)=>n+g.projects.length,0))} 件作品</b>
       {size>1 && <span>左右拖动或按方向键切换</span>}
     </div>}
     <div className="works-heading">
@@ -97,8 +96,8 @@ export function Works({active,selection,setSelection}:Props) {
     {size>0 ? <>
       <Carousel projects={group.projects} category={category} position={position} move={move} open={open}/>
       <div className="works-bottom">
-        <div><strong>{group.english} / {group.name}</strong>
-          <p><span className="compact-sample">{profile.sample?'示例作品 · ':''}</span>点击封面查看详情 ↗</p>
+        <div><strong>{group.english.toUpperCase()} / {group.name}</strong>
+          <p>{group.projects[index].name}　·　点击封面查看详情 ↗</p>
         </div>
         <div role="status" className="counter" aria-atomic="true">
           <span className="sr-only">{group.projects[index].name}，</span>
@@ -106,24 +105,21 @@ export function Works({active,selection,setSelection}:Props) {
         </div>
       </div>
     </> : <p className="empty">作品整理中</p>}
-    {compactProject && <Dialog title={compactProject.name} close={()=>setCompactProject(undefined)}>
-      <p>{group.name}{profile.sample && ' · 示例作品'}</p>
-      <div className="detail-art"><Artwork project={compactProject}/></div>
-      <p>{compactProject.detail}</p>
-      {compactProject.url && <a className="text-action" href={compactProject.url}>查看项目 <Arrow/></a>}
-    </Dialog>}
-    {detail && <ProjectDetail selected={detail} change={setDetail}/>}
+    {detail && groups[detail.category]?.projects[detail.index] && <ProjectDetail selected={detail} change={setDetail}/>}
   </section>
 }
 
 function ProjectDetail({selected,change}:{selected:Selection;change:(next:Selection)=>void}){
+  const groups=categoriesFor(useProfile().projects)
+  const all=groups.flatMap((group,category)=>group.projects.map((project,index)=>({project,selection:{category,index}})))
   const dialog=useRef<HTMLDialogElement>(null)
   const group=groups[selected.category]
   const project=group.projects[selected.index]
   const current=all.findIndex(item=>item.project===project)
   const adjacent=(step:number)=>all[wrapIndex(current+step,all.length)]
   const [copyState,setCopyState]=useState<'idle'|'copied'|'manual'>('idle')
-  const shareUrl=location.origin+location.pathname+detailHash(project)
+  const {profileId}=useProfile()
+  const shareUrl=location.origin+location.pathname+'?resume&profileId='+encodeURIComponent(profileId)+detailHash(project)
   const direction=useRef(1)
   const closing=useRef(false)
   const title=project.name+' · '+group.name+' | HELLO.'
@@ -172,7 +168,7 @@ function ProjectDetail({selected,change}:{selected:Selection;change:(next:Select
     <article>
       <header className="case-bar">
         <span className="micro">PROJECT &nbsp;/&nbsp; {group.english}</span>
-        <span>{group.name}{profile.sample?'　·　示例作品':''}</span>
+        <span>{group.name}</span>
         <button type="button" className="copy-link" onClick={copy}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M10 13.8a4.8 4.8 0 0 0 6.8 0l3-3A4.8 4.8 0 0 0 13 4l-1.4 1.4M14 10.2a4.8 4.8 0 0 0-6.8 0l-3 3A4.8 4.8 0 0 0 11 20l1.4-1.4"/></svg>
           <span role="status">{copyState==='copied'?'链接已复制':copyState==='manual'?'请手动复制':'复制链接'}</span>
@@ -182,18 +178,25 @@ function ProjectDetail({selected,change}:{selected:Selection;change:(next:Select
       {copyState==='manual' && <input className="share-url" aria-label="作品链接" value={shareUrl} readOnly
         autoFocus onFocus={event=>event.currentTarget.select()} onClick={event=>event.currentTarget.select()}/>}
       <div className="case-main" key={project.id} data-back={direction.current<0}>
-        <div className="case-media" role="img" aria-label={project.name+'作品大图'}><Artwork project={project}/></div>
+        <Screens project={project}/>
         <div className="case-text">
+          <small className="micro">{project.subtitle}　{project.date}</small>
           <h2 id="case-name" aria-live="polite">{project.name}</h2>
-          <p>{project.detail}</p>
+          <p>{project.detail||project.summary}</p>
           <dl>
+            {project.features && <><dt>核心功能</dt><dd>{project.features}</dd></>}
             {project.role && <><dt>我的职责</dt><dd>{project.role}</dd></>}
-            {!!project.tech?.length && <><dt>使用技术</dt><dd className="case-tech">{project.tech.map(t=><span key={t}>{t}</span>)}</dd></>}
+            {!!project.tech?.length && <><dt>使用技术</dt><dd className="case-tech">{project.tech.map((t,i)=><span key={i}>{t}</span>)}</dd></>}
             {project.challenge && <><dt>项目难点</dt><dd>{project.challenge}</dd></>}
+            {project.solution && <><dt>解决方案</dt><dd>{project.solution}</dd></>}
             {project.result && <><dt>实现结果</dt><dd>{project.result}</dd></>}
           </dl>
-          {project.url && <a className="text-action" href={project.url} target="_blank" rel="noopener noreferrer">查看项目 <Arrow/></a>}
         </div>
+      </div>
+      <div className="case-links">
+          <button onClick={close}>← 返回作品集</button>
+          {project.github && <a href={project.github} target="_blank" rel="noreferrer">访问 GitHub ↗</a>}
+          {project.url && <a className="text-action" href={project.url} target="_blank" rel="noopener noreferrer">查看项目 <Arrow/></a>}
       </div>
       {all.length>1 && <footer className="case-nav">
         <button type="button" onClick={()=>turn(-1)}><Arrow direction="left"/> 上一件 <span>{adjacent(-1).project.name}</span></button>
@@ -202,4 +205,31 @@ function ProjectDetail({selected,change}:{selected:Selection;change:(next:Select
       </footer>}
     </article>
   </dialog>
+}
+
+function Screens({project}:{project:Project}){
+  const [i,go]=useState(0)
+  const zoom=useRef<HTMLDialogElement>(null)
+  const x=useRef(0)
+  const images=[project.image,...project.shots].filter(Boolean)
+  if(!images.length)return <div className="case-media cover-text">{project.subtitle||project.name}</div>
+  const step=(delta:number)=>go(wrapIndex(i+delta,images.length))
+  const buttons=images.length>1&&<div className="photo-controls">
+    <button aria-label="上一张截图" onClick={()=>step(-1)}>←</button>
+    <small>{i+1} / {images.length}</small>
+    <button aria-label="下一张截图" onClick={()=>step(1)}>→</button>
+  </div>
+  const media=<img src={images[i]} alt={project.name+' 截图 '+(i+1)}
+    onTouchStart={e=>x.current=e.touches[0].clientX}
+    onTouchEnd={e=>{const d=x.current-e.changedTouches[0].clientX;if(Math.abs(d)>40)step(Math.sign(d))}}/>
+  return <div className="screens" onKeyDown={e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.stopPropagation();e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+  }}>
+    <button className="case-media" aria-label="放大查看" onClick={()=>zoom.current?.showModal()}>{media}</button>
+    {buttons}
+    <dialog className="zoom" ref={zoom} aria-label="查看原图" onCancel={e=>e.stopPropagation()}>
+      <button className="dismiss" onClick={()=>zoom.current?.close()} aria-label="收起原图">×</button>
+      {media}{buttons}
+    </dialog>
+  </div>
 }

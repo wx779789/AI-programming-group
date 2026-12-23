@@ -25,18 +25,19 @@ export function rippleField(renderer:T.WebGLRenderer){
   geometry.setAttribute('centerPx',centers)
   geometry.setAttribute('wave',shapes)
   const brush=new T.ShaderMaterial({
-    uniforms:{viewport:{value:viewport}},
+    uniforms:{viewport:{value:viewport},powerScale:{value:1}},
     transparent:true,depthTest:false,depthWrite:false,
     blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcColorFactor,
     vertexShader:`
       attribute vec2 centerPx;
       attribute vec3 wave;
       uniform vec2 viewport;
+      uniform float powerScale;
       varying vec2 local;
       varying vec3 power;
       void main(){
         local=position.xy;
-        power=wave;
+        power=wave; power.y*=powerScale;
         vec2 origin=vec2(centerPx.x,viewport.y-centerPx.y);
         gl_Position=vec4((origin+local*wave.x)*2./viewport-1.,0.,1.);
       }`,
@@ -61,6 +62,7 @@ export function rippleField(renderer:T.WebGLRenderer){
   return {
     waves,wall,texture:field.texture,
     draw(camera:T.Camera,now:number,width:number,height:number){
+      brush.uniforms.powerScale.value=Number(document.documentElement.dataset.ripple??1)
       geometry.instanceCount=waves.sample(now)
       if(!geometry.instanceCount || !wall.image)return false
       viewport.set(width,height)

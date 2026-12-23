@@ -100,13 +100,17 @@ function restoreSpace(){
 }
 function setMode(next:Mode) {
  if(mode===next)return;
- if(interaction) endInteraction();
- if(document.pointerLockElement)document.exitPointerLock();
- if(next!=='edit' && walker.blocked(walker.x,walker.z))restoreSpace();
- walker.clear();mode=next;target=null;room.setMode(mode);renderer.shadowMap.needsUpdate=true;
+ const editingChanged=mode==='edit'||next==='edit';
+ if(editingChanged){
+  if(interaction)endInteraction();
+  if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();
+  if(next!=='edit' && walker.blocked(walker.x,walker.z))restoreSpace();
+  room.setMode(next);renderer.shadowMap.needsUpdate=true;
+  ui.setInteractPrompt(null);ui.setSleeping(false);
+ }
+ walker.clear();mode=next;target=null;
  orbit.enabled=mode==='edit';
- if(mode==='edit')referenceCamera();else {camera.fov=mode==='first'?65:55;camera.updateProjectionMatrix();}
- ui.setInteractPrompt(null);ui.setSleeping(false);
+ if(mode==='edit')referenceCamera();
  refresh();
 }
 function startSleep(candidate:InteractionCandidate) {
@@ -235,8 +239,30 @@ function floorAt(x:number,y:number):[number,number]|null {
 type Drag={id:string;startX:number;startY:number;offset:[number,number];next:Furniture;changed:boolean};
 let dragging:Drag|null=null,down:[number,number]|null=null;
 const controller=new AbortController(),signal=controller.signal
+const canvas=renderer.domElement
+const locked=()=>document.pointerLockElement===canvas
+let requesting=false
+function release(){
+ walker.clear()
+ if(locked())document.exitPointerLock()
+}
+async function capture(){
+ if(requesting||document.pointerLockElement||!canvas.requestPointerLock)return
+ requesting=true
+ try{
+  await canvas.requestPointerLock()
+  if(!enabled||mode==='edit')release()
+ }catch{
+  // 浏览器刚刚响应 Esc 时可能暂时拒绝再次捕获。等待下一次用户点击。
+  ui.syncPointer()
+ }finally{requesting=false}
+}
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(!enabled)return; if(mode==='first'||mode==='follow') {const p=renderer.domElement.requestPointerLock();if(p)p.then(()=>{if(!enabled)document.exitPointerLock()}).catch(()=>{});return;}
+ if(!enabled||e.button!==0)return;
+ if(mode!=='edit'){
+  if(e.isPrimary && e.pointerType==='mouse')void capture()
+  return
+ }
  if(!editUnlocked||e.button!==0)return;
  down=[e.clientX,e.clientY];setRay(e.clientX,e.clientY);
  const hit=room.pickTarget(ray);
@@ -278,6 +304,10 @@ renderer.domElement.addEventListener('drop',e=>{
 const editing=(t:EventTarget|null)=>t instanceof HTMLElement && (!!t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||t.isContentEditable);
 window.addEventListener('keydown',e=>{
  if(!enabled)return;
+ if(mode!=='edit'&&e.key==='Escape'){
+  release()
+  return
+ }
  if(editing(e.target)){walker.clear();return;}
  if((e.metaKey||e.ctrlKey)&&e.code==='KeyZ'){e.preventDefault();if(!editUnlocked)return;action(e.shiftKey?'redo':'undo','');return;}
  if(mode==='edit') {
@@ -287,6 +317,7 @@ window.addEventListener('keydown',e=>{
   return;
  }
  const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ if(e.repeat && (moveCodes.includes(e.code)||e.code.startsWith('Shift')))return;
  if(e.code==='KeyE'&&!e.repeat) {
   e.preventDefault();
   if(interaction){endInteraction();return;}
@@ -305,13 +336,17 @@ window.addEventListener('keydown',e=>{
 },{signal});
 window.addEventListener('keyup',e=>walker.key(e.code,false),{signal});
 window.addEventListener('focusin',e=>{if(editing(e.target))walker.clear();},{signal});
-window.addEventListener('blur',()=>{walker.clear();down=null;},{signal});
-document.addEventListener('pointerlockchange',refresh,{signal});
+window.addEventListener('blur',()=>{release();down=null;},{signal});
+document.addEventListener('pointerlockchange',()=>{
+ if(!locked())walker.clear()
+ else if(!enabled||mode==='edit')release()
+ ui.syncPointer()
+},{signal});
 
 resize();refresh();setMode('follow')
 const api={room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,ground,
  dispose(){
-  controller.abort();orbit.dispose();room.dispose()
+  controller.abort();release();orbit.dispose();room.dispose()
   scene.traverse(item=>{
    if(item instanceof THREE.Mesh){
     item.geometry.dispose()
@@ -320,7 +355,7 @@ const api={room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,
    if(item instanceof THREE.DirectionalLight)item.shadow.dispose()
   })
  },
- enable(on:boolean){enabled=on;orbit.enabled=on&&mode==='edit';if(!on){walker.clear();if(document.pointerLockElement)document.exitPointerLock()}},
+ enable(on:boolean){enabled=on;orbit.enabled=on&&mode==='edit';if(!on)release()},
  get mode(){return mode},get interaction(){return interaction},
  interact(){window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))},
  getData:()=>structuredClone(store.data),getMode:()=>mode,getTarget:()=>target,isEditing:()=>editUnlocked,

@@ -5,6 +5,9 @@ export function easeRange(value: number, start: number, end: number) {
   return t*t*(3 - 2*t)
 }
 
+// 从指尖接触到松开的行程，文字层与 IK 共享同一个归一化位置。
+export const swipeTravel=(seconds:number)=>easeRange(seconds,.42,.77)
+
 export type Range = {top:number; end:number}
 
 // 在履历内部逐条翻页。矮屏上额外保留内容底部，避免跳过被视口截断的部分。
