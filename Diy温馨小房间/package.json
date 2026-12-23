@@ -7,7 +7,9 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "shots": "node scripts/shots.mjs",
-    "test:e2e": "node scripts/editor-e2e.mjs && node scripts/avatar-e2e.mjs",
+    "test:e2e": "node scripts/editor-e2e.mjs && node scripts/avatar-e2e.mjs && node scripts/weather-e2e.mjs && node scripts/interactions-e2e.mjs",
+    "test:weather": "node scripts/weather-e2e.mjs",
+    "test:interactions": "node scripts/interactions-e2e.mjs",
     "test": "python3 scripts/check-layout.py",
     "test:avatar": "node scripts/avatar-e2e.mjs"
   },

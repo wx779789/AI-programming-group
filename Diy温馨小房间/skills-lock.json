@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "furniture-fit": {
+      "commit": "b0aa85c21e8598416f51778f55f441c1820f5ce2",
+      "computedHash": "2ba9012c01077ee141296c7946dc8e70bcbf63baa2b140176681c77fd52e5d62",
+      "ref": "pascal-agent-skills--v0.1.7",
+      "skillPath": "skills/furniture-fit/SKILL.md",
+      "source": "pascalorg/editor",
+      "sourceType": "github"
+    },
+    "pascal-3d": {
+      "commit": "85b2edcb6433e8c87f36fac8799a7336854aae6a",
+      "computedHash": "51ebe9e3925b5c35f57555bc929d95f866fdf5c15a4276215f924da0bce6746a",
+      "ref": "main",
+      "skillPath": "skills/pascal-3d/SKILL.md",
+      "source": "pascalorg/editor",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
