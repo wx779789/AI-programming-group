@@ -14,14 +14,28 @@ type State='room'|'focus'|'intro'|'resume'|'fall'
 type Layout={x:number;y:number;size:number;extra:number}
 export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass>,resume:T.Scene,world:T.Group,anchor:T.Group,actor:Actor,
  props:ReturnType<typeof createProps>,layout:()=>Layout[],elapsed:()=>number,onArrival:(clock:number)=>void){
- const home=studio(renderer),{walker,camera,scene,room,ground,sun}=home
+ const home=studio(renderer),{walker,camera,scene,room,sun,garden,weatherScene,furnitureRuntime}=home
+ const gardenMaterials=new Set<T.Material>()
+ garden.root.traverse(item=>{
+  if(item instanceof T.Mesh)for(const material of [item.material].flat())gardenMaterials.add(material)
+ })
+ let gardenFadeBase:{material:T.Material;transparent:boolean;opacity:number}[]|null=null
+ function fadeGarden(amount:number){
+  if(amount>=1){
+   if(gardenFadeBase){for(const b of gardenFadeBase){b.material.transparent=b.transparent;b.material.opacity=b.opacity}gardenFadeBase=null}
+   return
+  }
+  if(!gardenFadeBase)gardenFadeBase=[...gardenMaterials].map(material=>({material,transparent:material.transparent,opacity:material.opacity}))
+  for(const b of gardenFadeBase){b.material.transparent=true;b.material.opacity=b.opacity*amount}
+ }
  const canvas=renderer.domElement,body=document.body
  const args=new URLSearchParams(location.search),debug=args.has('debug')
  const events=new AbortController(),signal=events.signal
  const skills=world.getObjectByName('skills')
  const resetSkills=()=>{skills?.position.setScalar(0);skills?.rotation.set(0,0,0)}
+ document.querySelectorAll('#trip').forEach(el=>el.remove())
  const hud=document.createElement('div');hud.id='trip'
- hud.innerHTML=`<button id="meet">面对面 ↗</button><button id="toResume">个人履历 ↗</button><button id="bio">个人履历 ↗</button><button id="backHome">返回小屋</button><button id="skipFilm">跳过动画 ↘</button><button id="descend">继续下滑，回到我的世界 ↓</button>
+ hud.innerHTML=`<button id="meet">面对面 ↗</button><button id="toResume">个人履历 ↗ <kbd>P</kbd></button><button id="backHome">返回小屋</button><button id="skipFilm">跳过动画 ↘</button><button id="descend">继续下滑，回到我的世界 ↓</button>
  <div id="touchWalk"><button data-code="KeyA">←</button><button data-code="KeyW">↑</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button><button id="use">互动</button></div>
  <div id="scrub" ${debug?'':'hidden'}><button id="play">播放 / 暂停</button><button id="step">+1 帧</button><button id="replay">重播</button><button id="drop">下坠</button><button id="land">落座</button><button id="rise">起身</button><select id="speed"><option>1</option><option>0.5</option><option>0.25</option></select><input aria-label="时间轴" type="range" id="time" min="0" max="8" step=".001"><output></output></div>`
  body.append(hud)
@@ -33,6 +47,8 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  let elapsedIntro=0,held=0,arrival=arrivalAt(0,0,0)
  let prepared=false
  let restYaw=0,pov=0,visibility=1
+ let viewBlend:{position:T.Vector3;quaternion:T.Quaternion;fov:number;time:number}|null=null
+ let lockTipShown=false
  const eyeRotation=new T.Quaternion(),viewMatrix=new T.Matrix4()
  let lastWheel=0,armed=0,quality=Math.min(devicePixelRatio,1.5),slow=0
  let exitYaw=dest.yaw
@@ -79,6 +95,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    canvas.style.cssText='';renderer.toneMapping=T.NoToneMapping
    armed=0;lastWheel=performance.now()
   }else{scene.add(world);home.resize()}
+  if(s!=='room')home.ui.setInteractPrompt(null)
  }
  function reset(){
   cushion(home,dest,0)
@@ -107,7 +124,12 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  }
  el('meet').onclick=meet
  function enterResume(){
-  if((state!=='room'&&state!=='focus')||home.mode==='edit')return
+  if(state!=='room'&&state!=='focus')return
+  if(home.mode==='edit'){
+   viewBlend={position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov,time:0}
+   home.setMode('follow')
+   focus=0;zoom=elapsedIntro=held=0
+  }
   // 坐姿镜头本来就在沙发前侧。保留实际方位，起身后直接沿短弧靠近，避免再绕到背后。
   approachAngle=Math.PI
   const standingFromSeat=state==='room'&&amount>.01&&!pov
@@ -128,7 +150,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   document.querySelector<HTMLAnchorElement>('#chapters a')?.click()
   change('intro')
  }
- el('bio').onclick=el('toResume').onclick=enterResume
+ el('toResume').onclick=enterResume
  el('backHome').onclick=()=>{closing=true}
  el('skipFilm').onclick=reset
  el('descend').onclick=()=>fall()
@@ -162,6 +184,9 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  window.addEventListener('touchend',e=>{if(touchArmed&&!active()&&armed&&performance.now()-armed>600&&touchY-e.changedTouches[0].clientY>70)fall()},{signal})
  window.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return
+  if(state==='room'&&e.code==='KeyP'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable]'))){
+   e.preventDefault();e.stopImmediatePropagation();enterResume();return
+  }
   if(state==='focus'&&e.key==='Escape')closing=true
   if(active()&&state!=='room'&&!hud.contains(e.target as Node)){e.stopImmediatePropagation();if(['PageUp','PageDown','ArrowDown','ArrowUp',' '].includes(e.key))e.preventDefault()}
   if(state==='resume'&&armed&&!e.repeat&&['ArrowDown','PageDown'].includes(e.key)&&performance.now()-armed>550){e.preventDefault();e.stopImmediatePropagation();fall()}
@@ -176,7 +201,10 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  },{signal,capture:true})
  canvas.addEventListener('pointermove',e=>{if(touch&&state==='room'){walker.look((e.clientX-touch.x)*2,(e.clientY-touch.y)*2);touch={x:e.clientX,y:e.clientY}}},{signal})
  window.addEventListener('pointerup',()=>touch=undefined,{signal})
- document.addEventListener('pointerlockchange',()=>{if(state!=='room'&&document.pointerLockElement)document.exitPointerLock()},{signal})
+ document.addEventListener('pointerlockchange',()=>{
+  if(state!=='room'&&document.pointerLockElement)document.exitPointerLock()
+  if(state==='room'&&document.pointerLockElement&&!lockTipShown){lockTipShown=true;home.ui.message('鼠标已锁定：按 Esc 释放鼠标，或按 P 进入个人履历')}
+ },{signal})
  const aim=new V()
  function frame(position:T.Vector3,yaw:number,pitch:number,distance:number,fov:number){
   // 仅近景需要给横向肩宽留余量，漫游镜头不能退到房间外。
@@ -256,7 +284,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   }
   amount=T.MathUtils.clamp(amount+(current?dt:-dt)/1.58,0,1)
   const before=walker.position()
-  const moving=!current&&!amount&&walker.update(dt)
+   const moving=!current&&!amount&&!furnitureRuntime.isBusy()&&walker.update(dt)
   const delta=walker.position().sub(before),distance=delta.length()
   if(moving)back=delta.dot(dir(walker.yaw))<0?-1:1
   amp=T.MathUtils.damp(amp,moving?1:0,14,dt);phase+=Math.min(.55,distance*6.3)
@@ -277,7 +305,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    for(const [i,arm] of p.arms.entries())arm.wrist=[(i?1:-1)*(.86-.62*k),-.12+.78*k,.36+.18*k]
   }
   if(!amount){seat=bed=undefined}
-  home.refreshNearby()
+  if(state==='room')home.refreshNearby()
   // 两个视点共同读取 walker 的坐标和俯仰。切换反向时从上帧进度继续，不重置朝向。
   const inward=home.mode==='first'&&!amount&&state==='room'
   pov=T.MathUtils.clamp(pov+(inward?1:-1)*dt/.72,0,1)
@@ -323,6 +351,15 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    }
    p=notice(p,gaze.apply(p,dt),arrival,state==='intro'?1-ease(elapsedIntro,0,.69):1,approachAngle)
    if(closing&&!focus)change('room')
+  }
+  if(viewBlend&&state==='intro'){
+   viewBlend.time+=dt
+   const k=ease(viewBlend.time,0,.92)
+   camera.position.lerp(viewBlend.position,1-k)
+   camera.quaternion.slerp(viewBlend.quaternion,1-k)
+   camera.fov=mix(viewBlend.fov,camera.fov,k)
+   camera.updateProjectionMatrix()
+   if(k>=1)viewBlend=null
   }
   place(pos,yaw,p,clock)
   if(state==='intro')blink(arrival.blink)
@@ -403,8 +440,13 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
     pov=0;seat=bed=undefined;amount=0;home.orbit.update();sun.shadow.needsUpdate=true
    }
    else explore(dt)
-   el('meet').hidden=home.mode!=='follow'||amount>0
-   el('toResume').hidden=home.mode==='edit'
+   const weatherVisible=state==='room'||state==='focus'
+   if(weatherVisible) weatherScene.update(dt)
+   else if(scene.fog instanceof T.Fog){scene.fog.near=1e7;scene.fog.far=2e7}
+   weatherScene.setVisible(weatherVisible)
+   if(furnitureRuntime.update(dt)||furnitureRuntime.isBusy())renderer.shadowMap.needsUpdate=true
+  el('meet').hidden=home.mode!=='follow'||amount>0
+  el('toResume').hidden=false
    const entering=state==='intro'
    const dissolve=entering?arrival.reveal:0
    const blur=entering?arrival.blur:0
@@ -412,17 +454,26 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    room.root.visible=roomIn>0
    scene.background=null
    const fade=state==='fall'?ease(time,2.23,3.1):1
-   ground.visible=fade>0
-   const mat=ground.material
-   mat.transparent=true;mat.opacity=fade
+   garden.root.visible=fade>0
+   fadeGarden(state==='fall'?fade:1)
    renderer.setClearColor(backdrop as T.Color,fade)
    const warm=ease(roomIn,0,1)
-   ambient.color.copy(sky).lerp(softSky,dissolve);ambient.groundColor.copy(floor).lerp(softFloor,dissolve)
-   ambient.intensity=mix(.94-.1*dissolve,1.89,warm)
-   rim.intensity=mix(2.25,.14,warm);bounce.intensity=1.95*(1-warm)
-   key.intensity=mix(3.34,1.55,warm);sun.intensity=1.8*warm
-   key.color.copy(daylight).lerp(studioKey,dissolve);key.shadow.intensity=1-.22*dissolve
-   fill.intensity=.46*dissolve
+   if(weatherVisible){
+    // The weather scene owns the hemisphere and sun light while we are in the room.
+    rim.intensity=.14;bounce.intensity=0
+    key.intensity=1.55;key.color.copy(daylight);key.shadow.intensity=1
+    fill.intensity=0
+   }else{
+    // Fade from the current weather light instead of the old fixed room light.
+    const roomLight=weatherScene.lighting
+    sky.copy(roomLight.hemiSky);floor.copy(roomLight.hemiGround)
+    ambient.color.copy(sky).lerp(softSky,dissolve);ambient.groundColor.copy(floor).lerp(softFloor,dissolve)
+    ambient.intensity=mix(.94-.1*dissolve,roomLight.hemi,warm)
+    rim.intensity=mix(2.25,.14,warm);bounce.intensity=1.95*(1-warm)
+    key.intensity=mix(3.34,1.55,warm);sun.intensity=roomLight.sun*warm
+    key.color.copy(daylight).lerp(studioKey,dissolve);key.shadow.intensity=1-.22*dissolve
+    fill.intensity=.46*dissolve
+   }
    if(roomIn<1||state==='fall'||amp>.01||amount>0) sun.shadow.needsUpdate=true
    room.root.position.y=state==='fall'?-12*(1-roomIn):0
    cutaway()
@@ -439,7 +490,8 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
      pass.captureRoom(scene,camera)
      world.visible=true
     }
-    ground.visible=room.root.visible=false
+   garden.root.visible=room.root.visible=false
+   weatherScene.setVisible(false)
     renderer.setClearColor(0,0)
     pass.portrait(scene,camera,scale,camera.position.distanceTo(world.position.clone().addScaledVector(axis,.7)),visibility,roomIn,blur)
    }else renderer.render(scene,camera)

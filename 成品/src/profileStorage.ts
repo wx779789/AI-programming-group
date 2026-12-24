@@ -47,7 +47,7 @@ export const repo:ProfileRepository={
   async backup(p){if(local)await set(key(p.profileId)+':backup',check(p,p.profileId))},
   async restore(id){
     const data=await get(key(id)+':backup')
-    if(!data)throw Error('此成员还没有备份')
+    if(!data)throw Error('这个主页还没有备份')
     return check(data,id)
   }
 }

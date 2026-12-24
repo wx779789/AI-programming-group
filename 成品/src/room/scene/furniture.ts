@@ -7,6 +7,19 @@ import { Materials } from './materials';
 import { palette } from '../theme';
 
 const boxes = new Map<string, THREE.BufferGeometry>();
+function applyBoxUVs(geo: THREE.BufferGeometry, material: THREE.Material, scale: number) {
+  const materialMap = (material as THREE.MeshStandardMaterial).map;
+  if (!materialMap) return geo;
+  const out = geo.clone();
+  const uv = out.getAttribute('uv'), pos = out.getAttribute('position'), normal = out.getAttribute('normal');
+  if (!uv || !pos || !normal) return out;
+  for (let i = 0; i < pos.count; i++) {
+    const nx = Math.abs(normal.getX(i)), ny = Math.abs(normal.getY(i));
+    const u = nx > .6 ? pos.getZ(i) : pos.getX(i), v = ny > .6 ? pos.getZ(i) : pos.getY(i);
+    uv.setXY(i, u / scale, v / scale);
+  }
+  return out;
+}
 const cylinder = new THREE.CylinderGeometry(1,1,1,20);
 const sphere = new THREE.SphereGeometry(1,16,12);
 export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
@@ -15,7 +28,12 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
   const w=f.size.w, d=f.size.d, h=f.size.h, color=f.color;
   const wood=palette.wood, dark=palette.ink, cream=palette.cream, olive=palette.olive, orange='#b26a32', metal='#b38b50';
   const fabricType=['bed','sofa','armchair','chair','bench','rug'].includes(f.type);
-  const mat=(c: string) => fabricType ? mats.fabric(c,f.type==='rug') : mats.get(c);
+  const woodColors=new Set<string>([palette.wood,palette.woodDeep,palette.woodLight,'#7a5633','#e2d0ae','#b98a4f','#3d2e21','#8f5a2d']);
+  const mat=(c: string) => {
+    if(c===metal) return mats.metal(c);
+    if(woodColors.has(c)) return mats.wood(c);
+    return fabricType ? mats.fabric(c,f.type==='rug') : mats.get(c);
+  };
   function mesh(geo: THREE.BufferGeometry, material: THREE.Material, x: number,y: number,z: number) {
     const obj=new THREE.Mesh(geo,material); obj.position.set(m(x),m(y),m(z));
     obj.castShadow=true; obj.receiveShadow=true; g.add(obj); return obj;
@@ -30,16 +48,7 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
       boxes.set(key,geo);
     }
     const material=mat(col);
-    if(material.map) {
-      geo=geo.clone();
-      const uv=geo.getAttribute('uv'),pos=geo.getAttribute('position'),normal=geo.getAttribute('normal');
-      for(let i=0;i<pos.count;i++) {
-        const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i));
-        const u=nx>.6?pos.getZ(i):pos.getX(i),v=ny>.6?pos.getZ(i):pos.getY(i);
-        const scale=f.type==='rug'?.6:.3;
-        uv.setXY(i,u/scale,v/scale);
-      }
-    }
+    geo=applyBoxUVs(geo,material,f.type==='rug'?.6:.3);
     return mesh(geo,material,x,y+b/2,z);
   }
   function ball(x: number,y: number,z: number,a: number,b: number,c: number,col: string) {
@@ -65,6 +74,25 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
     box(iw*.18,65,z+2,iw*.35,ih*.32,5,'#a8632c',5);
     const sun=ball(iw*.18,65+ih*.68,z+4,iw*.13,ih*.14,5,palette.gold);
     sun.castShadow=false;
+  }
+  const z0Hanging=(depth: number) => -depth * .08;
+  function hingedDoor(hingeX: number, y0: number, z0: number, width: number, height: number, side: -1 | 1, col: string) {
+    // A door leaf is kept as its own Group so the interaction runtime can swing it open.
+    const group = new THREE.Group();
+    group.position.set(m(hingeX), m(y0), m(z0));
+    const leafMat = mat(col);
+    const leafGeo = applyBoxUVs(new RoundedBoxGeometry(m(width), m(height), m(18), 2, m(6)), leafMat, .3);
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    leaf.position.set(m(-side * width / 2), m(height / 2), 0);
+    leaf.castShadow = true; leaf.receiveShadow = true;
+    group.add(leaf);
+    const handle = new THREE.Mesh(new RoundedBoxGeometry(m(22), m(105), m(28), 2, m(8)), mats.metal(metal));
+    handle.position.set(m(-side * (width - 52)), m(height * .46), m(10));
+    handle.castShadow = true; handle.receiveShadow = true;
+    group.add(handle);
+    group.userData.openSign = side;
+    g.add(group);
+    return group;
   }
   switch(f.type) {
     case 'bed': {
@@ -107,10 +135,55 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
       box(0,h-95,0,w,95,d,top, f.type==='bench'?55:30);
       break;
     }
-    case 'nightstand': case 'wardrobe': case 'bookcase': case 'entry-cabinet': case 'counter': case 'fridge': case 'vanity': {
+    case 'wardrobe': {
+      box(0,0,0,w*.9,80,d*.88,wood,12);
+      // Hollow shell so opened doors reveal shelves and hanging clothes.
+      box(0,65,-d/2+22,w-16,h-90,26,'#3d2e21',10);
+      box(-w/2+20,65,0,40,h-90,d,color,14);
+      box(w/2-20,65,0,40,h-90,d,color,14);
+      box(0,h-30,0,w,30,d,color,14);
+      box(0,65,0,w-30,20,d*.9,wood,6);
+      box(0,430,0,w-100,20,d*.8,wood,6);
+      box(0,900,0,w-100,20,d*.8,wood,6);
+      const rodY=h*.80;
+      box(0,rodY,0,w-110,18,18,metal,6);
+      const clothes:[number,number,string][]=[
+        [-w*.31,560,'#b26a32'],[-w*.16,640,'#5b6023'],[-w*.02,600,'#f1e4cd'],
+        [w*.13,700,palette.blue],[w*.28,540,'#cc5a03'],
+      ];
+      for(const [x,hh,cc] of clothes) box(x,rodY-hh,z0Hanging(d),w*.12,hh,d*.14,cc,18);
+      for(const x of [-w*.26,0,w*.24]) {
+        box(x,920,0,w*.20,55,d*.42,'#f1e4cd',12);
+        box(x,978,0,w*.17,22,d*.35,['#b26a32','#5b6023','#265866'][Math.round((x/w+.5)*2)]||'#d2b487',8);
+      }
+      for(const x of [-w*.22,w*.22]) box(x,452,0,w*.22,48,d*.34,wood,10);
+      const doorW=(w-28)/2, doorH=h-125;
+      g.userData.doors=[
+        hingedDoor(-w/2+10,95,d/2+10,doorW,doorH,-1,color),
+        hingedDoor(w/2-10,95,d/2+10,doorW,doorH,1,color),
+      ];
+      break;
+    }
+    case 'fridge': {
+      box(0,0,0,w*.9,80,d*.88,wood,12);
+      box(0,65,-d/2+20,w-16,h-90,26,'#e9e4d8',10);
+      box(-w/2+20,65,0,40,h-90,d,color,14);
+      box(w/2-20,65,0,40,h-90,d,color,14);
+      box(0,h-30,0,w,30,d,color,14);
+      box(0,80,0,w-40,20,d*.84,'#e9e4d8',8);
+      for(const y of [590,1010,1430]) {
+        box(0,y,0,w-80,14,d*.72,'#d6d2c8',4);
+        for(const [x,hh,cc] of [[-w*.24,95,'#b26a32'],[0,130,'#f1e4cd'],[w*.23,85,'#5b6023']] as [number,number,string][])
+          box(x,y+14,0,w*.16,hh,d*.28,cc,10);
+      }
+      const doorH=h-125, doorW=w-30;
+      g.userData.doors=[hingedDoor(w/2-10,95,d/2+10,doorW,doorH,1,color)];
+      break;
+    }
+    case 'nightstand': case 'bookcase': case 'entry-cabinet': case 'counter': case 'vanity': {
       box(0,65,0,w,h-(f.type==='counter'||f.type==='vanity'?100:65),d,color,25);
       box(0,0,0,w*.9,80,d*.88,wood,12);
-      const panels=f.type==='wardrobe'||f.type==='counter'||f.type==='entry-cabinet'?Math.max(2,Math.round(w/600)):1;
+      const panels=f.type==='counter'||f.type==='entry-cabinet'?Math.max(2,Math.round(w/600)):1;
       for(let i=0;i<panels;i++) {
         const x=-w/2+(i+.5)*w/panels;
         box(x,95,d/2+7,w/panels-14,h-125,18,color,7);

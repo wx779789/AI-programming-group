@@ -1,3 +1,4 @@
+import * as T from 'three'
 import {chairFit} from './seat'
 import {sideExpression} from './gaze'
 import {easeRange} from '../chapters'
@@ -156,6 +157,13 @@ export function poseForView(id: PoseId, view: View): Pose {
   return pose
 }
 
+function handRotation(arm:Arm) {
+  const z=new T.Vector3(...arm.direction).normalize()
+  const x=new T.Vector3(...arm.palm).cross(z).normalize()
+  const y=z.clone().cross(x)
+  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
+}
+
 // 对相同结构的姿势进行数值插值，快速切换时从当前中间帧续接。
 export function mixPose(from:Pose, to:Pose, progress:number):Pose {
   const p = Math.max(0,Math.min(1,progress))
@@ -180,6 +188,20 @@ export function mixPose(from:Pose, to:Pose, progress:number):Pose {
     pose.face.tongue=Math.abs(reach)
     pose.face.tongueSide=direction.tongueSide
     pose.face.tongueUp=direction.tongueUp
+  }
+  // 手心朝向按四元数走最短弧线。直接线性混合 palm 会穿过零向量，
+  // 在坐在电脑前（掌心向下）与摊手（掌心向上）之间切换时把腕部拧得突然加速。
+  for(let i=0;i<2;i++){
+    const a=from.arms[i], b=to.arms[i], arm=pose.arms[i]
+    const start=handRotation(a), finish=handRotation(b)
+    if(start.angleTo(finish)<1e-7)continue
+    const rotation=start.slerp(finish,t)
+    const direction=new T.Vector3(0,0,1).applyQuaternion(rotation)
+    direction.multiplyScalar(Math.hypot(...a.direction)*(1-t)+Math.hypot(...b.direction)*t)
+    arm.direction=direction.toArray()
+    const palm=new T.Vector3(0,1,0).applyQuaternion(rotation)
+    palm.multiplyScalar(Math.hypot(...a.palm)*(1-t)+Math.hypot(...b.palm)*t)
+    arm.palm=palm.toArray()
   }
   return pose
 }

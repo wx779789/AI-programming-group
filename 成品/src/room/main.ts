@@ -9,7 +9,12 @@ import { EditorUi } from './ui/editorUi';
 import { catalog } from './editor/catalog';
 import { moveTo,mountNear,placeNear,roomAt,validPlacement } from './editor/placement';
 import { palette } from './theme';
+import { Garden } from './scene/garden';
+import { WeatherScene } from './weather/scene';
+import { WeatherRuntime } from './weather/runtime';
+import { WeatherWidget } from './ui/weatherWidget';
 import { findInteraction,sitPose,type InteractionCandidate } from './scene/interactions';
+import { FurnitureRuntime } from './scene/furnitureRuntime';
 import './style.css';
 import './fusion.css';
 type ActiveInteraction =
@@ -17,6 +22,7 @@ type ActiveInteraction =
  | {type:'sleep';furniture:Furniture};
 
 export function studio(renderer:THREE.WebGLRenderer){
+document.querySelectorAll('#app').forEach(el=>el.remove())
 const app=document.createElement('div');app.id='app';document.body.append(app)
 let enabled=false
 
@@ -30,21 +36,34 @@ function dataBounds() {
 }
 const planBounds=dataBounds(),roomCenter=new THREE.Vector3(m((planBounds.minX+planBounds.maxX)/2),0,m((planBounds.minZ+planBounds.maxZ)/2));
 const camera=new THREE.PerspectiveCamera(30,1,.05,180);
-scene.add(new THREE.HemisphereLight('#f8e6c8','#7a6043',2.0));
+const hemi=new THREE.HemisphereLight('#f8e6c8','#7a6043',2.0);
+scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffd39a',1.8);
 sun.position.copy(roomCenter).add(new THREE.Vector3(-15,17,-13));sun.target.position.copy(roomCenter);scene.add(sun,sun.target);
 sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
 const shadowExtent=Math.max(planBounds.maxX-planBounds.minX,planBounds.maxZ-planBounds.minZ)/2+7;
 Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:75});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=3;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshStandardMaterial({color:palette.ground,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.20;ground.receiveShadow=true;scene.add(ground);
+const garden=new Garden(scene,store.data);
+const weatherScene=new WeatherScene(scene,sun,hemi,garden);
 const room=new RoomScene(scene,store.data),walker=new Walker(store.data);
+walker.setBounds(garden.bounds);
+walker.setObstacles(garden.obstacles);
 let mode:Mode='edit',target:Target|null=null,interaction:ActiveInteraction|null=null,nearby:InteractionCandidate|null=null;
 const EDIT_LOCK_KEY='cozy-room-edit-lock';
 let editUnlocked=true;
 try {editUnlocked=localStorage.getItem(EDIT_LOCK_KEY)!=='1';} catch { /* Storage unavailable. */ }
 const ui=new EditorUi(app,store.data,{action,field}, renderer);
+const furnitureRuntime=new FurnitureRuntime(room,()=>store.data,text=>ui.message(text));
+const viewport=document.querySelector<HTMLElement>('#viewport')!;
+let weatherRuntime:WeatherRuntime;
+const weatherWidget=new WeatherWidget(viewport,()=>weatherRuntime?.retry());
+weatherRuntime=new WeatherRuntime(state=>{
+ weatherWidget.update(state);
+ if(state.data) weatherScene.applyWeather(state.data);
+ else if(state.phase==='error') weatherScene.applyFallback();
+});
+weatherRuntime.start();
 const orbit=new OrbitControls(camera,renderer.domElement);
 orbit.enableDamping=true;orbit.dampingFactor=.09;orbit.maxPolarAngle=Math.PI*.48;orbit.minDistance=3;orbit.maxDistance=55;
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -100,6 +119,7 @@ function restoreSpace(){
 }
 function setMode(next:Mode) {
  if(mode===next)return;
+ furnitureRuntime.cancelTimed();
  const editingChanged=mode==='edit'||next==='edit';
  if(editingChanged){
   if(interaction)endInteraction();
@@ -131,12 +151,17 @@ function endInteraction() {
  if(current.type==='sleep') ui.setSleeping(false);
  walker.clear();renderer.shadowMap.needsUpdate=true;ui.setInteractPrompt(null);
 }
+function insideHouse() {
+ return walker.x>=planBounds.minX&&walker.x<=planBounds.maxX&&walker.z>=planBounds.minZ&&walker.z<=planBounds.maxZ;
+}
 function refreshNearby() {
  if(mode==='edit') {ui.setInteractPrompt(null);return;}
+ if(!insideHouse()) {nearby=null;ui.setInteractPrompt(null);return;}
  if(interaction?.type==='sit') {ui.setInteractPrompt('起身');return;}
  if(interaction?.type==='sleep') {ui.setInteractPrompt(null);return;}
+ if(furnitureRuntime.isBusy()) {nearby=null;ui.setInteractPrompt(furnitureRuntime.busyLabel(),false);return;}
  nearby=findInteraction(store.data,walker.x,walker.z);
- ui.setInteractPrompt(nearby?.label??null);
+ ui.setInteractPrompt(nearby?furnitureRuntime.label(nearby):null);
 }
 function setEditing(next:boolean) {
  if(editUnlocked===next) {if(next&&mode!=='edit')setMode('edit');refresh();return;}
@@ -318,12 +343,24 @@ window.addEventListener('keydown',e=>{
  }
  const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  if(e.repeat && (moveCodes.includes(e.code)||e.code.startsWith('Shift')))return;
+ if(furnitureRuntime.isBusy()) {
+  if(moveCodes.includes(e.code)||e.code==='KeyE'||e.code==='Space')e.preventDefault();
+  return;
+ }
  if(e.code==='KeyE'&&!e.repeat) {
   e.preventDefault();
   if(interaction){endInteraction();return;}
+  if(!insideHouse())return;
   const near=findInteraction(store.data,walker.x,walker.z);
   if(!near)return;
-  if(near.action==='sleep')startSleep(near);else startSit(near);
+  if(near.action==='sit')startSit(near);
+  else if(near.action==='sleep')startSleep(near);
+  else {
+   furnitureRuntime.perform(near);
+   renderer.shadowMap.needsUpdate=true;
+   walker.clear();
+   refreshNearby();
+  }
   return;
  }
  if(interaction) {
@@ -344,13 +381,15 @@ document.addEventListener('pointerlockchange',()=>{
 },{signal});
 
 resize();refresh();setMode('follow')
-const api={room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,ground,
+const api={room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,garden,weatherScene,weather:weatherRuntime,furnitureRuntime,
+ getFurnitureState:(id:string)=>furnitureRuntime.state(id),
  dispose(){
-  controller.abort();release();orbit.dispose();room.dispose()
+  controller.abort();release();weatherRuntime.stop();orbit.dispose();room.dispose()
   scene.traverse(item=>{
-   if(item instanceof THREE.Mesh){
+   if(item instanceof THREE.Mesh || item instanceof THREE.Points){
     item.geometry.dispose()
     for(const material of [item.material].flat())material.dispose()
+    if(item instanceof THREE.InstancedMesh)item.dispose()
    }
    if(item instanceof THREE.DirectionalLight)item.shadow.dispose()
   })

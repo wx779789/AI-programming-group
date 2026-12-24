@@ -12,9 +12,9 @@ body[data-world]:not([data-world=resume]) #root>:not(.actor-stage){opacity:0!imp
 #trip>*{position:absolute;pointer-events:auto}
 #trip :is(button,select){background:#282219e8;color:inherit;border:1px solid #fff5;border-radius:40px;padding:12px 20px;cursor:pointer;touch-action:none;white-space:nowrap}
 #trip button:hover{background:#995510}
-[data-world=room] #meet:not([hidden]),[data-world=focus] :is(#bio,#backHome),[data-world=fall] #skipFilm,[data-world=resume][data-tail] #descend{display:block}
+[data-world=room] #meet:not([hidden]),[data-world=focus] #backHome,[data-world=fall] #skipFilm,[data-world=resume][data-tail] #descend{display:block}
 #meet,#skipFilm{right:3%;bottom:13%}
-#bio,#descend{left:50%;transform:translateX(-50%);bottom:9%}
+#descend{left:50%;transform:translateX(-50%);bottom:9%}
 #backHome{top:5%;left:4%}
 [data-tail] .step-link{visibility:hidden}
 #scrub:not([hidden]){bottom:1%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:98%;background:#201c19dd;border-radius:22px;padding:4px;flex-wrap:wrap;width:max-content}
@@ -59,8 +59,10 @@ body:not([data-world]) #root:has(>.actor-stage:not([data-mode=ready]))>:not(.act
 #app .lockHint{top:auto;bottom:22px;white-space:nowrap;background:#2b211ab5;color:#fff7e5;border:1px solid #fff3;border-radius:28px;letter-spacing:.03em;padding:9px 17px;font-size:12px}
 @media(pointer:coarse){#app .lockHint{display:none}}
 [data-world=room] #toResume:not([hidden]){display:block;bottom:16%;right:calc(3% + 128px)}
+[data-world=focus] #trip #toResume:not([hidden]){display:block;left:50%;right:auto;transform:translateX(-50%);bottom:9%}
 #trip #toResume{background:#f2bf69;color:#39220e;border-color:#fff5cf88}
 #trip #toResume:hover{background:#ffda97}
+#trip #toResume kbd{font:inherit;margin-left:5px;padding:1px 5px;border:1px solid currentColor;border-radius:6px;opacity:.65}
 #trip #meet[hidden]+#toResume{right:3%}
 @media(max-width:760px){[data-world=room] #toResume:not([hidden]){bottom:72px}}
 

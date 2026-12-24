@@ -189,9 +189,9 @@ export function Editor({saved,preview,commit,switchMember}:Props){
     <dialog ref={dialog} className="editor" aria-label="个人主页编辑器" onCancel={e=>{e.preventDefault();if(!busy)hide(true)}}>
       <header><div><small>PERSONAL STUDIO　/　本机</small><h2>个人主页编辑器</h2></div>
         <button disabled={busy} onClick={()=>hide(true)}>预览 ↗</button></header>
-      <label className="member">当前成员<select value={p.profileId} disabled={busy} onChange={e=>{
-        if(p===saved||confirm('切换成员会放弃未保存的预览，继续吗？'))switchMember(e.target.value)
-      }}>{[...new Set([...members,p.profileId])].map((k,i)=><option value={k} key={k}>{['成员 A','成员 B','成员 C'][i]||k}{k===p.profileId?'　'+p.name:''}</option>)}</select></label>
+      <label className="member">当前主页<select value={p.profileId} disabled={busy} onChange={e=>{
+        if(p===saved||confirm('切换主页会放弃未保存的预览，继续吗？'))switchMember(e.target.value)
+      }}>{[...new Set([...members,p.profileId])].map((k,i)=><option value={k} key={k}>{['默认主页','空白主页 1','空白主页 2'][i]||k}{k===p.profileId&&p.name?'　'+p.name:''}</option>)}</select></label>
       <nav aria-label="编辑栏目">{tabs.map((t,i)=><button key={t} aria-pressed={i===tab} onClick={()=>{select(i);say('')}}>{t}</button>)}</nav>
       <div className="editor-scroll" key={tab}><fieldset disabled={busy}>{panel()}</fieldset></div>
       <footer><div role="status">{notice||'实时预览 · 仅保存在此浏览器'}</div>

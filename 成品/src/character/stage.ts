@@ -241,7 +241,7 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
         }
       }
       pose=mixPose(start,destination,progress)
-      if(biography && !reduced.matches) pose=introduce(pose,biography.swipe?.target??biography.entry,page,elapsed,biography.swipe?.seconds)
+      if(biography && !reduced.matches) pose=introduce(pose,biography.swipe?.target??biography.entry,page,elapsed,biography.swipe?.seconds,progress)
       if (gaze && canLook()) pose=gaze.apply(pose,Math.min(.06,(now-lastDraw)/1000))
       frame=blendFrame(source,framing,progress*progress*(3-2*progress))
       draw(now)

@@ -49,18 +49,29 @@ export function createExitMotion() {
 export function createPresentation() {
   let selected=0, changed=-Infinity, previous=0, direction=1
   let eye=0, look=0, reach=0, sweep=0, glance=0
-  return (base:Pose, entry:number, page:number, time:number, swipeSeconds?:number):Pose=>{
+  let engaged=false
+  return (base:Pose, entry:number, page:number, time:number, swipeSeconds?:number, transition=1):Pose=>{
     const dt=Math.max(0,Math.min(.1,time-previous))
     previous=time
+    // 跨章直达时页面位置会先到 1，但骨骼还在从上一章姿势过渡。
+    // 介绍手势的朝向以摊手姿势为基准，要和章节过渡同时渐入，不能提前整只手生效。
     const weight=easeRange(page,.72,1)*(1-easeRange(page,1,1.48))
+      *Math.max(0,Math.min(1,transition))
     const next=Math.round(entry)
     if(!weight){
+      engaged=false
       selected=next
       changed=-Infinity
       eye=look=reach=sweep=glance=0
       return base
     }
-    if(next!==selected){
+    if(!engaged){
+      // 从别的章节回到履历（尤其跨多章直达）时，entry 会从旧值直接归零。
+      // 这是一次换页，不是翻经历；先把参照条目对齐，避免把归零当成一次翻页而抬手。
+      engaged=true
+      selected=next
+      changed=-Infinity
+    } else if(next!==selected){
       direction=Math.sign(next-selected)
       selected=next
       changed=time

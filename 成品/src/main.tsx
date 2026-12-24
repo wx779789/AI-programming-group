@@ -174,7 +174,7 @@ function App(){
     url.searchParams.set('profileId',next)
     if(url.hash.startsWith('#works/'))url.hash='#works'
     history.replaceState(null,'',url)
-    try{localStorage.setItem('resume:member',next)}catch{/* URL 仍保留所选成员 */}
+    try{localStorage.setItem('resume:member',next)}catch{/* URL 仍保留所选主页 */}
     preview(undefined)
     setSaved(original(next))
     changeId(next)

@@ -18,21 +18,45 @@ export class Materials {
     if(!mat) { mat=new THREE.MeshStandardMaterial({color,roughness,metalness}); this.cache.set(key,mat); }
     return mat;
   }
+  /** Tinted oak-veneer wood for furniture frames, cabinets and tabletops. */
+  wood(color: string) {
+    const key='wood|'+color;
+    let mat=this.cache.get(key);
+    if(!mat) {
+      const maps=this.maps('oak_veneer_01');
+      for(const t of [maps.color,maps.normal,maps.rough]) t.repeat.set(.34,.34);
+      mat=new THREE.MeshStandardMaterial({
+        color:new THREE.Color(color).multiplyScalar(1.15), map:maps.color,
+        normalMap:maps.normal, normalScale:new THREE.Vector2(.3,.3),
+        roughnessMap:maps.rough, roughness:1, metalness:0,
+      });
+      this.cache.set(key,mat);
+    }
+    return mat;
+  }
+  /** Metal hardware and faucets; slightly reflective without requiring an environment map. */
+  metal(color: string) {
+    const key='metal|'+color;
+    let mat=this.cache.get(key);
+    if(!mat) { mat=new THREE.MeshStandardMaterial({color,roughness:.34,metalness:.55}); this.cache.set(key,mat); }
+    return mat;
+  }
   private maps(id: string) {
     let maps=this.textures.get(id);
     if(maps) return maps;
     const base=import.meta.env.BASE_URL+'textures/'+id+'/';
     const color=this.loader.load(base+'color.jpg',tex=>{
       // Keep the photographic grain while softening its contrast for the room palette.
-      if(id==='wood_floor' || id==='white_plaster_02' || id==='rough_linen' || id==='terlenka' || id==='dirty_carpet' || id==='tiled_floor_001') {
+      if(id==='wood_floor' || id==='white_plaster_02' || id==='rough_linen' || id==='terlenka' || id==='dirty_carpet' || id==='tiled_floor_001' || id==='oak_veneer_01') {
         const image=tex.image as HTMLImageElement;
         const canvas=document.createElement('canvas'); canvas.width=image.width;canvas.height=image.height;
         const ctx=canvas.getContext('2d')!;
         ctx.filter=id==='wood_floor'?'saturate(.70) brightness(1.25)':
+          id==='oak_veneer_01'?'grayscale(1) brightness(1.9) contrast(.75)':
           id==='tiled_floor_001'?'saturate(.25) brightness(1.32)':id==='white_plaster_02'?'grayscale(1) contrast(.10) brightness(1.85)':'grayscale(1)';
         ctx.drawImage(image,0,0);
-        if(id==='rough_linen'||id==='terlenka'||id==='dirty_carpet'||id==='white_plaster_02'||id==='tiled_floor_001'||id==='wood_floor') {
-          ctx.filter='none';ctx.fillStyle=id==='wood_floor'?'rgba(255,224,181,.20)':id==='tiled_floor_001'?'rgba(245,232,206,.68)':id==='dirty_carpet'?'rgba(244,228,203,.70)':'rgba(255,255,255,.55)';ctx.fillRect(0,0,canvas.width,canvas.height);
+        if(id==='rough_linen'||id==='terlenka'||id==='dirty_carpet'||id==='white_plaster_02'||id==='tiled_floor_001'||id==='wood_floor'||id==='oak_veneer_01') {
+          ctx.filter='none';ctx.fillStyle=id==='wood_floor'?'rgba(255,224,181,.20)':id==='oak_veneer_01'?'rgba(255,255,255,.12)':id==='tiled_floor_001'?'rgba(245,232,206,.68)':id==='dirty_carpet'?'rgba(244,228,203,.70)':'rgba(255,255,255,.55)';ctx.fillRect(0,0,canvas.width,canvas.height);
         }
         (tex as THREE.Texture).image=canvas;tex.needsUpdate=true;
       }
