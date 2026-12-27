@@ -5,9 +5,9 @@ export function installGestureInteract() {
   btn.textContent = '🖐 开启人物互动';
   btn.style.cssText = 'display:block;width:calc(100% - 16px);margin:6px 8px;padding:10px 14px;text-align:left;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
   const panel = document.createElement('div');
-  panel.style.cssText = 'position:fixed;left:18px;bottom:110px;z-index:56;display:none;background:rgba(20,16,10,.88);color:#fff6e2;border-radius:14px;padding:12px;font-family:sans-serif;font-size:13px;max-width:260px';
+  panel.style.cssText = 'position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:56;display:none;background:rgba(20,16,10,.9);color:#fff6e2;border-radius:16px;padding:16px;font-family:sans-serif;font-size:14px;width:280px;box-shadow:0 8px 32px rgba(0,0,0,.4)';
   const status = document.createElement('div');
-  status.textContent = '手势：1指待机 · 2走路 · 3跳跃 · 4挥手跳舞 · 5打招呼 · 双手张开兴奋 · 双手握拳起身';
+  status.innerHTML = '<b style="font-size:16px">🖐 手势互动</b><br>人物已在画面中心，对着摄像头做手势：<br>☝️ 1指 → 待机<br>✌️ 2指 → 走路<br>🤟 3指 → 跳跃<br>🖖 4指 → 挥手跳舞<br>🖐 5指 → 打招呼<br>🙌 双手张开 → 兴奋<br>✊✊ 双手握拳 → 起身';
   const video = document.createElement('video');
   video.style.cssText = 'width:220px;border-radius:10px;transform:scaleX(-1);margin-top:8px';
   video.playsInline = true; video.muted = true;
@@ -99,7 +99,7 @@ export function installGestureInteract() {
         await hands.send({ image: video });
         raf = requestAnimationFrame(() => void loop());
       };
-      status.textContent = '手势已开启：伸手指控制人物动作';
+      status.innerHTML = '<b>✅ 摄像头已开启</b><br>☝️1待机 ✌️2走路 🤟3跳跃<br>🖖4挥手跳舞 🖐5打招呼<br>🙌双手张开兴奋 ✊✊双手握拳起身';
       void loop();
     } catch {
       status.textContent = '手势识别库加载失败，先点下面动作按钮互动。';
