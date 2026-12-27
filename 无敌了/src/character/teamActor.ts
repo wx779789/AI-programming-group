@@ -13,17 +13,12 @@ import type { Arm } from './poses'
 export async function loadModel(signal:AbortSignal){
 
   try {
-    const loadOne=async(name:string)=>{const r=await fetch(import.meta.env.BASE_URL+'models/'+name,{cache:'no-cache',signal:AbortSignal.any([AbortSignal.timeout(20000),signal])});if(!r.ok)throw Error('HTTP '+r.status);const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await r.arrayBuffer(),'');g.scene.userData.animations=g.animations;return g.scene}
-    const [qbanScene,origScene]=await Promise.all([loadOne('qban.glb'),loadOne('f2516649.glb')])
-    const group=new T.Group();qbanScene.name='QbanRoot';origScene.name='OrigRoot';group.add(qbanScene,origScene)
-    if(!signal.aborted)return group
-    releaseModel(group,true);return null
-    const response=await fetch(import.meta.env.BASE_URL+'models/qban.glb',{
+    const response=await fetch(import.meta.env.BASE_URL+'models/f2516649.glb',{
       cache:'no-cache',
       signal:AbortSignal.any([AbortSignal.timeout(15000),signal]),
     })
     if(!response.ok)throw Error('HTTP '+response.status)
-    const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await response.arrayBuffer(),'');const scene=gltf.scene;scene.userData.animations=gltf.animations
+    const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await response.arrayBuffer(),'')
     if(!signal.aborted)return scene
     releaseModel(scene,true)
   } catch(error) {
@@ -128,60 +123,7 @@ function bindArm(upper:T.Bone,lower:T.Bone,hand:T.Bone,side:number,skin:T.Object
   }
 }
 
-const QBAN_CLIPS:Record<string,string>={front:'待机',up:'待机',down:'待机',left:'打招呼',right:'打招呼',present:'打招呼',seated:'待机',gallery:'挥手跳舞',float:'兴奋'}
-export function qbanActor(root:T.Group):Actor|null{
-  const clips=(root.userData.animations??[]) as T.AnimationClip[]
-  let hasHips=false;root.traverse(n=>{if(n.name.includes('Hips'))hasHips=true});if(!clips.length||!hasHips)return null
-  root.traverse(node=>{if(node instanceof T.SkinnedMesh){node.frustumCulled=false;node.castShadow=node.receiveShadow=true;
-    const mats=Array.isArray(node.material)?node.material:[node.material];
-    for(const mat of mats){const m=mat as T.MeshStandardMaterial;if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.color.set('#ffffff');m.roughness=.85;m.metalness=0;m.needsUpdate=true}}}})
-  const bbox=new T.Box3().setFromObject(root);const h=bbox.max.y-bbox.min.y;
-  if(h>0)root.scale.multiplyScalar(1.70/h);root.position.y-=bbox.min.y*root.scale.y
-  const mixer=new T.AnimationMixer(root)
-  const actions=new Map(clips.map(c=>[c.name,mixer.clipAction(c)]))
-  let current:T.AnimationAction|undefined,currentName='',lastTime=0,gestureUntil=0
-  const play=(name:string)=>{
-    if(name===currentName)return
-    const next=actions.get(name);if(!next)return
-    next.enabled=true;next.reset();next.setLoop(T.LoopRepeat,Infinity);next.play()
-    if(current&&current!==next)next.crossFadeFrom(current,.28,true)
-    current=next;currentName=name
-  }
-  play('待机')
-  const onGesture=(e:Event)=>{const name=(e as CustomEvent<string>).detail;if(actions.has(name)){gestureUntil=performance.now()+6000;currentName='';play(name);window.dispatchEvent(new CustomEvent('qban-action-name',{detail:name}))}}
-  window.addEventListener('qban-gesture-action',onGesture)
-  const lastPos=new T.Vector3();let hasPos=false,walkUntil=0
-  return {
-    root,
-    apply(_pose,motion){
-      const dt=Math.min(.05,Math.max(0,motion.timeSeconds-lastTime));lastTime=motion.timeSeconds
-      const pos=new T.Vector3();root.getWorldPosition(pos)
-      if(hasPos&&pos.distanceTo(lastPos)>.004)walkUntil=performance.now()+350
-      lastPos.copy(pos);hasPos=true
-      if(performance.now()<gestureUntil){/* 手势动作优先 */}
-      else if(performance.now()<walkUntil)play('走路')
-      else play(QBAN_CLIPS[motion.target]??'待机')
-      mixer.update(dt||1/60)
-    },
-    dispose:()=>{window.removeEventListener('qban-gesture-action',onGesture);mixer.stopAllAction();releaseModel(root)},
-  }
-}
-
 export function teamActor(root:T.Group):Actor|null{
-  const qbanRoot=root.getObjectByName('QbanRoot') as T.Group|undefined
-  const origRoot=root.getObjectByName('OrigRoot') as T.Group|undefined
-  if(qbanRoot&&origRoot){
-    const qban=qbanActor(qbanRoot);const orig=teamActor(origRoot)
-    if(qban&&orig){
-      return {root,blink:orig.blink,framing:orig.framing,dispose:orig.dispose,
-        apply(pose,motion){
-          const inRoom=document.body.dataset.world==='room'||document.body.dataset.world==='fall'
-          qbanRoot.visible=inRoom;origRoot.visible=!inRoom
-          if(inRoom)qban.apply(pose,motion);else orig.apply(pose,motion)
-        }}
-    }
-  }
-  const qban=qbanActor(root);if(qban)return qban
   try {
     const bone=(name:string)=>{
       const node=root.getObjectByName(name)
