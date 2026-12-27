@@ -4,6 +4,7 @@ import { RoomStore,type RoomData,type Furniture } from './state/model';
 import { metres as m,millimetres as mm } from './state/units';
 import { RoomScene,type Mode,type Target } from './scene/roomScene';
 import { Walker } from './scene/walker';
+import { createPhotoWall, facingPhotoWall, PhotoViewer } from './photoWall';
 
 import { EditorUi } from './ui/editorUi';
 import { catalog } from './editor/catalog';
@@ -15,8 +16,6 @@ import { WeatherRuntime } from './weather/runtime';
 import { WeatherWidget } from './ui/weatherWidget';
 import { findInteraction,sitPose,type InteractionCandidate } from './scene/interactions';
 import { FurnitureRuntime } from './scene/furnitureRuntime';
-import { createPhotoWall, facingPhotoWall, PhotoViewer } from './photoWall';
-import { installGestureInteract } from './gestureInteract';
 import './style.css';
 import './fusion.css';
 type ActiveInteraction =
@@ -60,17 +59,6 @@ let editUnlocked=true;
 if(!guest)try {editUnlocked=localStorage.getItem(EDIT_LOCK_KEY)!=='1';} catch { /* Storage unavailable. */ }
 const ui=new EditorUi(app,store.data,{action,field}, renderer);
 const furnitureRuntime=new FurnitureRuntime(room,()=>store.data,text=>ui.message(text));
-scene.add(createPhotoWall());
-const photoViewer=new PhotoViewer();
-const photoBtn=document.createElement('button');
-photoBtn.textContent='🎄 按空格看图';
-photoBtn.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:55;display:none;padding:12px 34px;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
-photoBtn.onclick=()=>photoViewer.openViewer();
-document.body.appendChild(photoBtn);
-const photoLoop=()=>{const d=walker.direction();photoBtn.style.display=(enabled&&!photoViewer.open&&mode!=='edit'&&facingPhotoWall(walker.x,walker.z,d.x,d.z))?'block':'none';requestAnimationFrame(photoLoop);
-installGestureInteract();};
-requestAnimationFrame(photoLoop);
-installGestureInteract();
 const viewport=document.querySelector<HTMLElement>('#viewport')!;
 let weatherRuntime:WeatherRuntime;
 const weatherWidget=new WeatherWidget(viewport,()=>weatherRuntime?.retry());
@@ -316,15 +304,12 @@ async function capture(){
   ui.syncPointer()
  }finally{requesting=false}
 }
-window.addEventListener('pointerdown',e=>{
+renderer.domElement.addEventListener('pointerdown',e=>{
  if(!enabled||e.button!==0)return;
  if(mode!=='edit'){
-  const t=e.target as HTMLElement;
-  if(t.closest('button,a,input,select,textarea,[role="button"]'))return;
   if(e.isPrimary && e.pointerType==='mouse')void capture()
   return
  }
- if(e.target!==renderer.domElement)return;
  if(!editUnlocked||e.button!==0)return;
  down=[e.clientX,e.clientY];setRay(e.clientX,e.clientY);
  const hit=room.pickTarget(ray);
@@ -406,7 +391,6 @@ window.addEventListener('keydown',e=>{
   if(!moveCodes.includes(e.code))return;
   endInteraction();
  }
- if(e.code==='Space'&&!e.repeat&&photoBtn.style.display==='block'){e.preventDefault();photoViewer.openViewer();return;}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  walker.key(e.code,true);
 },{signal});
@@ -435,6 +419,14 @@ function restoreView(v:{x:number;z:number;yaw:number;pitch:number;mode:'first'|'
  if(walker.blocked(walker.x,walker.z))restoreSpace()
  setMode(v.mode)
 }
+scene.add(createPhotoWall());
+const photoViewer=new PhotoViewer();
+const photoBtn=document.createElement('button');photoBtn.textContent='🎄 按空格看图';
+photoBtn.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:55;display:none;padding:12px 26px;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
+document.body.appendChild(photoBtn);
+photoBtn.onclick=()=>{document.exitPointerLock?.();photoViewer.openViewer()};
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&photoBtn.style.display!=='none'&&!photoViewer.open){e.preventDefault();document.exitPointerLock?.();photoViewer.openViewer()}},{signal});
+(function photoLoop(){requestAnimationFrame(photoLoop);const dir={x:Math.sin(walker.yaw),z:Math.cos(walker.yaw)};photoBtn.style.display=(enabled&&!photoViewer.open&&mode!=='edit'&&facingPhotoWall(walker.x,walker.z,dir.x,dir.z))?'block':'none'})();
 const api={preferences,archive,restorePlan,restoreView,room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,garden,weatherScene,weather:weatherRuntime,furnitureRuntime,
  getFurnitureState:(id:string)=>furnitureRuntime.state(id),
  dispose(){

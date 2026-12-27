@@ -260,7 +260,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   camera.fov=360/Math.PI*Math.atan(h/(2*d));camera.updateProjectionMatrix()
  }
  function place(at:T.Vector3,yaw:number,p:Pose,t:number){
-  world.position.copy(at);world.rotation.y=yaw;world.scale.setScalar(scale/0.325);anchor.position.set(0,0,0)
+  world.position.copy(at);world.rotation.y=yaw;world.scale.setScalar(scale);anchor.position.set(0,0,0)
   actor.apply(p,{animated:true,timeSeconds:t,target:'front',progress:1})
   key.target.position.copy(at);key.position.copy(at).add(new V(2.45,2.4,2.1).applyAxisAngle(axis,yaw))
   fill.position.set(-1,0,3.6).applyAxisAngle(axis,yaw)
