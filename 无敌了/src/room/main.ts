@@ -15,6 +15,8 @@ import { WeatherRuntime } from './weather/runtime';
 import { WeatherWidget } from './ui/weatherWidget';
 import { findInteraction,sitPose,type InteractionCandidate } from './scene/interactions';
 import { FurnitureRuntime } from './scene/furnitureRuntime';
+import { createPhotoWall, facingPhotoWall, PhotoViewer } from './photoWall';
+import { installGestureInteract } from './gestureInteract';
 import './style.css';
 import './fusion.css';
 type ActiveInteraction =
@@ -58,6 +60,17 @@ let editUnlocked=true;
 if(!guest)try {editUnlocked=localStorage.getItem(EDIT_LOCK_KEY)!=='1';} catch { /* Storage unavailable. */ }
 const ui=new EditorUi(app,store.data,{action,field}, renderer);
 const furnitureRuntime=new FurnitureRuntime(room,()=>store.data,text=>ui.message(text));
+scene.add(createPhotoWall());
+const photoViewer=new PhotoViewer();
+const photoBtn=document.createElement('button');
+photoBtn.textContent='🎄 按空格看图';
+photoBtn.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:55;display:none;padding:12px 34px;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
+photoBtn.onclick=()=>photoViewer.openViewer();
+document.body.appendChild(photoBtn);
+const photoLoop=()=>{const d=walker.direction();photoBtn.style.display=(enabled&&!photoViewer.open&&mode!=='edit'&&facingPhotoWall(walker.x,walker.z,d.x,d.z))?'block':'none';requestAnimationFrame(photoLoop);
+installGestureInteract();};
+requestAnimationFrame(photoLoop);
+installGestureInteract();
 const viewport=document.querySelector<HTMLElement>('#viewport')!;
 let weatherRuntime:WeatherRuntime;
 const weatherWidget=new WeatherWidget(viewport,()=>weatherRuntime?.retry());
@@ -390,6 +403,7 @@ window.addEventListener('keydown',e=>{
   if(!moveCodes.includes(e.code))return;
   endInteraction();
  }
+ if(e.code==='Space'&&!e.repeat&&photoBtn.style.display==='block'){e.preventDefault();photoViewer.openViewer();return;}
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  walker.key(e.code,true);
 },{signal});
