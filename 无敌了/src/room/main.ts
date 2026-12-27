@@ -5,6 +5,7 @@ import { metres as m,millimetres as mm } from './state/units';
 import { RoomScene,type Mode,type Target } from './scene/roomScene';
 import { Walker } from './scene/walker';
 import { createPhotoWall, facingPhotoWall, PhotoViewer } from './photoWall';
+import { installGestureInteract } from './gestureInteract';
 
 import { EditorUi } from './ui/editorUi';
 import { catalog } from './editor/catalog';
@@ -427,7 +428,8 @@ document.body.appendChild(photoBtn);
 photoBtn.onclick=()=>{document.exitPointerLock?.();photoViewer.openViewer()};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&photoBtn.style.display!=='none'&&!photoViewer.open){e.preventDefault();document.exitPointerLock?.();photoViewer.openViewer()}},{signal});
 (function photoLoop(){requestAnimationFrame(photoLoop);const dir={x:Math.sin(walker.yaw),z:Math.cos(walker.yaw)};photoBtn.style.display=(enabled&&!photoViewer.open&&mode!=='edit'&&facingPhotoWall(walker.x,walker.z,dir.x,dir.z))?'block':'none'})();
-const api={preferences,archive,restorePlan,restoreView,room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,garden,weatherScene,weather:weatherRuntime,furnitureRuntime,
+installGestureInteract();
+const api={walkerKeys:walker.keys,preferences,archive,restorePlan,restoreView,room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,garden,weatherScene,weather:weatherRuntime,furnitureRuntime,
  getFurnitureState:(id:string)=>furnitureRuntime.state(id),
  dispose(){
   controller.abort();release();weatherRuntime.stop();orbit.dispose();room.dispose()

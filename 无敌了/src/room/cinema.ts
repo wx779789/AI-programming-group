@@ -42,11 +42,13 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  const el=(id:string)=>hud.querySelector<HTMLElement>('#'+id)!
  const slider=el('time') as HTMLInputElement
  let state:State='room',time=0,clock=0,phase=0,amp=0,focus=0,zoom=0,closing=false,freeze=false,rate=1
- let dest=landing(home),seat:Landing|undefined,bed:Furniture|undefined,amount=0
+ let dest=landing(home),seat:Landing|undefined=dest.f?dest:undefined,bed:Furniture|undefined,amount=dest.f?1:0,initialSeat=!!dest.f,gestureFocus=false
+ if(dest.f){walker.x=dest.end.x*1000;walker.z=dest.end.z*1000;walker.yaw=dest.yaw}
+ window.addEventListener('qban-gesture-focus',e=>{gestureFocus=!!(e as CustomEvent<boolean>).detail})
  let approachAngle=Math.PI
  let elapsedIntro=0,held=0,arrival=arrivalAt(0,0,0)
  let prepared=false
- let restYaw=0,pov=0,visibility=1
+ let restYaw=dest.yaw,pov=0,visibility=1
  let viewBlend:{position:T.Vector3;quaternion:T.Quaternion;fov:number;time:number}|null=null
  let lockTipShown=false
  const eyeRotation=new T.Quaternion(),viewMatrix=new T.Matrix4()
@@ -326,7 +328,12 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   slider.value=String(t);hud.querySelector('output')!.textContent=t.toFixed(2)+' s'
  }
  function explore(dt:number){
-  const current=home.mode==='edit'?null:home.interaction
+  let current=home.mode==='edit'?null:home.interaction
+  if(initialSeat){
+    const movingKey=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>home.walkerKeys?.has(k))
+    if(movingKey||home.mode==='edit')initialSeat=false
+    else if(dest.f)current={type:'sit',furniture:dest.f} as typeof current
+  }
   if(current&&!amount){
    restYaw=walker.yaw
    if(current.type==='sit')seat=landing(home,current.furniture)
@@ -360,7 +367,9 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   const inward=home.mode==='first'&&!amount&&state==='room'
   pov=T.MathUtils.clamp(pov+(inward?1:-1)*dt/.72,0,1)
   const u=T.MathUtils.smoothstep(pov,0,1)
-  follow(pos,walker.yaw)
+  if(gestureFocus&&state==='room'){
+    frame(pos.clone().addScaledVector(axis,-.15),walker.yaw+Math.PI,.12,3.4,50)
+  }else follow(pos,walker.yaw)
   if(amount){
    const diff=yaw-walker.yaw-Math.PI+(bed?1.13:.58)
    const angle=state==='intro'?approachAngle:Math.PI+k*Math.atan2(Math.sin(diff),Math.cos(diff))
