@@ -131,7 +131,7 @@ export function qbanActor(root:T.Group):Actor|null{
     const mats=Array.isArray(node.material)?node.material:[node.material];
     for(const mat of mats){const m=mat as T.MeshStandardMaterial;if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.color.set('#ffffff');m.roughness=.85;m.metalness=0;m.needsUpdate=true}}}})
   const bbox=new T.Box3().setFromObject(root);const h=bbox.max.y-bbox.min.y;
-  if(h>0)root.scale.multiplyScalar(1.70/(h*0.325));root.position.y-=bbox.min.y*root.scale.y
+  if(h>0)root.scale.multiplyScalar(1.70/h);root.position.y-=bbox.min.y*root.scale.y
   const mixer=new T.AnimationMixer(root)
   const actions=new Map(clips.map(c=>[c.name,mixer.clipAction(c)]))
   let current:T.AnimationAction|undefined,currentName='',lastTime=0,gestureUntil=0
