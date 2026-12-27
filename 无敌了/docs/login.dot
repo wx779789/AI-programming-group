@@ -1,0 +1,11 @@
+digraph login {
+ graph [bgcolor="#faf7ef",pad=.4]
+ node [shape=box,style="filled,rounded",fillcolor="#e3eadb",fontname="Arial",color="#64705b"]
+ edge [color="#75674a"]
+ "Browser" -> "Origin + rate checks"
+ "Origin + rate checks" -> "Register" -> "Argon2id + unique username" -> "Create private world" -> "Issue session"
+ "Origin + rate checks" -> "Login" -> "Verify password + account status" -> "Issue session"
+ "Verify password + account status" -> "Reject"
+ "Issue session" -> "HttpOnly cookie + CSRF" -> "Read own room and resume"
+ "Read own room and resume" -> "Logout / revoke / expire" -> "Invalidate session"
+}

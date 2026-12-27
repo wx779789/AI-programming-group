@@ -1,0 +1,55 @@
+:root{--gold-ui:#ebc98b;--ink-ui:#242019;--panel-ui:rgba(35,30,22,.87);--curve-ui:cubic-bezier(.2,.8,.22,1)}
+#app .studio-toggle,#app .topbar,#account .account-toggle,#account .my-list,.studio-glass,#app .walk-help{
+background:var(--panel-ui);color:#fff4dd;border:1px solid #fff3d828;box-shadow:0 10px 32px #1e130928,inset 0 1px #fff2;backdrop-filter:blur(24px) saturate(115%);-webkit-backdrop-filter:blur(24px) saturate(115%)}
+#app .studio-toggle{position:absolute;pointer-events:auto;left:26px;top:24px;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;z-index:8;background:#241f17b8}
+#app .topbar{position:absolute;display:block;left:24px;top:22px;z-index:9;width:min(304px,calc(100vw - 32px));padding:18px 14px;height:auto;max-height:calc(100svh - 44px);overflow:auto;overscroll-behavior:contain;border-radius:24px;transition:opacity .22s,transform .3s var(--curve-ui),visibility .22s;transform-origin:top left}
+#app .topbar:not([data-open]){opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);pointer-events:none}
+#app .topbar .brand{padding:2px 6px 8px;min-width:0}
+#app .topbar .brand-mark{background:#ebc98b;width:36px;height:36px}
+#app .topbar .brand strong{font-size:15px}
+#app .topbar .brand button{margin-left:auto;font-size:22px;background:none;border:none}
+#app .topbar>small{display:block;font:500 11px system-ui;letter-spacing:.12em;color:#cbbfa9;margin:16px 10px 5px}
+#app .topbar :is(.history,.side-tools){position:static;display:contents}
+#app .topbar :is(.history,.modes,.plan-menu) button,#app .topbar .open-archive,#account .my-list button{
+display:flex;align-items:center;gap:13px;width:100%;height:39px;justify-content:flex-start;text-align:left;padding:0 11px;background:none;border:0;border-radius:10px;color:#fff4dd;box-shadow:none;font:500 14px system-ui;transition:background .17s}
+#app .topbar button svg,#account .my-list svg{width:18px;height:18px;opacity:.86}
+#app .topbar button span{display:inline}
+#app .topbar button:disabled,#app .topbar button[hidden],#app .topbar button[style*="visibility: hidden"]{display:none}
+#app .topbar .history button{visibility:visible}
+#app .topbar button:hover,#account .my-list button:hover{background:#fff2d612}
+#app .topbar .modes button.active{background:#ebc98b1a;color:#ebc98b}
+#app .topbar .modes button.active:after{content:'✓';margin-left:auto}
+#app .room-meta{display:flex;justify-content:space-between;padding:6px 10px;color:#e5d7be;font-size:12px}
+#app .topbar :is(.plan-menu,.weather-chip){position:static;transform:none;max-width:100%;width:auto;box-shadow:none}
+#app .topbar .open-archive{font-size:13px;color:#ebc98b}
+#app :is(footer,.scene-caption,.tools,#lockHint,#hint),#viewport>.weather-chip,body[data-world=room] #account button.room-dock{display:none!important}
+#app .walk-help,#app #hover-actor{position:absolute;bottom:6%;left:50%;translate:-50%;border-radius:100px;font:13px system-ui;white-space:nowrap;padding:11px 18px;pointer-events:none}
+#app .walk-help.shown{animation:walkTip 3.3s both}
+@keyframes walkTip{0%,100%{opacity:0}12%,87%{opacity:1}}
+#app #hover-actor{background:#282218df;color:#ffedcf;translate:16px 12px;bottom:auto}
+body[data-world=room] #trip #toResume:not([hidden]){right:32px;bottom:32px;width:154px;height:51px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff0ce;color:#332919;border:0;box-shadow:0 6px 20px #321f1136;font:600 15px system-ui;transition:all .2s}
+body[data-world=room] #trip #toResume:hover{transform:translateY(-3px);box-shadow:0 9px 24px #321f1150}
+#toResume svg{width:19px;vertical-align:middle;transition:transform .18s}
+#toResume:hover svg{transform:translate(2px,-2px)}
+body[data-locked] :is(#account .account-toggle,#app .studio-toggle,#trip #toResume){opacity:.2;pointer-events:none}
+#app .studio-toggle,#account .account-toggle{transition:opacity .3s,background .18s}
+#app .library,#app .material-drawer{top:80px;max-height:calc(100svh - 98px)}
+#app .inspector{top:82px;max-height:calc(100svh - 96px)}
+@media(max-width:760px){
+#app .studio-toggle,#app .topbar{left:16px;top:16px}
+body[data-world=room] #trip #toResume:not([hidden]){right:16px;bottom:24px;width:130px;height:46px}
+#app .walk-help{bottom:108px}
+}
+#app header.topbar{inset:22px auto auto 24px}
+#app header.topbar nav.modes{
+  position:static;transform:none;display:grid;grid-template-columns:minmax(0,1fr);
+  width:100%;gap:3px;padding:0;border:0;background:none
+}
+#app header.topbar nav.modes button{min-width:0;width:100%;box-sizing:border-box;white-space:nowrap}
+#app header.topbar nav.modes svg{display:block;flex:none}
+#app header.topbar nav.modes button.active::after{flex:none}
+#app header.topbar:not([data-open]) *{visibility:hidden;pointer-events:none}
+@media(max-width:650px){#app header.topbar{inset:12px auto auto 12px}}
+#app header.topbar .brand strong{display:block}
+#app header.topbar .brand button{display:grid;place-items:center;width:34px;height:34px;flex:none}
+@media(pointer:coarse){#trip #touchWalk{bottom:calc(84px + env(safe-area-inset-bottom))}}

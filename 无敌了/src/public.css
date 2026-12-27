@@ -1,0 +1,9 @@
+.visitor{box-sizing:border-box;background:#433f34;color:#fff1d6;padding:clamp(20px,6vw,76px);margin:auto;max-width:960px;min-height:100vh;font:17px/1.7 system-ui;overflow-wrap:anywhere}
+.visitor h1{font-size:clamp(34px,7vw,90px);line-height:1.1;margin:32px 0}
+.visitor h2{margin-top:60px;padding-top:18px;border-top:1px solid #ffffff42}
+.visitor img{width:100%;border-radius:14px}
+.visitor .portrait{float:right;width:80px;border-radius:50%}
+.visitor small{letter-spacing:.12em;opacity:.75}
+.visitor a{color:inherit}
+.visitor button{border:0;border-radius:24px;padding:12px 20px;cursor:pointer;background:#ffe1a2}
+@media print{.visitor{color:#222!important;background:white!important}.visitor button{display:none}}

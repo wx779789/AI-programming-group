@@ -1,0 +1,163 @@
+<svg width="494pt" height="742pt"
+ viewBox="0.00 0.00 494.00 742.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 712.8)">
+<title>login</title>
+<polygon fill="#faf7ef" stroke="none" points="-28.8,28.8 -28.8,-712.8 464.8,-712.8 464.8,28.8 -28.8,28.8"/>
+<!-- Browser -->
+<g id="node1" class="node">
+<title>Browser</title>
+<path fill="#e3eadb" stroke="#64705b" d="M232.76,-684C232.76,-684 189.42,-684 189.42,-684 183.42,-684 177.42,-678 177.42,-672 177.42,-672 177.42,-660 177.42,-660 177.42,-654 183.42,-648 189.42,-648 189.42,-648 232.76,-648 232.76,-648 238.76,-648 244.76,-654 244.76,-660 244.76,-660 244.76,-672 244.76,-672 244.76,-678 238.76,-684 232.76,-684"/>
+<text xml:space="preserve" text-anchor="middle" x="211.09" y="-661.8" font-family="Arial" font-size="14.00">Browser</text>
+</g>
+<!-- Origin + rate checks -->
+<g id="node2" class="node">
+<title>Origin + rate checks</title>
+<path fill="#e3eadb" stroke="#64705b" d="M269.53,-612C269.53,-612 152.65,-612 152.65,-612 146.65,-612 140.65,-606 140.65,-600 140.65,-600 140.65,-588 140.65,-588 140.65,-582 146.65,-576 152.65,-576 152.65,-576 269.53,-576 269.53,-576 275.53,-576 281.53,-582 281.53,-588 281.53,-588 281.53,-600 281.53,-600 281.53,-606 275.53,-612 269.53,-612"/>
+<text xml:space="preserve" text-anchor="middle" x="211.09" y="-589.8" font-family="Arial" font-size="14.00">Origin + rate checks</text>
+</g>
+<!-- Browser&#45;&gt;Origin + rate checks -->
+<g id="edge1" class="edge">
+<title>Browser&#45;&gt;Origin + rate checks</title>
+<path fill="none" stroke="#75674a" d="M211.09,-647.7C211.09,-640.41 211.09,-631.73 211.09,-623.54"/>
+<polygon fill="#75674a" stroke="#75674a" points="214.59,-623.62 211.09,-613.62 207.59,-623.62 214.59,-623.62"/>
+</g>
+<!-- Register -->
+<g id="node3" class="node">
+<title>Register</title>
+<path fill="#e3eadb" stroke="#64705b" d="M194.16,-540C194.16,-540 150.03,-540 150.03,-540 144.03,-540 138.03,-534 138.03,-528 138.03,-528 138.03,-516 138.03,-516 138.03,-510 144.03,-504 150.03,-504 150.03,-504 194.16,-504 194.16,-504 200.16,-504 206.16,-510 206.16,-516 206.16,-516 206.16,-528 206.16,-528 206.16,-534 200.16,-540 194.16,-540"/>
+<text xml:space="preserve" text-anchor="middle" x="172.09" y="-517.8" font-family="Arial" font-size="14.00">Register</text>
+</g>
+<!-- Origin + rate checks&#45;&gt;Register -->
+<g id="edge2" class="edge">
+<title>Origin + rate checks&#45;&gt;Register</title>
+<path fill="none" stroke="#75674a" d="M201.45,-575.7C197.15,-567.98 191.99,-558.71 187.2,-550.11"/>
+<polygon fill="#75674a" stroke="#75674a" points="190.28,-548.46 182.36,-541.43 184.17,-551.87 190.28,-548.46"/>
+</g>
+<!-- Login -->
+<g id="node7" class="node">
+<title>Login</title>
+<path fill="#e3eadb" stroke="#64705b" d="M303.09,-540C303.09,-540 273.09,-540 273.09,-540 267.09,-540 261.09,-534 261.09,-528 261.09,-528 261.09,-516 261.09,-516 261.09,-510 267.09,-504 273.09,-504 273.09,-504 303.09,-504 303.09,-504 309.09,-504 315.09,-510 315.09,-516 315.09,-516 315.09,-528 315.09,-528 315.09,-534 309.09,-540 303.09,-540"/>
+<text xml:space="preserve" text-anchor="middle" x="288.09" y="-517.8" font-family="Arial" font-size="14.00">Login</text>
+</g>
+<!-- Origin + rate checks&#45;&gt;Login -->
+<g id="edge6" class="edge">
+<title>Origin + rate checks&#45;&gt;Login</title>
+<path fill="none" stroke="#75674a" d="M230.12,-575.7C239.29,-567.37 250.45,-557.22 260.52,-548.07"/>
+<polygon fill="#75674a" stroke="#75674a" points="262.84,-550.68 267.89,-541.37 258.14,-545.5 262.84,-550.68"/>
+</g>
+<!-- Argon2id + unique username -->
+<g id="node4" class="node">
+<title>Argon2id + unique username</title>
+<path fill="#e3eadb" stroke="#64705b" d="M184.18,-468C184.18,-468 12,-468 12,-468 6,-468 0,-462 0,-456 0,-456 0,-444 0,-444 0,-438 6,-432 12,-432 12,-432 184.18,-432 184.18,-432 190.18,-432 196.18,-438 196.18,-444 196.18,-444 196.18,-456 196.18,-456 196.18,-462 190.18,-468 184.18,-468"/>
+<text xml:space="preserve" text-anchor="middle" x="98.09" y="-445.8" font-family="Arial" font-size="14.00">Argon2id + unique username</text>
+</g>
+<!-- Register&#45;&gt;Argon2id + unique username -->
+<g id="edge3" class="edge">
+<title>Register&#45;&gt;Argon2id + unique username</title>
+<path fill="none" stroke="#75674a" d="M153.8,-503.7C144.99,-495.37 134.27,-485.22 124.59,-476.07"/>
+<polygon fill="#75674a" stroke="#75674a" points="127.2,-473.72 117.53,-469.39 122.39,-478.8 127.2,-473.72"/>
+</g>
+<!-- Create private world -->
+<g id="node5" class="node">
+<title>Create private world</title>
+<path fill="#e3eadb" stroke="#64705b" d="M174.73,-396C174.73,-396 57.45,-396 57.45,-396 51.45,-396 45.45,-390 45.45,-384 45.45,-384 45.45,-372 45.45,-372 45.45,-366 51.45,-360 57.45,-360 57.45,-360 174.73,-360 174.73,-360 180.73,-360 186.73,-366 186.73,-372 186.73,-372 186.73,-384 186.73,-384 186.73,-390 180.73,-396 174.73,-396"/>
+<text xml:space="preserve" text-anchor="middle" x="116.09" y="-373.8" font-family="Arial" font-size="14.00">Create private world</text>
+</g>
+<!-- Argon2id + unique username&#45;&gt;Create private world -->
+<g id="edge4" class="edge">
+<title>Argon2id + unique username&#45;&gt;Create private world</title>
+<path fill="none" stroke="#75674a" d="M102.54,-431.7C104.44,-424.32 106.7,-415.52 108.83,-407.25"/>
+<polygon fill="#75674a" stroke="#75674a" points="112.21,-408.13 111.32,-397.57 105.44,-406.38 112.21,-408.13"/>
+</g>
+<!-- Issue session -->
+<g id="node6" class="node">
+<title>Issue session</title>
+<path fill="#e3eadb" stroke="#64705b" d="M203.5,-324C203.5,-324 126.68,-324 126.68,-324 120.68,-324 114.68,-318 114.68,-312 114.68,-312 114.68,-300 114.68,-300 114.68,-294 120.68,-288 126.68,-288 126.68,-288 203.5,-288 203.5,-288 209.5,-288 215.5,-294 215.5,-300 215.5,-300 215.5,-312 215.5,-312 215.5,-318 209.5,-324 203.5,-324"/>
+<text xml:space="preserve" text-anchor="middle" x="165.09" y="-301.8" font-family="Arial" font-size="14.00">Issue session</text>
+</g>
+<!-- Create private world&#45;&gt;Issue session -->
+<g id="edge5" class="edge">
+<title>Create private world&#45;&gt;Issue session</title>
+<path fill="none" stroke="#75674a" d="M128.2,-359.7C133.78,-351.73 140.52,-342.1 146.71,-333.26"/>
+<polygon fill="#75674a" stroke="#75674a" points="149.38,-335.54 152.25,-325.34 143.65,-331.53 149.38,-335.54"/>
+</g>
+<!-- HttpOnly cookie + CSRF -->
+<g id="node10" class="node">
+<title>HttpOnly cookie + CSRF</title>
+<path fill="#e3eadb" stroke="#64705b" d="M237.53,-252C237.53,-252 92.65,-252 92.65,-252 86.65,-252 80.65,-246 80.65,-240 80.65,-240 80.65,-228 80.65,-228 80.65,-222 86.65,-216 92.65,-216 92.65,-216 237.53,-216 237.53,-216 243.53,-216 249.53,-222 249.53,-228 249.53,-228 249.53,-240 249.53,-240 249.53,-246 243.53,-252 237.53,-252"/>
+<text xml:space="preserve" text-anchor="middle" x="165.09" y="-229.8" font-family="Arial" font-size="14.00">HttpOnly cookie + CSRF</text>
+</g>
+<!-- Issue session&#45;&gt;HttpOnly cookie + CSRF -->
+<g id="edge10" class="edge">
+<title>Issue session&#45;&gt;HttpOnly cookie + CSRF</title>
+<path fill="none" stroke="#75674a" d="M165.09,-287.7C165.09,-280.41 165.09,-271.73 165.09,-263.54"/>
+<polygon fill="#75674a" stroke="#75674a" points="168.59,-263.62 165.09,-253.62 161.59,-263.62 168.59,-263.62"/>
+</g>
+<!-- Verify password + account status -->
+<g id="node8" class="node">
+<title>Verify password + account status</title>
+<path fill="#e3eadb" stroke="#64705b" d="M424,-468C424,-468 226.18,-468 226.18,-468 220.18,-468 214.18,-462 214.18,-456 214.18,-456 214.18,-444 214.18,-444 214.18,-438 220.18,-432 226.18,-432 226.18,-432 424,-432 424,-432 430,-432 436,-438 436,-444 436,-444 436,-456 436,-456 436,-462 430,-468 424,-468"/>
+<text xml:space="preserve" text-anchor="middle" x="325.09" y="-445.8" font-family="Arial" font-size="14.00">Verify password + account status</text>
+</g>
+<!-- Login&#45;&gt;Verify password + account status -->
+<g id="edge7" class="edge">
+<title>Login&#45;&gt;Verify password + account status</title>
+<path fill="none" stroke="#75674a" d="M297.24,-503.7C301.31,-495.98 306.21,-486.71 310.76,-478.11"/>
+<polygon fill="#75674a" stroke="#75674a" points="313.76,-479.92 315.34,-469.44 307.58,-476.65 313.76,-479.92"/>
+</g>
+<!-- Verify password + account status&#45;&gt;Issue session -->
+<g id="edge8" class="edge">
+<title>Verify password + account status&#45;&gt;Issue session</title>
+<path fill="none" stroke="#75674a" d="M305.47,-431.59C277.25,-406.54 225.06,-360.22 192.88,-331.66"/>
+<polygon fill="#75674a" stroke="#75674a" points="195.31,-329.14 185.5,-325.12 190.66,-334.37 195.31,-329.14"/>
+</g>
+<!-- Reject -->
+<g id="node9" class="node">
+<title>Reject</title>
+<path fill="#e3eadb" stroke="#64705b" d="M340.93,-396C340.93,-396 309.25,-396 309.25,-396 303.25,-396 297.25,-390 297.25,-384 297.25,-384 297.25,-372 297.25,-372 297.25,-366 303.25,-360 309.25,-360 309.25,-360 340.93,-360 340.93,-360 346.93,-360 352.93,-366 352.93,-372 352.93,-372 352.93,-384 352.93,-384 352.93,-390 346.93,-396 340.93,-396"/>
+<text xml:space="preserve" text-anchor="middle" x="325.09" y="-373.8" font-family="Arial" font-size="14.00">Reject</text>
+</g>
+<!-- Verify password + account status&#45;&gt;Reject -->
+<g id="edge9" class="edge">
+<title>Verify password + account status&#45;&gt;Reject</title>
+<path fill="none" stroke="#75674a" d="M325.09,-431.7C325.09,-424.41 325.09,-415.73 325.09,-407.54"/>
+<polygon fill="#75674a" stroke="#75674a" points="328.59,-407.62 325.09,-397.62 321.59,-407.62 328.59,-407.62"/>
+</g>
+<!-- Read own room and resume -->
+<g id="node11" class="node">
+<title>Read own room and resume</title>
+<path fill="#e3eadb" stroke="#64705b" d="M249.41,-180C249.41,-180 80.77,-180 80.77,-180 74.77,-180 68.77,-174 68.77,-168 68.77,-168 68.77,-156 68.77,-156 68.77,-150 74.77,-144 80.77,-144 80.77,-144 249.41,-144 249.41,-144 255.41,-144 261.41,-150 261.41,-156 261.41,-156 261.41,-168 261.41,-168 261.41,-174 255.41,-180 249.41,-180"/>
+<text xml:space="preserve" text-anchor="middle" x="165.09" y="-157.8" font-family="Arial" font-size="14.00">Read own room and resume</text>
+</g>
+<!-- HttpOnly cookie + CSRF&#45;&gt;Read own room and resume -->
+<g id="edge11" class="edge">
+<title>HttpOnly cookie + CSRF&#45;&gt;Read own room and resume</title>
+<path fill="none" stroke="#75674a" d="M165.09,-215.7C165.09,-208.41 165.09,-199.73 165.09,-191.54"/>
+<polygon fill="#75674a" stroke="#75674a" points="168.59,-191.62 165.09,-181.62 161.59,-191.62 168.59,-191.62"/>
+</g>
+<!-- Logout / revoke / expire -->
+<g id="node12" class="node">
+<title>Logout / revoke / expire</title>
+<path fill="#e3eadb" stroke="#64705b" d="M234.25,-108C234.25,-108 95.94,-108 95.94,-108 89.94,-108 83.94,-102 83.94,-96 83.94,-96 83.94,-84 83.94,-84 83.94,-78 89.94,-72 95.94,-72 95.94,-72 234.25,-72 234.25,-72 240.25,-72 246.25,-78 246.25,-84 246.25,-84 246.25,-96 246.25,-96 246.25,-102 240.25,-108 234.25,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="165.09" y="-85.8" font-family="Arial" font-size="14.00">Logout / revoke / expire</text>
+</g>
+<!-- Read own room and resume&#45;&gt;Logout / revoke / expire -->
+<g id="edge12" class="edge">
+<title>Read own room and resume&#45;&gt;Logout / revoke / expire</title>
+<path fill="none" stroke="#75674a" d="M165.09,-143.7C165.09,-136.41 165.09,-127.73 165.09,-119.54"/>
+<polygon fill="#75674a" stroke="#75674a" points="168.59,-119.62 165.09,-109.62 161.59,-119.62 168.59,-119.62"/>
+</g>
+<!-- Invalidate session -->
+<g id="node13" class="node">
+<title>Invalidate session</title>
+<path fill="#e3eadb" stroke="#64705b" d="M216.74,-36C216.74,-36 113.45,-36 113.45,-36 107.45,-36 101.45,-30 101.45,-24 101.45,-24 101.45,-12 101.45,-12 101.45,-6 107.45,0 113.45,0 113.45,0 216.74,0 216.74,0 222.74,0 228.74,-6 228.74,-12 228.74,-12 228.74,-24 228.74,-24 228.74,-30 222.74,-36 216.74,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="165.09" y="-13.8" font-family="Arial" font-size="14.00">Invalidate session</text>
+</g>
+<!-- Logout / revoke / expire&#45;&gt;Invalidate session -->
+<g id="edge13" class="edge">
+<title>Logout / revoke / expire&#45;&gt;Invalidate session</title>
+<path fill="none" stroke="#75674a" d="M165.09,-71.7C165.09,-64.41 165.09,-55.73 165.09,-47.54"/>
+<polygon fill="#75674a" stroke="#75674a" points="168.59,-47.62 165.09,-37.62 161.59,-47.62 168.59,-47.62"/>
+</g>
+</g>
+</svg>

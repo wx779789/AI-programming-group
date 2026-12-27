@@ -1,0 +1,136 @@
+<svg width="573pt" height="587pt"
+ viewBox="0.00 0.00 573.00 587.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(28.8 558.4)">
+<title>flow</title>
+<polygon fill="#faf7ef" stroke="none" points="-28.8,28.8 -28.8,-558.4 544.48,-558.4 544.48,28.8 -28.8,28.8"/>
+<!-- React editor -->
+<g id="node1" class="node">
+<title>React editor</title>
+<path fill="#ffe6b8" stroke="#856844" d="M146.39,-529.6C146.39,-529.6 78.91,-529.6 78.91,-529.6 72.91,-529.6 66.91,-523.6 66.91,-517.6 66.91,-517.6 66.91,-505.6 66.91,-505.6 66.91,-499.6 72.91,-493.6 78.91,-493.6 78.91,-493.6 146.39,-493.6 146.39,-493.6 152.39,-493.6 158.39,-499.6 158.39,-505.6 158.39,-505.6 158.39,-517.6 158.39,-517.6 158.39,-523.6 152.39,-529.6 146.39,-529.6"/>
+<text xml:space="preserve" text-anchor="middle" x="112.65" y="-507.4" font-family="Arial" font-size="14.00">React editor</text>
+</g>
+<!-- PUT /me/resume -->
+<g id="node2" class="node">
+<title>PUT /me/resume</title>
+<path fill="#ffe6b8" stroke="#856844" d="M161.55,-452.6C161.55,-452.6 63.75,-452.6 63.75,-452.6 57.75,-452.6 51.75,-446.6 51.75,-440.6 51.75,-440.6 51.75,-428.6 51.75,-428.6 51.75,-422.6 57.75,-416.6 63.75,-416.6 63.75,-416.6 161.55,-416.6 161.55,-416.6 167.55,-416.6 173.55,-422.6 173.55,-428.6 173.55,-428.6 173.55,-440.6 173.55,-440.6 173.55,-446.6 167.55,-452.6 161.55,-452.6"/>
+<text xml:space="preserve" text-anchor="middle" x="112.65" y="-430.4" font-family="Arial" font-size="14.00">PUT /me/resume</text>
+</g>
+<!-- React editor&#45;&gt;PUT /me/resume -->
+<g id="edge1" class="edge">
+<title>React editor&#45;&gt;PUT /me/resume</title>
+<path fill="none" stroke="#75674a" d="M112.65,-493.2C112.65,-484.59 112.65,-473.97 112.65,-464.2"/>
+<polygon fill="#75674a" stroke="#75674a" points="116.15,-464.41 112.65,-454.41 109.15,-464.41 116.15,-464.41"/>
+</g>
+<!-- Check session + CSRF + revision -->
+<g id="node3" class="node">
+<title>Check session + CSRF + revision</title>
+<path fill="#ffe6b8" stroke="#856844" d="M213.3,-375.6C213.3,-375.6 12,-375.6 12,-375.6 6,-375.6 0,-369.6 0,-363.6 0,-363.6 0,-351.6 0,-351.6 0,-345.6 6,-339.6 12,-339.6 12,-339.6 213.3,-339.6 213.3,-339.6 219.3,-339.6 225.3,-345.6 225.3,-351.6 225.3,-351.6 225.3,-363.6 225.3,-363.6 225.3,-369.6 219.3,-375.6 213.3,-375.6"/>
+<text xml:space="preserve" text-anchor="middle" x="112.65" y="-353.4" font-family="Arial" font-size="14.00">Check session + CSRF + revision</text>
+</g>
+<!-- PUT /me/resume&#45;&gt;Check session + CSRF + revision -->
+<g id="edge2" class="edge">
+<title>PUT /me/resume&#45;&gt;Check session + CSRF + revision</title>
+<path fill="none" stroke="#75674a" d="M112.65,-416.2C112.65,-407.59 112.65,-396.97 112.65,-387.2"/>
+<polygon fill="#75674a" stroke="#75674a" points="116.15,-387.41 112.65,-377.41 109.15,-387.41 116.15,-387.41"/>
+</g>
+<!-- 409 · keep draft -->
+<g id="node4" class="node">
+<title>409 · keep draft</title>
+<path fill="#ffe6b8" stroke="#856844" d="M133.24,-282.8C133.24,-282.8 40.06,-282.8 40.06,-282.8 34.06,-282.8 28.06,-276.8 28.06,-270.8 28.06,-270.8 28.06,-258.8 28.06,-258.8 28.06,-252.8 34.06,-246.8 40.06,-246.8 40.06,-246.8 133.24,-246.8 133.24,-246.8 139.24,-246.8 145.24,-252.8 145.24,-258.8 145.24,-258.8 145.24,-270.8 145.24,-270.8 145.24,-276.8 139.24,-282.8 133.24,-282.8"/>
+<text xml:space="preserve" text-anchor="middle" x="86.65" y="-260.6" font-family="Arial" font-size="14.00">409 · keep draft</text>
+</g>
+<!-- Check session + CSRF + revision&#45;&gt;409 · keep draft -->
+<g id="edge3" class="edge">
+<title>Check session + CSRF + revision&#45;&gt;409 · keep draft</title>
+<path fill="none" stroke="#75674a" d="M107.76,-339.52C104.08,-326.67 98.96,-308.77 94.68,-293.83"/>
+<polygon fill="#75674a" stroke="#75674a" points="98.14,-293.22 92.02,-284.57 91.41,-295.14 98.14,-293.22"/>
+<text xml:space="preserve" text-anchor="middle" x="116.77" y="-307" font-family="Arial" font-size="14.00">stale</text>
+</g>
+<!-- MySQL · draft transaction -->
+<g id="node5" class="node">
+<title>MySQL · draft transaction</title>
+<path fill="#ffe6b8" stroke="#856844" d="M329.96,-282.8C329.96,-282.8 175.34,-282.8 175.34,-282.8 169.34,-282.8 163.34,-276.8 163.34,-270.8 163.34,-270.8 163.34,-258.8 163.34,-258.8 163.34,-252.8 169.34,-246.8 175.34,-246.8 175.34,-246.8 329.96,-246.8 329.96,-246.8 335.96,-246.8 341.96,-252.8 341.96,-258.8 341.96,-258.8 341.96,-270.8 341.96,-270.8 341.96,-276.8 335.96,-282.8 329.96,-282.8"/>
+<text xml:space="preserve" text-anchor="middle" x="252.65" y="-260.6" font-family="Arial" font-size="14.00">MySQL · draft transaction</text>
+</g>
+<!-- Check session + CSRF + revision&#45;&gt;MySQL · draft transaction -->
+<g id="edge4" class="edge">
+<title>Check session + CSRF + revision&#45;&gt;MySQL · draft transaction</title>
+<path fill="none" stroke="#75674a" d="M139.31,-339.31C161.21,-325.11 192.43,-304.86 216.56,-289.21"/>
+<polygon fill="#75674a" stroke="#75674a" points="218.33,-292.23 224.82,-283.85 214.52,-286.36 218.33,-292.23"/>
+<text xml:space="preserve" text-anchor="middle" x="209.59" y="-307" font-family="Arial" font-size="14.00">valid</text>
+</g>
+<!-- Preview selected fields -->
+<g id="node6" class="node">
+<title>Preview selected fields</title>
+<path fill="#ffe6b8" stroke="#856844" d="M319.85,-205.8C319.85,-205.8 185.45,-205.8 185.45,-205.8 179.45,-205.8 173.45,-199.8 173.45,-193.8 173.45,-193.8 173.45,-181.8 173.45,-181.8 173.45,-175.8 179.45,-169.8 185.45,-169.8 185.45,-169.8 319.85,-169.8 319.85,-169.8 325.85,-169.8 331.85,-175.8 331.85,-181.8 331.85,-181.8 331.85,-193.8 331.85,-193.8 331.85,-199.8 325.85,-205.8 319.85,-205.8"/>
+<text xml:space="preserve" text-anchor="middle" x="252.65" y="-183.6" font-family="Arial" font-size="14.00">Preview selected fields</text>
+</g>
+<!-- MySQL · draft transaction&#45;&gt;Preview selected fields -->
+<g id="edge5" class="edge">
+<title>MySQL · draft transaction&#45;&gt;Preview selected fields</title>
+<path fill="none" stroke="#75674a" d="M252.65,-246.4C252.65,-237.79 252.65,-227.17 252.65,-217.4"/>
+<polygon fill="#75674a" stroke="#75674a" points="256.15,-217.61 252.65,-207.61 249.15,-217.61 256.15,-217.61"/>
+</g>
+<!-- Publish snapshot -->
+<g id="node7" class="node">
+<title>Publish snapshot</title>
+<path fill="#ffe6b8" stroke="#856844" d="M301.96,-128.8C301.96,-128.8 203.34,-128.8 203.34,-128.8 197.34,-128.8 191.34,-122.8 191.34,-116.8 191.34,-116.8 191.34,-104.8 191.34,-104.8 191.34,-98.8 197.34,-92.8 203.34,-92.8 203.34,-92.8 301.96,-92.8 301.96,-92.8 307.96,-92.8 313.96,-98.8 313.96,-104.8 313.96,-104.8 313.96,-116.8 313.96,-116.8 313.96,-122.8 307.96,-128.8 301.96,-128.8"/>
+<text xml:space="preserve" text-anchor="middle" x="252.65" y="-106.6" font-family="Arial" font-size="14.00">Publish snapshot</text>
+</g>
+<!-- Preview selected fields&#45;&gt;Publish snapshot -->
+<g id="edge6" class="edge">
+<title>Preview selected fields&#45;&gt;Publish snapshot</title>
+<path fill="none" stroke="#75674a" d="M252.65,-169.4C252.65,-160.79 252.65,-150.17 252.65,-140.4"/>
+<polygon fill="#75674a" stroke="#75674a" points="256.15,-140.61 252.65,-130.61 249.15,-140.61 256.15,-140.61"/>
+</g>
+<!-- Published fields only -->
+<g id="node10" class="node">
+<title>Published fields only</title>
+<path fill="#ffe6b8" stroke="#856844" d="M353.47,-36C353.47,-36 233.83,-36 233.83,-36 227.83,-36 221.83,-30 221.83,-24 221.83,-24 221.83,-12 221.83,-12 221.83,-6 227.83,0 233.83,0 233.83,0 353.47,0 353.47,0 359.47,0 365.47,-6 365.47,-12 365.47,-12 365.47,-24 365.47,-24 365.47,-30 359.47,-36 353.47,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="293.65" y="-13.8" font-family="Arial" font-size="14.00">Published fields only</text>
+</g>
+<!-- Publish snapshot&#45;&gt;Published fields only -->
+<g id="edge9" class="edge">
+<title>Publish snapshot&#45;&gt;Published fields only</title>
+<path fill="none" stroke="#75674a" d="M260.36,-92.72C266.22,-79.74 274.41,-61.62 281.19,-46.59"/>
+<polygon fill="#75674a" stroke="#75674a" points="284.29,-48.24 285.21,-37.69 277.91,-45.36 284.29,-48.24"/>
+</g>
+<!-- Visitor -->
+<g id="node8" class="node">
+<title>Visitor</title>
+<path fill="#ffe6b8" stroke="#856844" d="M439.1,-205.8C439.1,-205.8 408.2,-205.8 408.2,-205.8 402.2,-205.8 396.2,-199.8 396.2,-193.8 396.2,-193.8 396.2,-181.8 396.2,-181.8 396.2,-175.8 402.2,-169.8 408.2,-169.8 408.2,-169.8 439.1,-169.8 439.1,-169.8 445.1,-169.8 451.1,-175.8 451.1,-181.8 451.1,-181.8 451.1,-193.8 451.1,-193.8 451.1,-199.8 445.1,-205.8 439.1,-205.8"/>
+<text xml:space="preserve" text-anchor="middle" x="423.65" y="-183.6" font-family="Arial" font-size="14.00">Visitor</text>
+</g>
+<!-- Check visibility / link / grant -->
+<g id="node9" class="node">
+<title>Check visibility / link / grant</title>
+<path fill="#ffe6b8" stroke="#856844" d="M503.68,-128.8C503.68,-128.8 343.62,-128.8 343.62,-128.8 337.62,-128.8 331.62,-122.8 331.62,-116.8 331.62,-116.8 331.62,-104.8 331.62,-104.8 331.62,-98.8 337.62,-92.8 343.62,-92.8 343.62,-92.8 503.68,-92.8 503.68,-92.8 509.68,-92.8 515.68,-98.8 515.68,-104.8 515.68,-104.8 515.68,-116.8 515.68,-116.8 515.68,-122.8 509.68,-128.8 503.68,-128.8"/>
+<text xml:space="preserve" text-anchor="middle" x="423.65" y="-106.6" font-family="Arial" font-size="14.00">Check visibility / link / grant</text>
+</g>
+<!-- Visitor&#45;&gt;Check visibility / link / grant -->
+<g id="edge7" class="edge">
+<title>Visitor&#45;&gt;Check visibility / link / grant</title>
+<path fill="none" stroke="#75674a" d="M423.65,-169.4C423.65,-160.79 423.65,-150.17 423.65,-140.4"/>
+<polygon fill="#75674a" stroke="#75674a" points="427.15,-140.61 423.65,-130.61 420.15,-140.61 427.15,-140.61"/>
+</g>
+<!-- Check visibility / link / grant&#45;&gt;Published fields only -->
+<g id="edge8" class="edge">
+<title>Check visibility / link / grant&#45;&gt;Published fields only</title>
+<path fill="none" stroke="#75674a" d="M398.89,-92.51C378.65,-78.37 349.83,-58.24 327.46,-42.62"/>
+<polygon fill="#75674a" stroke="#75674a" points="329.76,-39.95 319.56,-37.09 325.75,-45.69 329.76,-39.95"/>
+</g>
+<!-- 404 -->
+<g id="node11" class="node">
+<title>404</title>
+<path fill="#ffe6b8" stroke="#856844" d="M438.65,-36C438.65,-36 408.65,-36 408.65,-36 402.65,-36 396.65,-30 396.65,-24 396.65,-24 396.65,-12 396.65,-12 396.65,-6 402.65,0 408.65,0 408.65,0 438.65,0 438.65,0 444.65,0 450.65,-6 450.65,-12 450.65,-12 450.65,-24 450.65,-24 450.65,-30 444.65,-36 438.65,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="423.65" y="-13.8" font-family="Arial" font-size="14.00">404</text>
+</g>
+<!-- Check visibility / link / grant&#45;&gt;404 -->
+<g id="edge10" class="edge">
+<title>Check visibility / link / grant&#45;&gt;404</title>
+<path fill="none" stroke="#75674a" d="M423.65,-92.72C423.65,-79.99 423.65,-62.32 423.65,-47.47"/>
+<polygon fill="#75674a" stroke="#75674a" points="427.15,-47.82 423.65,-37.82 420.15,-47.82 427.15,-47.82"/>
+<text xml:space="preserve" text-anchor="middle" x="444.67" y="-60.2" font-family="Arial" font-size="14.00">denied</text>
+</g>
+</g>
+</svg>

@@ -1,0 +1,461 @@
+<svg width="1720pt" height="1356pt"
+ viewBox="0.00 0.00 1720.00 1356.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(27.36 1329.04)">
+<title>account</title>
+<polygon fill="#faf7ef" stroke="none" points="-27.36,27.36 -27.36,-1329.04 1692.29,-1329.04 1692.29,27.36 -27.36,27.36"/>
+<text xml:space="preserve" text-anchor="middle" x="832.46" y="-1282.38" font-family="Arial" font-size="17.00" fill="#433f34">PERSONAL WORLD &#160;&#160;&#160;/ &#160;&#160;&#160;ACCOUNT DATA &#160;&#160;&#160;· &#160;&#160;&#160;01—05</text>
+<text xml:space="preserve" text-anchor="middle" x="832.46" y="-1261.98" font-family="Arial" font-size="17.00" fill="#433f34"> </text>
+<!-- users -->
+<g id="node1" class="node">
+<title>users</title>
+<path fill="#f4d9a2" stroke="#a8a18b" d="M451.14,-506.82C451.14,-506.82 581.51,-506.82 581.51,-506.82 587.51,-506.82 593.51,-512.82 593.51,-518.82 593.51,-518.82 593.51,-594.18 593.51,-594.18 593.51,-600.18 587.51,-606.18 581.51,-606.18 581.51,-606.18 451.14,-606.18 451.14,-606.18 445.14,-606.18 439.14,-600.18 439.14,-594.18 439.14,-594.18 439.14,-518.82 439.14,-518.82 439.14,-512.82 445.14,-506.82 451.14,-506.82"/>
+<text xml:space="preserve" text-anchor="middle" x="463.89" y="-552.9" font-family="Arial" font-size="12.00" fill="#373526">users</text>
+<polyline fill="none" stroke="#a8a18b" points="488.64,-506.82 488.64,-606.18"/>
+<text xml:space="preserve" text-anchor="start" x="498.72" y="-588.9" font-family="Arial" font-size="12.00" fill="#373526">PK id</text>
+<text xml:space="preserve" text-anchor="start" x="498.72" y="-574.5" font-family="Arial" font-size="12.00" fill="#373526">UQ username</text>
+<text xml:space="preserve" text-anchor="start" x="498.72" y="-560.1" font-family="Arial" font-size="12.00" fill="#373526">password_hash</text>
+<text xml:space="preserve" text-anchor="start" x="498.72" y="-545.7" font-family="Arial" font-size="12.00" fill="#373526">recovery_digest</text>
+<text xml:space="preserve" text-anchor="start" x="498.72" y="-531.3" font-family="Arial" font-size="12.00" fill="#373526">created_at</text>
+<text xml:space="preserve" text-anchor="start" x="498.72" y="-516.9" font-family="Arial" font-size="12.00" fill="#373526">last_login</text>
+</g>
+<!-- user_profiles -->
+<g id="node2" class="node">
+<title>user_profiles</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M435.13,-402.22C435.13,-402.22 597.52,-402.22 597.52,-402.22 603.52,-402.22 609.52,-408.22 609.52,-414.22 609.52,-414.22 609.52,-460.78 609.52,-460.78 609.52,-466.78 603.52,-472.78 597.52,-472.78 597.52,-472.78 435.13,-472.78 435.13,-472.78 429.13,-472.78 423.13,-466.78 423.13,-460.78 423.13,-460.78 423.13,-414.22 423.13,-414.22 423.13,-408.22 429.13,-402.22 435.13,-402.22"/>
+<text xml:space="preserve" text-anchor="middle" x="467.56" y="-433.9" font-family="Arial" font-size="12.00" fill="#373526">user_profiles</text>
+<polyline fill="none" stroke="#a8a18b" points="511.99,-402.22 511.99,-472.78"/>
+<text xml:space="preserve" text-anchor="start" x="522.07" y="-455.5" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="522.07" y="-441.1" font-family="Arial" font-size="12.00" fill="#373526">nickname</text>
+<text xml:space="preserve" text-anchor="start" x="522.07" y="-426.7" font-family="Arial" font-size="12.00" fill="#373526">version</text>
+<text xml:space="preserve" text-anchor="start" x="522.07" y="-412.3" font-family="Arial" font-size="12.00" fill="#373526">updated_at</text>
+</g>
+<!-- users&#45;&gt;user_profiles -->
+<g id="edge6" class="edge">
+<title>users&#45;&gt;user_profiles</title>
+</g>
+<!-- user_preferences -->
+<g id="node4" class="node">
+<title>user_preferences</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M812.69,-1210.62C812.69,-1210.62 1009.09,-1210.62 1009.09,-1210.62 1015.09,-1210.62 1021.09,-1216.62 1021.09,-1222.62 1021.09,-1222.62 1021.09,-1240.38 1021.09,-1240.38 1021.09,-1246.38 1015.09,-1252.38 1009.09,-1252.38 1009.09,-1252.38 812.69,-1252.38 812.69,-1252.38 806.69,-1252.38 800.69,-1246.38 800.69,-1240.38 800.69,-1240.38 800.69,-1222.62 800.69,-1222.62 800.69,-1216.62 806.69,-1210.62 812.69,-1210.62"/>
+<text xml:space="preserve" text-anchor="middle" x="857.46" y="-1227.9" font-family="Arial" font-size="12.00" fill="#373526">user_preferences</text>
+<polyline fill="none" stroke="#a8a18b" points="914.24,-1210.62 914.24,-1252.38"/>
+<text xml:space="preserve" text-anchor="start" x="924.32" y="-1235.1" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="924.32" y="-1220.7" font-family="Arial" font-size="12.00" fill="#373526">settings · JSON</text>
+</g>
+<!-- users&#45;&gt;user_preferences -->
+<g id="edge3" class="edge">
+<title>users&#45;&gt;user_preferences</title>
+<path fill="none" stroke="#807962" d="M522.85,-606.31C535.17,-705.3 570.19,-932.25 648.19,-1106.5 669.21,-1153.46 670.66,-1174.28 714.32,-1201.5 736.74,-1215.47 763.34,-1223.76 789.58,-1228.51"/>
+<polygon fill="#807962" stroke="#807962" points="799.19,-1230.09 788.6,-1232.91 795.46,-1229.48 789.32,-1228.47 789.32,-1228.47 789.32,-1228.47 795.46,-1229.48 790.05,-1224.03 799.19,-1230.09"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-1179.27" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 1 </text>
+</g>
+<!-- rooms -->
+<g id="node5" class="node">
+<title>rooms</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M840.71,-1122.22C840.71,-1122.22 981.08,-1122.22 981.08,-1122.22 987.08,-1122.22 993.08,-1128.22 993.08,-1134.22 993.08,-1134.22 993.08,-1180.78 993.08,-1180.78 993.08,-1186.78 987.08,-1192.78 981.08,-1192.78 981.08,-1192.78 840.71,-1192.78 840.71,-1192.78 834.71,-1192.78 828.71,-1186.78 828.71,-1180.78 828.71,-1180.78 828.71,-1134.22 828.71,-1134.22 828.71,-1128.22 834.71,-1122.22 840.71,-1122.22"/>
+<text xml:space="preserve" text-anchor="middle" x="855.46" y="-1153.9" font-family="Arial" font-size="12.00" fill="#373526">rooms</text>
+<polyline fill="none" stroke="#a8a18b" points="882.21,-1122.22 882.21,-1192.78"/>
+<text xml:space="preserve" text-anchor="start" x="892.29" y="-1175.5" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="892.29" y="-1161.1" font-family="Arial" font-size="12.00" fill="#373526">template</text>
+<text xml:space="preserve" text-anchor="start" x="892.29" y="-1146.7" font-family="Arial" font-size="12.00" fill="#373526">changes · JSON</text>
+<text xml:space="preserve" text-anchor="start" x="892.29" y="-1132.3" font-family="Arial" font-size="12.00" fill="#373526">version</text>
+</g>
+<!-- users&#45;&gt;rooms -->
+<g id="edge4" class="edge">
+<title>users&#45;&gt;rooms</title>
+<path fill="none" stroke="#807962" d="M523.93,-606.4C537.31,-696.1 572.95,-888.73 648.19,-1033.5 669.46,-1074.43 675.01,-1089.36 714.32,-1113.5 745.1,-1132.4 783.06,-1143.2 817.32,-1149.37"/>
+<polygon fill="#807962" stroke="#807962" points="827.1,-1151.02 816.49,-1153.8 823.37,-1150.39 817.24,-1149.36 817.24,-1149.36 817.24,-1149.36 823.37,-1150.39 817.98,-1144.92 827.1,-1151.02"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-1093.69" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 1 </text>
+</g>
+<!-- avatars -->
+<g id="node6" class="node">
+<title>avatars</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M839.71,-1048.42C839.71,-1048.42 982.08,-1048.42 982.08,-1048.42 988.08,-1048.42 994.08,-1054.42 994.08,-1060.42 994.08,-1060.42 994.08,-1092.58 994.08,-1092.58 994.08,-1098.58 988.08,-1104.58 982.08,-1104.58 982.08,-1104.58 839.71,-1104.58 839.71,-1104.58 833.71,-1104.58 827.71,-1098.58 827.71,-1092.58 827.71,-1092.58 827.71,-1060.42 827.71,-1060.42 827.71,-1054.42 833.71,-1048.42 839.71,-1048.42"/>
+<text xml:space="preserve" text-anchor="middle" x="857.46" y="-1072.9" font-family="Arial" font-size="12.00" fill="#373526">avatars</text>
+<polyline fill="none" stroke="#a8a18b" points="887.22,-1048.42 887.22,-1104.58"/>
+<text xml:space="preserve" text-anchor="start" x="897.3" y="-1087.3" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="897.3" y="-1072.9" font-family="Arial" font-size="12.00" fill="#373526">template</text>
+<text xml:space="preserve" text-anchor="start" x="897.3" y="-1058.5" font-family="Arial" font-size="12.00" fill="#373526">settings · JSON</text>
+</g>
+<!-- users&#45;&gt;avatars -->
+<g id="edge5" class="edge">
+<title>users&#45;&gt;avatars</title>
+<path fill="none" stroke="#807962" d="M526.27,-606.45C542.07,-686.36 579.9,-846.1 648.19,-965.5 670.09,-1003.79 675.92,-1017.8 714.32,-1039.5 745.13,-1056.91 782.59,-1066.31 816.45,-1071.32"/>
+<polygon fill="#807962" stroke="#807962" points="826.1,-1072.64 815.58,-1075.75 822.35,-1072.13 816.19,-1071.29 816.19,-1071.29 816.19,-1071.29 822.35,-1072.13 816.8,-1066.83 826.1,-1072.64"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-1020.56" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 1 </text>
+</g>
+<!-- resumes -->
+<g id="node10" class="node">
+<title>resumes</title>
+<path fill="#f4d9a2" stroke="#a8a18b" d="M841.04,-960.22C841.04,-960.22 980.74,-960.22 980.74,-960.22 986.74,-960.22 992.74,-966.22 992.74,-972.22 992.74,-972.22 992.74,-1018.78 992.74,-1018.78 992.74,-1024.78 986.74,-1030.78 980.74,-1030.78 980.74,-1030.78 841.04,-1030.78 841.04,-1030.78 835.04,-1030.78 829.04,-1024.78 829.04,-1018.78 829.04,-1018.78 829.04,-972.22 829.04,-972.22 829.04,-966.22 835.04,-960.22 841.04,-960.22"/>
+<text xml:space="preserve" text-anchor="middle" x="862.13" y="-991.9" font-family="Arial" font-size="12.00" fill="#373526">resumes</text>
+<polyline fill="none" stroke="#a8a18b" points="895.22,-960.22 895.22,-1030.78"/>
+<text xml:space="preserve" text-anchor="start" x="905.3" y="-1013.5" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="905.3" y="-999.1" font-family="Arial" font-size="12.00" fill="#373526">revision</text>
+<text xml:space="preserve" text-anchor="start" x="905.3" y="-984.7" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+<text xml:space="preserve" text-anchor="start" x="905.3" y="-970.3" font-family="Arial" font-size="12.00" fill="#373526">updated_at</text>
+</g>
+<!-- users&#45;&gt;resumes -->
+<g id="edge8" class="edge">
+<title>users&#45;&gt;resumes</title>
+<path fill="none" stroke="#807962" d="M522.81,-606.51C533.71,-683.32 564.7,-830.91 648.19,-921.5 691.08,-968.05 760.82,-986.14 817.53,-992.81"/>
+<polygon fill="#807962" stroke="#807962" points="827.47,-993.87 817.05,-997.28 823.71,-993.47 817.53,-992.81 817.53,-992.81 817.53,-992.81 823.71,-993.47 818,-988.33 827.47,-993.87"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-952.22" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 0..1 </text>
+</g>
+<!-- project_categories -->
+<g id="node11" class="node">
+<title>project_categories</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M815.02,-900.62C815.02,-900.62 1006.76,-900.62 1006.76,-900.62 1012.76,-900.62 1018.76,-906.62 1018.76,-912.62 1018.76,-912.62 1018.76,-930.38 1018.76,-930.38 1018.76,-936.38 1012.76,-942.38 1006.76,-942.38 1006.76,-942.38 815.02,-942.38 815.02,-942.38 809.02,-942.38 803.02,-936.38 803.02,-930.38 803.02,-930.38 803.02,-912.62 803.02,-912.62 803.02,-906.62 809.02,-900.62 815.02,-900.62"/>
+<text xml:space="preserve" text-anchor="middle" x="862.13" y="-917.9" font-family="Arial" font-size="12.00" fill="#373526">project_categories</text>
+<polyline fill="none" stroke="#a8a18b" points="921.24,-900.62 921.24,-942.38"/>
+<text xml:space="preserve" text-anchor="start" x="931.32" y="-925.1" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="931.32" y="-910.7" font-family="Arial" font-size="12.00" fill="#373526">PK category</text>
+</g>
+<!-- users&#45;&gt;project_categories -->
+<g id="edge9" class="edge">
+<title>users&#45;&gt;project_categories</title>
+<path fill="none" stroke="#807962" d="M521.6,-606.46C530.83,-680.63 559.58,-818.49 648.19,-887.5 688.26,-918.71 742.71,-929.27 791.56,-931.2"/>
+<polygon fill="#807962" stroke="#807962" points="801.32,-931.47 791.21,-935.7 797.54,-931.37 791.33,-931.2 791.33,-931.2 791.33,-931.2 797.54,-931.37 791.45,-926.7 801.32,-931.47"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-908.97" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- projects -->
+<g id="node12" class="node">
+<title>projects</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M1206.14,-854.22C1206.14,-854.22 1341.84,-854.22 1341.84,-854.22 1347.84,-854.22 1353.84,-860.22 1353.84,-866.22 1353.84,-866.22 1353.84,-912.78 1353.84,-912.78 1353.84,-918.78 1347.84,-924.78 1341.84,-924.78 1341.84,-924.78 1206.14,-924.78 1206.14,-924.78 1200.14,-924.78 1194.14,-918.78 1194.14,-912.78 1194.14,-912.78 1194.14,-866.22 1194.14,-866.22 1194.14,-860.22 1200.14,-854.22 1206.14,-854.22"/>
+<text xml:space="preserve" text-anchor="middle" x="1225.23" y="-885.9" font-family="Arial" font-size="12.00" fill="#373526">projects</text>
+<polyline fill="none" stroke="#a8a18b" points="1256.32,-854.22 1256.32,-924.78"/>
+<text xml:space="preserve" text-anchor="start" x="1266.4" y="-907.5" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="1266.4" y="-893.1" font-family="Arial" font-size="12.00" fill="#373526">PK sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="1266.4" y="-878.7" font-family="Arial" font-size="12.00" fill="#373526">FK category</text>
+<text xml:space="preserve" text-anchor="start" x="1266.4" y="-864.3" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+</g>
+<!-- users&#45;&gt;projects -->
+<g id="edge12" class="edge">
+<title>users&#45;&gt;projects</title>
+<path fill="none" stroke="#807962" d="M532.55,-606.41C557.38,-677.7 614.16,-805.69 714.32,-856.5 754.92,-877.1 1035.55,-885.22 1182.97,-888.1"/>
+<polygon fill="#807962" stroke="#807962" points="1192.56,-888.28 1182.48,-892.59 1188.78,-888.21 1182.56,-888.09 1182.56,-888.09 1182.56,-888.09 1188.78,-888.21 1182.65,-883.59 1192.56,-888.28"/>
+</g>
+<!-- quotes -->
+<g id="node14" class="node">
+<title>quotes</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M846.03,-791.42C846.03,-791.42 975.75,-791.42 975.75,-791.42 981.75,-791.42 987.75,-797.42 987.75,-803.42 987.75,-803.42 987.75,-835.58 987.75,-835.58 987.75,-841.58 981.75,-847.58 975.75,-847.58 975.75,-847.58 846.03,-847.58 846.03,-847.58 840.03,-847.58 834.03,-841.58 834.03,-835.58 834.03,-835.58 834.03,-803.42 834.03,-803.42 834.03,-797.42 840.03,-791.42 846.03,-791.42"/>
+<text xml:space="preserve" text-anchor="middle" x="862.13" y="-815.9" font-family="Arial" font-size="12.00" fill="#373526">quotes</text>
+<polyline fill="none" stroke="#a8a18b" points="890.22,-791.42 890.22,-847.58"/>
+<text xml:space="preserve" text-anchor="start" x="900.3" y="-830.3" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="900.3" y="-815.9" font-family="Arial" font-size="12.00" fill="#373526">PK sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="900.3" y="-801.5" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+</g>
+<!-- users&#45;&gt;quotes -->
+<g id="edge13" class="edge">
+<title>users&#45;&gt;quotes</title>
+<path fill="none" stroke="#807962" d="M546.21,-606.43C579.59,-659.26 639.63,-740.64 714.32,-782.5 747.1,-800.87 787.32,-810.31 822.75,-815.09"/>
+<polygon fill="#807962" stroke="#807962" points="832.37,-816.28 821.89,-819.52 828.62,-815.82 822.44,-815.06 822.44,-815.06 822.44,-815.06 828.62,-815.82 823,-810.59 832.37,-816.28"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-763.34" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- resume_experiences -->
+<g id="node15" class="node">
+<title>resume_experiences</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M808.35,-717.42C808.35,-717.42 1013.43,-717.42 1013.43,-717.42 1019.43,-717.42 1025.43,-723.42 1025.43,-729.42 1025.43,-729.42 1025.43,-761.58 1025.43,-761.58 1025.43,-767.58 1019.43,-773.58 1013.43,-773.58 1013.43,-773.58 808.35,-773.58 808.35,-773.58 802.35,-773.58 796.35,-767.58 796.35,-761.58 796.35,-761.58 796.35,-729.42 796.35,-729.42 796.35,-723.42 802.35,-717.42 808.35,-717.42"/>
+<text xml:space="preserve" text-anchor="middle" x="862.13" y="-741.9" font-family="Arial" font-size="12.00" fill="#373526">resume_experiences</text>
+<polyline fill="none" stroke="#a8a18b" points="927.9,-717.42 927.9,-773.58"/>
+<text xml:space="preserve" text-anchor="start" x="937.98" y="-756.3" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="937.98" y="-741.9" font-family="Arial" font-size="12.00" fill="#373526">PK sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="937.98" y="-727.5" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+</g>
+<!-- users&#45;&gt;resume_experiences -->
+<g id="edge14" class="edge">
+<title>users&#45;&gt;resume_experiences</title>
+<path fill="none" stroke="#807962" d="M568.03,-606.58C605.41,-640.59 659.15,-683.73 714.32,-708.5 736.43,-718.43 761.09,-725.69 785.26,-731.01"/>
+<polygon fill="#807962" stroke="#807962" points="794.76,-732.99 784.05,-735.35 791.06,-732.22 784.97,-730.95 784.97,-730.95 784.97,-730.95 791.06,-732.22 785.89,-726.54 794.76,-732.99"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-696.24" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- skills -->
+<g id="node16" class="node">
+<title>skills</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M851.05,-643.42C851.05,-643.42 970.73,-643.42 970.73,-643.42 976.73,-643.42 982.73,-649.42 982.73,-655.42 982.73,-655.42 982.73,-687.58 982.73,-687.58 982.73,-693.58 976.73,-699.58 970.73,-699.58 970.73,-699.58 851.05,-699.58 851.05,-699.58 845.05,-699.58 839.05,-693.58 839.05,-687.58 839.05,-687.58 839.05,-655.42 839.05,-655.42 839.05,-649.42 845.05,-643.42 851.05,-643.42"/>
+<text xml:space="preserve" text-anchor="middle" x="862.13" y="-667.9" font-family="Arial" font-size="12.00" fill="#373526">skills</text>
+<polyline fill="none" stroke="#a8a18b" points="885.21,-643.42 885.21,-699.58"/>
+<text xml:space="preserve" text-anchor="start" x="895.29" y="-682.3" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="895.29" y="-667.9" font-family="Arial" font-size="12.00" fill="#373526">PK sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="895.29" y="-653.5" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+</g>
+<!-- users&#45;&gt;skills -->
+<g id="edge15" class="edge">
+<title>users&#45;&gt;skills</title>
+<path fill="none" stroke="#807962" d="M593.8,-590.71C629.81,-605.79 673.69,-622.73 714.32,-634.5 751.17,-645.18 792.84,-653.55 828.21,-659.61"/>
+<polygon fill="#807962" stroke="#807962" points="837.78,-661.22 827.17,-664 834.05,-660.59 827.91,-659.56 827.91,-659.56 827.91,-659.56 834.05,-660.59 828.66,-655.12 837.78,-661.22"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-627.09" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- contact_methods -->
+<g id="node17" class="node">
+<title>contact_methods</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M818.35,-569.42C818.35,-569.42 1003.43,-569.42 1003.43,-569.42 1009.43,-569.42 1015.43,-575.42 1015.43,-581.42 1015.43,-581.42 1015.43,-613.58 1015.43,-613.58 1015.43,-619.58 1009.43,-625.58 1003.43,-625.58 1003.43,-625.58 818.35,-625.58 818.35,-625.58 812.35,-625.58 806.35,-619.58 806.35,-613.58 806.35,-613.58 806.35,-581.42 806.35,-581.42 806.35,-575.42 812.35,-569.42 818.35,-569.42"/>
+<text xml:space="preserve" text-anchor="middle" x="862.13" y="-593.9" font-family="Arial" font-size="12.00" fill="#373526">contact_methods</text>
+<polyline fill="none" stroke="#a8a18b" points="917.9,-569.42 917.9,-625.58"/>
+<text xml:space="preserve" text-anchor="start" x="927.98" y="-608.3" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="927.98" y="-593.9" font-family="Arial" font-size="12.00" fill="#373526">PK sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="927.98" y="-579.5" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+</g>
+<!-- users&#45;&gt;contact_methods -->
+<g id="edge16" class="edge">
+<title>users&#45;&gt;contact_methods</title>
+<path fill="none" stroke="#807962" d="M593.95,-564.5C651.11,-570.47 730.17,-578.73 794.9,-585.49"/>
+<polygon fill="#807962" stroke="#807962" points="804.77,-586.52 794.36,-589.96 801.01,-586.13 794.82,-585.48 794.82,-585.48 794.82,-585.48 801.01,-586.13 795.29,-581.01 804.77,-586.52"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-576.33" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- room_furniture -->
+<g id="node18" class="node">
+<title>room_furniture</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M824.03,-481.22C824.03,-481.22 997.76,-481.22 997.76,-481.22 1003.76,-481.22 1009.76,-487.22 1009.76,-493.22 1009.76,-493.22 1009.76,-539.78 1009.76,-539.78 1009.76,-545.78 1003.76,-551.78 997.76,-551.78 997.76,-551.78 824.03,-551.78 824.03,-551.78 818.03,-551.78 812.03,-545.78 812.03,-539.78 812.03,-539.78 812.03,-493.22 812.03,-493.22 812.03,-487.22 818.03,-481.22 824.03,-481.22"/>
+<text xml:space="preserve" text-anchor="middle" x="861.12" y="-512.9" font-family="Arial" font-size="12.00" fill="#373526">room_furniture</text>
+<polyline fill="none" stroke="#a8a18b" points="910.22,-481.22 910.22,-551.78"/>
+<text xml:space="preserve" text-anchor="start" x="920.3" y="-534.5" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="920.3" y="-520.1" font-family="Arial" font-size="12.00" fill="#373526">PK furniture_id</text>
+<text xml:space="preserve" text-anchor="start" x="920.3" y="-505.7" font-family="Arial" font-size="12.00" fill="#373526">sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="920.3" y="-491.3" font-family="Arial" font-size="12.00" fill="#373526">fields · JSON</text>
+</g>
+<!-- users&#45;&gt;room_furniture -->
+<g id="edge17" class="edge">
+<title>users&#45;&gt;room_furniture</title>
+<path fill="none" stroke="#807962" d="M593.95,-548.69C652.92,-542.68 735.19,-534.3 801,-527.6"/>
+<polygon fill="#807962" stroke="#807962" points="810.62,-526.62 801.12,-532.11 806.86,-527 800.67,-527.63 800.67,-527.63 800.67,-527.63 806.86,-527 800.21,-523.15 810.62,-526.62"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-545.42" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- room_versions -->
+<g id="node19" class="node">
+<title>room_versions</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M816.36,-378.02C816.36,-378.02 1005.42,-378.02 1005.42,-378.02 1011.42,-378.02 1017.42,-384.02 1017.42,-390.02 1017.42,-390.02 1017.42,-450.98 1017.42,-450.98 1017.42,-456.98 1011.42,-462.98 1005.42,-462.98 1005.42,-462.98 816.36,-462.98 816.36,-462.98 810.36,-462.98 804.36,-456.98 804.36,-450.98 804.36,-450.98 804.36,-390.02 804.36,-390.02 804.36,-384.02 810.36,-378.02 816.36,-378.02"/>
+<text xml:space="preserve" text-anchor="middle" x="853.79" y="-416.9" font-family="Arial" font-size="12.00" fill="#373526">room_versions</text>
+<polyline fill="none" stroke="#a8a18b" points="903.22,-378.02 903.22,-462.98"/>
+<text xml:space="preserve" text-anchor="start" x="913.3" y="-445.7" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="913.3" y="-431.3" font-family="Arial" font-size="12.00" fill="#373526">PK version</text>
+<text xml:space="preserve" text-anchor="start" x="913.3" y="-416.9" font-family="Arial" font-size="12.00" fill="#373526">label</text>
+<text xml:space="preserve" text-anchor="start" x="913.3" y="-402.5" font-family="Arial" font-size="12.00" fill="#373526">snapshot · JSON</text>
+<text xml:space="preserve" text-anchor="start" x="913.3" y="-388.1" font-family="Arial" font-size="12.00" fill="#373526">created_at</text>
+</g>
+<!-- users&#45;&gt;room_versions -->
+<g id="edge18" class="edge">
+<title>users&#45;&gt;room_versions</title>
+<path fill="none" stroke="#807962" d="M593.98,-520.79C630.03,-504.78 673.89,-486.41 714.32,-472.5 739.58,-463.81 767.08,-455.69 793.27,-448.58"/>
+<polygon fill="#807962" stroke="#807962" points="802.83,-446.01 794.34,-452.95 799.18,-446.99 793.17,-448.6 793.17,-448.6 793.17,-448.6 799.18,-446.99 792.01,-444.26 802.83,-446.01"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-500.57" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- page_publications -->
+<g id="node20" class="node">
+<title>page_publications</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M733.64,-324.5C733.64,-324.5 1088.14,-324.5 1088.14,-324.5 1094.14,-324.5 1100.14,-330.5 1100.14,-336.5 1100.14,-336.5 1100.14,-348.5 1100.14,-348.5 1100.14,-354.5 1094.14,-360.5 1088.14,-360.5 1088.14,-360.5 733.64,-360.5 733.64,-360.5 727.64,-360.5 721.64,-354.5 721.64,-348.5 721.64,-348.5 721.64,-336.5 721.64,-336.5 721.64,-330.5 727.64,-324.5 733.64,-324.5"/>
+<text xml:space="preserve" text-anchor="middle" x="780.1" y="-339.22" font-family="Arial" font-size="12.00" fill="#373526">page_publications</text>
+<polyline fill="none" stroke="#a8a18b" points="838.55,-325.14 838.55,-360.5"/>
+<text xml:space="preserve" text-anchor="middle" x="969.34" y="-339.22" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id · revision · views · document</text>
+</g>
+<!-- users&#45;&gt;page_publications -->
+<g id="edge19" class="edge">
+<title>users&#45;&gt;page_publications</title>
+<path fill="none" stroke="#807962" d="M588.92,-506.38C599.04,-498.41 609.09,-489.98 618.19,-481.5 666.17,-436.76 656.73,-400.91 714.32,-369.5 716.98,-368.05 719.69,-366.67 722.44,-365.35"/>
+<polygon fill="#807962" stroke="#807962" points="731.46,-361.35 724.14,-369.52 728,-362.88 722.32,-365.4 722.32,-365.4 722.32,-365.4 728,-362.88 720.5,-361.29 731.46,-361.35"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-446.52" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 0..1 </text>
+</g>
+<!-- page_grants -->
+<g id="node21" class="node">
+<title>page_grants</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M787.68,-270.5C787.68,-270.5 1034.11,-270.5 1034.11,-270.5 1040.11,-270.5 1046.11,-276.5 1046.11,-282.5 1046.11,-282.5 1046.11,-294.5 1046.11,-294.5 1046.11,-300.5 1040.11,-306.5 1034.11,-306.5 1034.11,-306.5 787.68,-306.5 787.68,-306.5 781.68,-306.5 775.68,-300.5 775.68,-294.5 775.68,-294.5 775.68,-282.5 775.68,-282.5 775.68,-276.5 781.68,-270.5 787.68,-270.5"/>
+<text xml:space="preserve" text-anchor="middle" x="819.12" y="-285.22" font-family="Arial" font-size="12.00" fill="#373526">page_grants</text>
+<polyline fill="none" stroke="#a8a18b" points="862.56,-271.14 862.56,-306.5"/>
+<text xml:space="preserve" text-anchor="middle" x="954.33" y="-285.22" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id · PK FK viewer</text>
+</g>
+<!-- users&#45;&gt;page_grants -->
+<g id="edge22" class="edge">
+<title>users&#45;&gt;page_grants</title>
+<path fill="none" stroke="#807962" d="M593.85,-508.43C602.97,-500.3 611.43,-491.28 618.19,-481.5 645.79,-441.58 622.74,-417.83 648.19,-376.5 669.16,-342.45 678.16,-332.57 714.32,-315.5 729.98,-308.11 747.07,-302.58 764.42,-298.47"/>
+<polygon fill="#807962" stroke="#807962" points="774.06,-296.35 765.26,-302.9 770.37,-297.17 764.29,-298.5 764.29,-298.5 764.29,-298.5 770.37,-297.17 763.33,-294.11 774.06,-296.35"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-379.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- users&#45;&gt;page_grants -->
+<g id="edge26" class="edge">
+<title>users&#45;&gt;page_grants</title>
+<path fill="none" stroke="#807962" d="M593.52,-510.15C602.99,-501.65 611.63,-492.07 618.19,-481.5 657.5,-418.18 593.59,-367.24 648.19,-316.5 679.29,-287.6 722.29,-275.99 764.45,-272.92"/>
+<polygon fill="#807962" stroke="#807962" points="774.22,-272.38 764.48,-277.43 770.44,-272.59 764.23,-272.94 764.23,-272.94 764.23,-272.94 770.44,-272.59 763.98,-268.44 774.22,-272.38"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-319.5" font-family="Arial" font-size="10.00" fill="#72532b"> viewer </text>
+</g>
+<!-- share_links -->
+<g id="node22" class="node">
+<title>share_links</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M768.67,-216.5C768.67,-216.5 1053.12,-216.5 1053.12,-216.5 1059.12,-216.5 1065.12,-222.5 1065.12,-228.5 1065.12,-228.5 1065.12,-240.5 1065.12,-240.5 1065.12,-246.5 1059.12,-252.5 1053.12,-252.5 1053.12,-252.5 768.67,-252.5 768.67,-252.5 762.67,-252.5 756.67,-246.5 756.67,-240.5 756.67,-240.5 756.67,-228.5 756.67,-228.5 756.67,-222.5 762.67,-216.5 768.67,-216.5"/>
+<text xml:space="preserve" text-anchor="middle" x="797.1" y="-231.22" font-family="Arial" font-size="12.00" fill="#373526">share_links</text>
+<polyline fill="none" stroke="#a8a18b" points="837.52,-217.14 837.52,-252.5"/>
+<text xml:space="preserve" text-anchor="middle" x="951.32" y="-231.22" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id · token digest · expires</text>
+</g>
+<!-- users&#45;&gt;share_links -->
+<g id="edge20" class="edge">
+<title>users&#45;&gt;share_links</title>
+<path fill="none" stroke="#807962" d="M593.85,-510.35C603.27,-501.82 611.81,-492.18 618.19,-481.5 665.2,-402.84 586.41,-345.19 648.19,-277.5 673.33,-249.95 708.76,-235.53 745.46,-228.69"/>
+<polygon fill="#807962" stroke="#807962" points="755.15,-227.08 746.02,-233.16 751.42,-227.7 745.29,-228.72 745.29,-228.72 745.29,-228.72 751.42,-227.7 744.55,-224.28 755.15,-227.08"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-280.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 0..1 </text>
+</g>
+<!-- user_assets -->
+<g id="node23" class="node">
+<title>user_assets</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M763.34,-162.5C763.34,-162.5 1058.44,-162.5 1058.44,-162.5 1064.44,-162.5 1070.44,-168.5 1070.44,-174.5 1070.44,-174.5 1070.44,-186.5 1070.44,-186.5 1070.44,-192.5 1064.44,-198.5 1058.44,-198.5 1058.44,-198.5 763.34,-198.5 763.34,-198.5 757.34,-198.5 751.34,-192.5 751.34,-186.5 751.34,-186.5 751.34,-174.5 751.34,-174.5 751.34,-168.5 757.34,-162.5 763.34,-162.5"/>
+<text xml:space="preserve" text-anchor="middle" x="793.77" y="-177.22" font-family="Arial" font-size="12.00" fill="#373526">user_assets</text>
+<polyline fill="none" stroke="#a8a18b" points="836.2,-163.14 836.2,-198.5"/>
+<text xml:space="preserve" text-anchor="middle" x="953.32" y="-177.22" font-family="Arial" font-size="12.00" fill="#373526">PK id · FK user_id · mime · size · data</text>
+</g>
+<!-- users&#45;&gt;user_assets -->
+<g id="edge23" class="edge">
+<title>users&#45;&gt;user_assets</title>
+<path fill="none" stroke="#807962" d="M593.59,-510.94C603.17,-502.28 611.83,-492.44 618.19,-481.5 673.52,-386.27 581.9,-323.46 648.19,-235.5 670.5,-205.89 704.37,-189.4 740.4,-180.73"/>
+<polygon fill="#807962" stroke="#807962" points="749.94,-178.64 741.13,-185.18 746.24,-179.45 740.17,-180.78 740.17,-180.78 740.17,-180.78 746.24,-179.45 739.21,-176.38 749.94,-178.64"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-238.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- resume_backups -->
+<g id="node24" class="node">
+<title>resume_backups</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M748.33,-108.5C748.33,-108.5 1073.46,-108.5 1073.46,-108.5 1079.46,-108.5 1085.46,-114.5 1085.46,-120.5 1085.46,-120.5 1085.46,-132.5 1085.46,-132.5 1085.46,-138.5 1079.46,-144.5 1073.46,-144.5 1073.46,-144.5 748.33,-144.5 748.33,-144.5 742.33,-144.5 736.33,-138.5 736.33,-132.5 736.33,-132.5 736.33,-120.5 736.33,-120.5 736.33,-114.5 742.33,-108.5 748.33,-108.5"/>
+<text xml:space="preserve" text-anchor="middle" x="792.1" y="-123.22" font-family="Arial" font-size="12.00" fill="#373526">resume_backups</text>
+<polyline fill="none" stroke="#a8a18b" points="847.87,-109.14 847.87,-144.5"/>
+<text xml:space="preserve" text-anchor="middle" x="966.66" y="-123.22" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id · PK revision · document</text>
+</g>
+<!-- users&#45;&gt;resume_backups -->
+<g id="edge24" class="edge">
+<title>users&#45;&gt;resume_backups</title>
+<path fill="none" stroke="#807962" d="M593.77,-511.05C603.33,-502.37 611.93,-492.5 618.19,-481.5 682.46,-368.48 576.75,-299.13 648.19,-190.5 666.31,-162.94 694.32,-145.7 725.38,-135.2"/>
+<polygon fill="#807962" stroke="#807962" points="734.85,-132.25 726.64,-139.52 731.24,-133.38 725.3,-135.22 725.3,-135.22 725.3,-135.22 731.24,-133.38 723.97,-130.93 734.85,-132.25"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-193.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- user_identities -->
+<g id="node25" class="node">
+<title>user_identities</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M726.32,-54.5C726.32,-54.5 1095.46,-54.5 1095.46,-54.5 1101.46,-54.5 1107.46,-60.5 1107.46,-66.5 1107.46,-66.5 1107.46,-78.5 1107.46,-78.5 1107.46,-84.5 1101.46,-90.5 1095.46,-90.5 1095.46,-90.5 726.32,-90.5 726.32,-90.5 720.32,-90.5 714.32,-84.5 714.32,-78.5 714.32,-78.5 714.32,-66.5 714.32,-66.5 714.32,-60.5 720.32,-54.5 726.32,-54.5"/>
+<text xml:space="preserve" text-anchor="middle" x="763.09" y="-69.22" font-family="Arial" font-size="12.00" fill="#373526">user_identities</text>
+<polyline fill="none" stroke="#a8a18b" points="811.86,-55.14 811.86,-90.5"/>
+<text xml:space="preserve" text-anchor="middle" x="959.66" y="-69.22" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id · PK kind · UQ fingerprint · masked</text>
+</g>
+<!-- users&#45;&gt;user_identities -->
+<g id="edge25" class="edge">
+<title>users&#45;&gt;user_identities</title>
+<path fill="none" stroke="#807962" d="M593.92,-511.13C603.46,-502.44 612.01,-492.55 618.19,-481.5 692.4,-348.69 568.43,-270.06 648.19,-140.5 661.64,-118.65 681.28,-103.03 703.85,-91.97"/>
+<polygon fill="#807962" stroke="#807962" points="712.94,-87.86 705.68,-96.08 709.49,-89.42 703.83,-91.98 703.83,-91.98 703.83,-91.98 709.49,-89.42 701.97,-87.88 712.94,-87.86"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-143.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- account_controls -->
+<g id="node26" class="node">
+<title>account_controls</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M755.31,-0.5C755.31,-0.5 1066.47,-0.5 1066.47,-0.5 1072.47,-0.5 1078.47,-6.5 1078.47,-12.5 1078.47,-12.5 1078.47,-24.5 1078.47,-24.5 1078.47,-30.5 1072.47,-36.5 1066.47,-36.5 1066.47,-36.5 755.31,-36.5 755.31,-36.5 749.31,-36.5 743.31,-30.5 743.31,-24.5 743.31,-24.5 743.31,-12.5 743.31,-12.5 743.31,-6.5 749.31,-0.5 755.31,-0.5"/>
+<text xml:space="preserve" text-anchor="middle" x="798.75" y="-15.22" font-family="Arial" font-size="12.00" fill="#373526">account_controls</text>
+<polyline fill="none" stroke="#a8a18b" points="854.19,-1.14 854.19,-36.5"/>
+<text xml:space="preserve" text-anchor="middle" x="966.33" y="-15.22" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id · suspended · blocked</text>
+</g>
+<!-- users&#45;&gt;account_controls -->
+<g id="edge21" class="edge">
+<title>users&#45;&gt;account_controls</title>
+<path fill="none" stroke="#807962" d="M593.54,-511.64C603.26,-502.84 611.97,-492.77 618.19,-481.5 660.37,-404.99 604.02,-164.88 648.19,-89.5 666.66,-57.98 697.97,-39.05 732.65,-27.97"/>
+<polygon fill="#807962" stroke="#807962" points="741.84,-25.25 733.52,-32.4 738.21,-26.33 732.24,-28.09 732.24,-28.09 732.24,-28.09 738.21,-26.33 730.97,-23.77 741.84,-25.25"/>
+<text xml:space="preserve" text-anchor="middle" x="666.25" y="-92.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 0..1 </text>
+</g>
+<!-- privacy_settings -->
+<g id="node3" class="node">
+<title>privacy_settings</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M426.46,-342.62C426.46,-342.62 606.19,-342.62 606.19,-342.62 612.19,-342.62 618.19,-348.62 618.19,-354.62 618.19,-354.62 618.19,-372.38 618.19,-372.38 618.19,-378.38 612.19,-384.38 606.19,-384.38 606.19,-384.38 426.46,-384.38 426.46,-384.38 420.46,-384.38 414.46,-378.38 414.46,-372.38 414.46,-372.38 414.46,-354.62 414.46,-354.62 414.46,-348.62 420.46,-342.62 426.46,-342.62"/>
+<text xml:space="preserve" text-anchor="middle" x="467.56" y="-359.9" font-family="Arial" font-size="12.00" fill="#373526">privacy_settings</text>
+<polyline fill="none" stroke="#a8a18b" points="520.66,-342.62 520.66,-384.38"/>
+<text xml:space="preserve" text-anchor="start" x="530.74" y="-367.1" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="530.74" y="-352.7" font-family="Arial" font-size="12.00" fill="#373526">visibility</text>
+</g>
+<!-- privacy_settings&#45;&gt;users -->
+<g id="edge7" class="edge">
+<title>privacy_settings&#45;&gt;users</title>
+<path fill="none" stroke="#807962" d="M418.56,-390.58C417.16,-391.52 415.8,-392.49 414.46,-393.5 393.47,-409.34 390.14,-418.24 382.82,-443.5 372.25,-479.96 403.83,-507.75 438.92,-526.65"/>
+<polygon fill="#807962" stroke="#807962" points="420.07,-393.75 426.85,-385.61 416.48,-387.75 420.07,-393.75"/>
+<text xml:space="preserve" text-anchor="middle" x="371.12" y="-446.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : 1 </text>
+</g>
+<!-- user_sessions -->
+<g id="node7" class="node">
+<title>user_sessions</title>
+<path fill="#e7ecdf" stroke="#a8a18b" d="M72.69,-539.82C72.69,-539.82 255.1,-539.82 255.1,-539.82 261.1,-539.82 267.1,-545.82 267.1,-551.82 267.1,-551.82 267.1,-627.18 267.1,-627.18 267.1,-633.18 261.1,-639.18 255.1,-639.18 255.1,-639.18 72.69,-639.18 72.69,-639.18 66.69,-639.18 60.69,-633.18 60.69,-627.18 60.69,-627.18 60.69,-551.82 60.69,-551.82 60.69,-545.82 66.69,-539.82 72.69,-539.82"/>
+<text xml:space="preserve" text-anchor="middle" x="109.12" y="-585.9" font-family="Arial" font-size="12.00" fill="#373526">user_sessions</text>
+<polyline fill="none" stroke="#a8a18b" points="157.55,-539.82 157.55,-639.18"/>
+<text xml:space="preserve" text-anchor="start" x="167.63" y="-621.9" font-family="Arial" font-size="12.00" fill="#373526">PK id</text>
+<text xml:space="preserve" text-anchor="start" x="167.63" y="-607.5" font-family="Arial" font-size="12.00" fill="#373526">FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="167.63" y="-593.1" font-family="Arial" font-size="12.00" fill="#373526">UQ token_digest</text>
+<text xml:space="preserve" text-anchor="start" x="167.63" y="-578.7" font-family="Arial" font-size="12.00" fill="#373526">device</text>
+<text xml:space="preserve" text-anchor="start" x="167.63" y="-564.3" font-family="Arial" font-size="12.00" fill="#373526">created_at</text>
+<text xml:space="preserve" text-anchor="start" x="167.63" y="-549.9" font-family="Arial" font-size="12.00" fill="#373526">expires_at</text>
+</g>
+<!-- user_sessions&#45;&gt;users -->
+<g id="edge1" class="edge">
+<title>user_sessions&#45;&gt;users</title>
+<path fill="none" stroke="#807962" d="M278.6,-578.79C331.05,-573.85 391.93,-568.12 438.82,-563.7"/>
+<polygon fill="#807962" stroke="#807962" points="278.33,-575.3 268.7,-579.72 278.99,-582.27 278.33,-575.3"/>
+<text xml:space="preserve" text-anchor="middle" x="371.12" y="-574.02" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- audit_logs -->
+<g id="node8" class="node">
+<title>audit_logs</title>
+<path fill="#e7ecdf" stroke="#a8a18b" d="M99.37,-451.22C99.37,-451.22 228.42,-451.22 228.42,-451.22 234.42,-451.22 240.42,-457.22 240.42,-463.22 240.42,-463.22 240.42,-509.78 240.42,-509.78 240.42,-515.78 234.42,-521.78 228.42,-521.78 228.42,-521.78 99.37,-521.78 99.37,-521.78 93.37,-521.78 87.37,-515.78 87.37,-509.78 87.37,-509.78 87.37,-463.22 87.37,-463.22 87.37,-457.22 93.37,-451.22 99.37,-451.22"/>
+<text xml:space="preserve" text-anchor="middle" x="124.8" y="-482.9" font-family="Arial" font-size="12.00" fill="#373526">audit_logs</text>
+<polyline fill="none" stroke="#a8a18b" points="162.24,-451.22 162.24,-521.78"/>
+<text xml:space="preserve" text-anchor="start" x="172.32" y="-504.5" font-family="Arial" font-size="12.00" fill="#373526">PK id</text>
+<text xml:space="preserve" text-anchor="start" x="172.32" y="-490.1" font-family="Arial" font-size="12.00" fill="#373526">FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="172.32" y="-475.7" font-family="Arial" font-size="12.00" fill="#373526">event</text>
+<text xml:space="preserve" text-anchor="start" x="172.32" y="-461.3" font-family="Arial" font-size="12.00" fill="#373526">created_at</text>
+</g>
+<!-- audit_logs&#45;&gt;users -->
+<g id="edge2" class="edge">
+<title>audit_logs&#45;&gt;users</title>
+<path fill="none" stroke="#807962" d="M251.73,-503.85C309.06,-515.3 383.5,-530.17 438.64,-541.18"/>
+<polygon fill="#807962" stroke="#807962" points="252.48,-500.43 241.98,-501.9 251.11,-507.29 252.48,-500.43"/>
+<text xml:space="preserve" text-anchor="middle" x="371.12" y="-532.83" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- auth_limits -->
+<g id="node9" class="node">
+<title>auth_limits</title>
+<path fill="#ede9de" stroke="#a8a18b" d="M75.37,-657.42C75.37,-657.42 252.41,-657.42 252.41,-657.42 258.41,-657.42 264.41,-663.42 264.41,-669.42 264.41,-669.42 264.41,-701.58 264.41,-701.58 264.41,-707.58 258.41,-713.58 252.41,-713.58 252.41,-713.58 75.37,-713.58 75.37,-713.58 69.37,-713.58 63.37,-707.58 63.37,-701.58 63.37,-701.58 63.37,-669.42 63.37,-669.42 63.37,-663.42 69.37,-657.42 75.37,-657.42"/>
+<text xml:space="preserve" text-anchor="middle" x="102.13" y="-681.9" font-family="Arial" font-size="12.00" fill="#373526">auth_limits</text>
+<polyline fill="none" stroke="#a8a18b" points="140.89,-657.42 140.89,-713.58"/>
+<text xml:space="preserve" text-anchor="start" x="150.97" y="-696.3" font-family="Arial" font-size="12.00" fill="#373526">PK bucket · HMAC</text>
+<text xml:space="preserve" text-anchor="start" x="150.97" y="-681.9" font-family="Arial" font-size="12.00" fill="#373526">hits</text>
+<text xml:space="preserve" text-anchor="start" x="150.97" y="-667.5" font-family="Arial" font-size="12.00" fill="#373526">expires_at</text>
+</g>
+<!-- project_categories&#45;&gt;projects -->
+<g id="edge10" class="edge">
+<title>project_categories&#45;&gt;projects</title>
+<path fill="none" stroke="#807962" d="M1019.26,-911.99C1071.34,-907.37 1133.21,-901.89 1182.82,-897.49"/>
+<polygon fill="#807962" stroke="#807962" points="1192.64,-896.62 1183.08,-901.99 1188.87,-896.95 1182.68,-897.5 1182.68,-897.5 1182.68,-897.5 1188.87,-896.95 1182.28,-893.02 1192.64,-896.62"/>
+<text xml:space="preserve" text-anchor="middle" x="1150.8" y="-903.76" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- project_media -->
+<g id="node13" class="node">
+<title>project_media</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M1452.52,-854.22C1452.52,-854.22 1652.93,-854.22 1652.93,-854.22 1658.93,-854.22 1664.93,-860.22 1664.93,-866.22 1664.93,-866.22 1664.93,-912.78 1664.93,-912.78 1664.93,-918.78 1658.93,-924.78 1652.93,-924.78 1652.93,-924.78 1452.52,-924.78 1452.52,-924.78 1446.52,-924.78 1440.52,-918.78 1440.52,-912.78 1440.52,-912.78 1440.52,-866.22 1440.52,-866.22 1440.52,-860.22 1446.52,-854.22 1452.52,-854.22"/>
+<text xml:space="preserve" text-anchor="middle" x="1488.28" y="-885.9" font-family="Arial" font-size="12.00" fill="#373526">project_media</text>
+<polyline fill="none" stroke="#a8a18b" points="1536.05,-854.22 1536.05,-924.78"/>
+<text xml:space="preserve" text-anchor="start" x="1546.13" y="-907.5" font-family="Arial" font-size="12.00" fill="#373526">PK FK user_id</text>
+<text xml:space="preserve" text-anchor="start" x="1546.13" y="-893.1" font-family="Arial" font-size="12.00" fill="#373526">PK FK project_order</text>
+<text xml:space="preserve" text-anchor="start" x="1546.13" y="-878.7" font-family="Arial" font-size="12.00" fill="#373526">PK sort_order</text>
+<text xml:space="preserve" text-anchor="start" x="1546.13" y="-864.3" font-family="Arial" font-size="12.00" fill="#373526">image · JSON</text>
+</g>
+<!-- projects&#45;&gt;project_media -->
+<g id="edge11" class="edge">
+<title>projects&#45;&gt;project_media</title>
+<path fill="none" stroke="#807962" d="M1354.29,-889.5C1377.59,-889.5 1403.65,-889.5 1429,-889.5"/>
+<polygon fill="#807962" stroke="#807962" points="1438.97,-889.5 1428.97,-894 1435.19,-889.5 1428.97,-889.5 1428.97,-889.5 1428.97,-889.5 1435.19,-889.5 1428.97,-885 1438.97,-889.5"/>
+<text xml:space="preserve" text-anchor="middle" x="1397.18" y="-892.5" font-family="Arial" font-size="10.00" fill="#72532b"> 1 : N </text>
+</g>
+<!-- verification_codes -->
+<g id="node27" class="node">
+<title>verification_codes</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M12,-731.5C12,-731.5 315.79,-731.5 315.79,-731.5 321.79,-731.5 327.79,-737.5 327.79,-743.5 327.79,-743.5 327.79,-755.5 327.79,-755.5 327.79,-761.5 321.79,-767.5 315.79,-767.5 315.79,-767.5 12,-767.5 12,-767.5 6,-767.5 0,-761.5 0,-755.5 0,-755.5 0,-743.5 0,-743.5 0,-737.5 6,-731.5 12,-731.5"/>
+<text xml:space="preserve" text-anchor="middle" x="58.11" y="-746.22" font-family="Arial" font-size="12.00" fill="#373526">verification_codes</text>
+<polyline fill="none" stroke="#a8a18b" points="116.21,-732.14 116.21,-767.5"/>
+<text xml:space="preserve" text-anchor="middle" x="222" y="-746.22" font-family="Arial" font-size="12.00" fill="#373526">PK key · value · attempts · expires</text>
+</g>
+<!-- site_settings -->
+<g id="node28" class="node">
+<title>site_settings</title>
+<path fill="#ffffff" stroke="#a8a18b" d="M85.36,-785.5C85.36,-785.5 242.42,-785.5 242.42,-785.5 248.42,-785.5 254.42,-791.5 254.42,-797.5 254.42,-797.5 254.42,-809.5 254.42,-809.5 254.42,-815.5 248.42,-821.5 242.42,-821.5 242.42,-821.5 85.36,-821.5 85.36,-821.5 79.36,-821.5 73.36,-815.5 73.36,-809.5 73.36,-809.5 73.36,-797.5 73.36,-797.5 73.36,-791.5 79.36,-785.5 85.36,-785.5"/>
+<text xml:space="preserve" text-anchor="middle" x="116.79" y="-800.22" font-family="Arial" font-size="12.00" fill="#373526">site_settings</text>
+<polyline fill="none" stroke="#a8a18b" points="160.23,-786.14 160.23,-821.5"/>
+<text xml:space="preserve" text-anchor="middle" x="207.32" y="-800.22" font-family="Arial" font-size="12.00" fill="#373526">PK id · config</text>
+</g>
+</g>
+</svg>

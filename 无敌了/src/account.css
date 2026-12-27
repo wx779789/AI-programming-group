@@ -1,0 +1,154 @@
+@import '@fontsource/anton/latin-400.css';
+#account {
+*{box-sizing:border-box}
+&{color-scheme:dark;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#393628;color:#fff6e2;--gold:#ffd592}
+h1,h2,p{margin:0}
+main{min-height:100svh;display:grid;align-items:center;grid-template-columns:1fr min(410px,40vw);padding:82px 8vw 70px 6vw;position:relative;isolation:isolate}
+main:before,main:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+main:before{background:linear-gradient(0deg,#1b190fee 0%,#211d12ab 16%,transparent 49%,#2924142b 76%,#312b19a3),linear-gradient(90deg,#3833223d,#302b140c 34%,#282716c4 85%),url('./assets/account-room.webp') center 44%/cover}
+main:after{background:url('./assets/textures.png') left top/201% 201%;opacity:.22;mix-blend-mode:multiply}
+header,footer{position:absolute;left:6vw;right:6vw}
+header{top:4vh;display:flex;justify-content:space-between;align-items:center}
+header strong,h1{font-family:Anton,Impact,sans-serif;font-weight:400}
+header strong{font-size:28px}
+a,button{color:inherit;text-decoration:none;cursor:pointer;font:inherit;font-size:14px}
+button{background:none;border:0;padding:0}
+.guest{padding:9px 18px;border:1px solid #fff6e25e;border-radius:24px;background:#251c1066}
+button:disabled{opacity:.5;cursor:wait}
+button:hover:enabled,a:hover{color:var(--gold)}
+footer{bottom:3.5vh;color:#f6e8cdcc;font-size:12px;line-height:1.8}
+.greeting{position:absolute;left:6vw;bottom:13vh;text-shadow:0 2px 25px #211a1099}
+.greeting div,.bar{font-size:11px;font-weight:600;letter-spacing:.17em;color:var(--gold)}
+.greeting h1{font-size:clamp(56px,6.1vw,108px);line-height:1.04;letter-spacing:-.02em;margin:15px 0}
+.greeting p{letter-spacing:.07em}
+section{grid-column:2;background:linear-gradient(145deg,#413a2ad9,#1d1b14ee);border:1px solid #fff0c840;padding:clamp(24px,3vw,44px);border-radius:26px;box-shadow:0 26px 65px #18130547,inset 0 1px #ffefcc12;backdrop-filter:blur(22px);animation:panelEnter .44s ease-out}
+.bar,.row,.links{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bar small{font-size:11px;font-weight:400;letter-spacing:.04em;color:#ede0c4ba}
+h2{margin:16px 0 24px;font-size:clamp(26px,2.2vw,35px);letter-spacing:.035em}
+fieldset{padding:0;border:0;margin:0;display:grid;gap:15px;min-width:0}
+label,section p,.devices{font-size:14px;color:#f9edd6;line-height:1.6}
+input{font:inherit;color:inherit;accent-color:var(--gold)}
+input:not([type=checkbox]){display:block;margin-top:7px;width:100%;height:48px;border-radius:11px;border:1px solid #ffefcc3b;padding:0 13px;background:#15130855}
+input::placeholder{color:#dfd2b999}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+input[type=checkbox]{margin:0 4px 0 0;vertical-align:middle}
+.password{position:relative;display:block}
+.password input:not([type=checkbox]){padding-right:54px}
+.password button{position:absolute;top:0;bottom:0;right:12px;color:var(--gold);font-size:13px}
+.primary{background:#f7d493;border-radius:12px;color:#302412;font-weight:650;font-size:16px;padding:14px;position:relative}
+.primary:hover:enabled{color:#302412;background:#ffe1ad}
+.primary span{position:absolute;right:18px}
+code{display:block;padding:12px;word-break:break-all;border-radius:10px;background:#211e15;font-size:16px;line-height:1.7;user-select:all}
+.devices{max-height:30vh;overflow:auto}
+.devices .row{padding:10px 0;border-bottom:1px solid #fff2ce2a;font-size:12px}
+[role=status]:not(:empty){color:var(--gold);margin-top:16px;font-size:14px}
+@media(prefers-reduced-motion:reduce){section{animation:none}}
+@media(max-width:780px){
+  main{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:clamp(240px,35svh,380px) 6vw 88px}
+  main:before{background-position:9% top;background-image:linear-gradient(0deg,#29261b 33%,transparent 56%,#1b160f44),linear-gradient(90deg,#30261285,transparent 66%),url("./assets/account-room.webp");background-size:100% 100%,100% 100%,auto 68%;background-repeat:no-repeat;background-color:#29261b}
+  .greeting{position:absolute;left:6vw;top:13vh;bottom:auto;width:35%}
+  .greeting h1{font-size:clamp(28px,8.6vw,42px);margin:0}
+  .greeting div,.greeting p{display:none}
+  section{width:min(100%,410px)}
+  footer{bottom:20px}
+}
+
+&{position:fixed;inset:0;z-index:300;pointer-events:none;background:none;line-height:1.4}
+main{height:100%;overflow:auto;overscroll-behavior:contain;pointer-events:auto;transition:opacity .65s ease;min-height:0}
+main.leaving{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .65s,visibility 0s .65s}
+main.leaving section{transform:translateY(14px);transition:transform .6s}
+.providers{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+.providers button{cursor:not-allowed;border:1px solid #ffefcc55;border-radius:9px;padding:9px;opacity:.72;font-size:13px}
+.providers small{grid-column:span 2;color:#e8dabbb3;font-size:11px}
+.account-toggle{display:none;position:absolute;right:3%;bottom:24%;pointer-events:auto;border-radius:24px;padding:10px 17px;border:1px solid #fff5;background:#282219e8;color:#fff5db;font-weight:600}
+@media(max-height:760px) and (min-width:781px){
+ main{padding-block:64px 48px}
+ section{padding:23px}
+ header{top:12px}
+ footer{bottom:10px}
+}
+@media(max-width:780px){
+ main{justify-content:flex-start;padding-top:clamp(168px,28svh,320px)}
+ section{padding:20px}
+ fieldset{gap:12px}
+ h2{margin:9px 0 14px}
+ .account-toggle{bottom:132px}
+}
+@media(max-height:675px){footer{position:static;grid-column:2;margin-top:16px}}
+}
+body[data-live] #account main:before{background:linear-gradient(0deg,#17140bd9,transparent 48%,#312b1944),linear-gradient(90deg,#38332238,transparent 38%,#292615aa)}
+body[data-gate] :is(#trip,#app){display:none}
+body[data-gate] #root>:not(.actor-stage){visibility:hidden}
+body[data-world=room]:not([data-gate]) #account .account-toggle{display:block}
+@keyframes panelEnter{from{opacity:0;transform:translateY(9px)}}
+
+@media(prefers-reduced-motion:reduce){
+  #account main.leaving,#account main.leaving section{transition:none;transform:none}
+}
+#account .center-layer{position:fixed;inset:0;background:#181610aa;z-index:999;display:grid;place-items:center;pointer-events:auto;backdrop-filter:blur(12px)}
+#account .center-panel{width:min(94vw,660px);max-height:90svh;overflow:auto;overscroll-behavior:contain;padding:clamp(18px,4vw,38px);background:#302d24;color:#fff4dc;border-radius:22px;border:1px solid #b99f6b70;overflow-wrap:anywhere}
+#account .center-panel button,#account .quick button{border:1px solid #ebd6aa44;padding:9px 12px;border-radius:12px;margin:3px}
+#account .center-panel nav{margin:20px 0}
+#account .center-panel button[aria-pressed=true]{background:#ffe0a9;color:#302d24}
+#account .center-panel p{font-size:14px;line-height:1.7;margin:6px 0;color:#e3d4bc}
+#account .center-panel select{background:#413c31;color:inherit;padding:12px;border-radius:12px}
+#account .choices,#account .quick{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#account .choices label{display:flex;gap:6px;align-items:center}
+#account .center-panel [role=status]{color:#ffe59e;position:sticky;top:0;background:#302d24}
+#account .providers button:enabled{opacity:1;cursor:pointer}
+#account .center-panel fieldset{display:grid;gap:9px;min-width:0}
+#account .center-panel .visitor{min-height:0;padding:22px;border:1px solid #ffffff33}
+#account .center-panel .visitor p{color:inherit}
+#account main:has(.quick) section{max-height:80svh;overflow:auto}
+#account .portrait-chip{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;background:#fbda9d;color:#3a2e1e;border-radius:50%;margin-right:8px;overflow:hidden}
+#account .portrait-chip img{width:100%;height:100%;object-fit:cover}
+@media(min-width:800px){
+body:not(:has(.inspector:not([hidden]),.selection:not([hidden]))) #account .account-toggle:has(.portrait-chip){top:24px;bottom:auto}
+}
+#account .account-toggle:has(.portrait-chip){padding:7px 12px}
+body:has(.portrait-chip) #account .room-dock{right:calc(3% + 124px)}
+body[data-world=room]:not([data-gate]) #account .account-toggle{position:fixed;top:24px;right:26px;bottom:auto;display:flex;align-items:center;gap:8px;background:#241f17bd;height:46px;font-size:14px;padding:6px 14px 6px 9px}
+#account .portrait-chip{margin:0;width:30px;height:30px}
+#account .my-list{position:fixed;right:26px;top:80px;width:min(286px,90vw);padding:12px;pointer-events:auto;border-radius:22px;animation:myOpen .28s var(--curve-ui);max-height:calc(100svh - 90px);overflow:auto}
+#account .my-list>div{display:flex;align-items:center;gap:12px;padding:12px 10px 18px;overflow-wrap:anywhere}
+#account .my-list .portrait-chip{flex:none;width:42px;height:42px}
+#account .my-list small{display:block;color:#c8bda8;max-height:40px;overflow:hidden;margin-top:3px}
+#account .my-list hr{border:0;border-top:1px solid #fff2;margin:7px}
+body:not([data-world=room]) #account .my-list{display:none}
+@keyframes myOpen{from{opacity:0;transform:translateY(-7px)}}
+@media(max-width:760px){body[data-world=room]:not([data-gate]) #account .account-toggle{top:16px;right:16px}}
+#account main:is([data-screen=home],[data-screen=password],[data-screen=devices],[data-screen=close]){display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:20px;background:#211b1470;backdrop-filter:blur(12px)}
+#account main:is([data-screen=home],[data-screen=password],[data-screen=devices],[data-screen=close]) :is(header,footer,.greeting){display:none}
+#account main:is([data-screen=home],[data-screen=password],[data-screen=devices],[data-screen=close]) section{grid-column:1;width:min(100%,444px);padding:26px 30px;max-height:calc(100dvh - 44px);overflow:auto;background:linear-gradient(145deg,#373126f2,#221f19f7);border:1px solid #fff2}
+#account .account-back,#account .account-exit button{display:flex;align-items:center;gap:8px;color:#d2c3ac;font-size:13px}
+#account main[data-screen=home] h2{font-size:26px;margin:14px 0 18px}
+#account .identity-card{display:flex;align-items:center;gap:15px;margin-bottom:6px}
+#account .identity-card .portrait-chip{height:52px;width:52px;flex:none;font-size:22px}
+#account .identity-card strong{font-size:17px;overflow-wrap:anywhere}
+#account .identity-card small{display:block;color:#c3b7a2;margin-top:3px;overflow-wrap:anywhere}
+#account .identity-card>button{margin-left:auto;padding:9px;border-radius:12px;background:#fff1}
+#account .preferences{display:grid}
+#account .preferences small{font-size:12px;letter-spacing:.08em;color:#b8ad98;margin:14px 0 6px}
+#account .preferences button{display:flex;align-items:center;gap:14px;padding:11px 8px;border-radius:10px;transition:background .18s;font-size:15px}
+#account .preferences button:hover{background:#fff1}
+#account .preferences svg{color:#ebc98b;width:18px;height:18px;stroke-width:1.6}
+#account .preferences svg:last-child{margin-left:auto;opacity:.55;width:15px}
+#account .account-exit{border-top:1px solid #fff2;padding:17px 0 0}
+#account .account-exit button:last-child{color:#e5ac91}
+#account .edit-name{display:flex;align-items:end;gap:8px}
+#account .edit-name .primary{padding:12px;font-size:14px}
+#account .edit-name label{flex:1}
+#account .identity-card>div{min-width:0}
+#account .devices .row{gap:12px;padding:16px 0}
+#account .devices svg{color:#ebc98b;flex:none}
+#account .devices span{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+#account .devices time{display:block;color:#c4b7a3;font-size:12px;margin-top:4px}
+#account .devices b{color:#f2d69c;background:#ebc98b16;padding:4px 10px;border-radius:20px}
+#account .devices button{color:#ffbeac}
+#account .account-back:hover,#account .identity-card>button:hover{color:#ffe3a8}
+#account .preferences button:focus-visible,#account .my-list button:focus-visible{outline:2px solid #ebc98b}
+@media(max-width:600px){
+ #account main:is([data-screen=home],[data-screen=password],[data-screen=devices],[data-screen=close]){padding:12px;min-height:100dvh}
+ #account main:is([data-screen=home],[data-screen=password],[data-screen=devices],[data-screen=close]) section{padding:22px;max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+ #account .preferences button{min-height:46px}
+}

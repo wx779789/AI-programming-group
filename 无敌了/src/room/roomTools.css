@@ -1,0 +1,29 @@
+#account .room-dock{display:none;position:absolute;bottom:24%;right:calc(3% + 102px);padding:10px 16px;line-height:20px;pointer-events:auto;border:1px solid #fff4;border-radius:24px;color:#fff6de;background:#292318ec}
+body[data-world=room]:not([data-gate]) #account .room-dock{display:flex;align-items:center;gap:10px}
+#account .room-dock small{color:#ffd799}
+#account .room-dock[data-warning=true]{background:#763b21}
+#account .room-sheet{pointer-events:auto;position:fixed;inset:0 0 0 auto;margin:auto 2vw;width:min(404px,96vw);max-width:none;max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:24px;color:#fff4dc;background:linear-gradient(145deg,#423824f5,#211c14fa);box-shadow:0 18px 70px #150f085c;border:1px solid #ffdfaa55;border-radius:24px;backdrop-filter:blur(22px);font-size:14px}
+#account .room-sheet::backdrop{background:#140e0626}
+#account .room-sheet {
+ h2{margin:5px 0;font-size:26px}
+ h3{margin:6px 0 0;padding-top:16px;border-top:1px solid #fff2}
+ small,output,[role=status]{color:#f4cc91;font-size:12px}
+ .shelf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .shelf+ .shelf{margin-top:10px}
+ .shelf div{flex:1;overflow-wrap:anywhere}
+ button,.upload{display:inline-block;padding:8px 12px;background:#fff1;border:1px solid #fff2;border-radius:12px;color:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+ .upload input{display:none}
+ .shelf input{margin:0;height:38px;min-width:0;flex:1}
+ .setting{display:grid;grid-template-columns:60px 1fr 54px;align-items:center;gap:8px}
+ .setting input{width:100%;height:auto;padding:0;margin:0}
+ output{text-align:right}
+ .revision{margin:0;border-top:1px solid #fff1;padding-top:8px}
+ [role=alert],.warning{color:#ffceaa;margin-block:12px}
+ .warning button{margin:10px 6px 0 0}
+}
+@media(max-width:780px){#account .room-dock{bottom:132px;padding-inline:10px}}
+
+body[data-mode=edit] #account :is(.room-dock,.account-toggle){bottom:54px}
+body[data-mode=edit] #account .room-dock{right:50%}
+body[data-mode=edit] #account .account-toggle{right:auto;left:51%}
+#app .field input[type=color]{padding:3px;height:33px;cursor:pointer}

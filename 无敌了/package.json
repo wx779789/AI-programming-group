@@ -1,0 +1,38 @@
+{
+  "name": "room-resume",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "scripts": {
+    "start": "vite --host 127.0.0.1 --port 5188 --open \"/?resume#resume\"",
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test tests/*.test.mjs",
+    "test:accounts": "node tests/accounts.e2e.mjs",
+    "test:archive": "node tests/archive.e2e.mjs",
+    "test:resume": "node tests/resume.e2e.mjs",
+    "test:lobby": "node tests/lobby.e2e.mjs",
+    "test:guest": "node tests/guest.e2e.mjs",
+    "test:share": "node tests/share.e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "5.3.1",
+    "gsap": "3.15.1",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  }
+}

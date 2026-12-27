@@ -1,0 +1,12 @@
+digraph flow {
+ graph [bgcolor="#faf7ef",pad=.4,ranksep=.55]
+ node [style="rounded,filled",shape=box,fillcolor="#ffe6b8",color="#856844",fontname="Arial"]
+ edge [color="#75674a",fontname="Arial"]
+ "React editor" -> "PUT /me/resume" -> "Check session + CSRF + revision"
+ "Check session + CSRF + revision" -> "409 · keep draft" [label="stale"]
+ "Check session + CSRF + revision" -> "MySQL · draft transaction" [label="valid"]
+ "MySQL · draft transaction" -> "Preview selected fields" -> "Publish snapshot"
+ "Visitor" -> "Check visibility / link / grant" -> "Published fields only"
+ "Publish snapshot" -> "Published fields only"
+ "Check visibility / link / grant" -> "404" [label="denied"]
+}

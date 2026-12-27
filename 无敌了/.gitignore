@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.preview/
+*.tsbuildinfo
+
+.env*.local
+
+# 全栈开发本机资料
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.sqlite*
+*.db
+*.pem
+*.key
+storage/
+backend/.runtime/
