@@ -127,7 +127,11 @@ const QBAN_CLIPS:Record<string,string>={front:'待机',up:'待机',down:'待机'
 export function qbanActor(root:T.Group):Actor|null{
   const clips=(root.userData.animations??[]) as T.AnimationClip[]
   let hasHips=false;root.traverse(n=>{if(n.name.includes('Hips'))hasHips=true});if(!clips.length||!hasHips)return null
-  root.traverse(node=>{if(node instanceof T.SkinnedMesh){node.frustumCulled=false;node.castShadow=node.receiveShadow=true}})
+  root.traverse(node=>{if(node instanceof T.SkinnedMesh){node.frustumCulled=false;node.castShadow=node.receiveShadow=true;
+    const mats=Array.isArray(node.material)?node.material:[node.material];
+    for(const mat of mats){const m=mat as T.MeshStandardMaterial;if(m.map){m.map.colorSpace=T.SRGBColorSpace;m.color.set('#ffffff');m.roughness=.85;m.metalness=0;m.needsUpdate=true}}}})
+  const bbox=new T.Box3().setFromObject(root);const h=bbox.max.y-bbox.min.y;
+  if(h>0)root.scale.multiplyScalar(1.70/h)
   const mixer=new T.AnimationMixer(root)
   const actions=new Map(clips.map(c=>[c.name,mixer.clipAction(c)]))
   let current:T.AnimationAction|undefined,currentName='',lastTime=0,gestureUntil=0
