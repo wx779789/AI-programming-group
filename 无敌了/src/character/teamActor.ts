@@ -13,12 +13,12 @@ import type { Arm } from './poses'
 export async function loadModel(signal:AbortSignal){
 
   try {
-    const response=await fetch(import.meta.env.BASE_URL+'models/f2516649.glb',{
+    const response=await fetch(import.meta.env.BASE_URL+'models/qban.glb',{
       cache:'no-cache',
       signal:AbortSignal.any([AbortSignal.timeout(15000),signal]),
     })
     if(!response.ok)throw Error('HTTP '+response.status)
-    const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await response.arrayBuffer(),'')
+    const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await response.arrayBuffer(),'');const scene=gltf.scene;scene.userData.animations=gltf.animations
     if(!signal.aborted)return scene
     releaseModel(scene,true)
   } catch(error) {
@@ -123,7 +123,43 @@ function bindArm(upper:T.Bone,lower:T.Bone,hand:T.Bone,side:number,skin:T.Object
   }
 }
 
+const QBAN_CLIPS:Record<string,string>={front:'待机',up:'待机',down:'待机',left:'打招呼',right:'打招呼',present:'打招呼',seated:'待机',gallery:'挥手跳舞',float:'兴奋'}
+export function qbanActor(root:T.Group):Actor|null{
+  const clips=(root.userData.animations??[]) as T.AnimationClip[]
+  if(!clips.length||!root.getObjectByName('mixamorig:Hips'))return null
+  root.traverse(node=>{if(node instanceof T.SkinnedMesh){node.frustumCulled=false;node.castShadow=node.receiveShadow=true}})
+  const mixer=new T.AnimationMixer(root)
+  const actions=new Map(clips.map(c=>[c.name,mixer.clipAction(c)]))
+  let current:T.AnimationAction|undefined,currentName='',lastTime=0,gestureUntil=0
+  const play=(name:string)=>{
+    if(name===currentName)return
+    const next=actions.get(name);if(!next)return
+    next.enabled=true;next.reset();next.setLoop(T.LoopRepeat,Infinity);next.play()
+    if(current&&current!==next)next.crossFadeFrom(current,.28,true)
+    current=next;currentName=name
+  }
+  play('待机')
+  const onGesture=(e:Event)=>{const name=(e as CustomEvent<string>).detail;if(actions.has(name)){gestureUntil=performance.now()+6000;currentName='';play(name);window.dispatchEvent(new CustomEvent('qban-action-name',{detail:name}))}}
+  window.addEventListener('qban-gesture-action',onGesture)
+  const lastPos=new T.Vector3();let hasPos=false,walkUntil=0
+  return {
+    root,
+    apply(_pose,motion){
+      const dt=Math.min(.05,Math.max(0,motion.timeSeconds-lastTime));lastTime=motion.timeSeconds
+      const pos=new T.Vector3();root.getWorldPosition(pos)
+      if(hasPos&&pos.distanceTo(lastPos)>.004)walkUntil=performance.now()+350
+      lastPos.copy(pos);hasPos=true
+      if(performance.now()<gestureUntil){/* 手势动作优先 */}
+      else if(performance.now()<walkUntil)play('走路')
+      else play(QBAN_CLIPS[motion.target]??'待机')
+      mixer.update(dt||1/60)
+    },
+    dispose:()=>{window.removeEventListener('qban-gesture-action',onGesture);mixer.stopAllAction();releaseModel(root)},
+  }
+}
+
 export function teamActor(root:T.Group):Actor|null{
+  const qban=qbanActor(root);if(qban)return qban
   try {
     const bone=(name:string)=>{
       const node=root.getObjectByName(name)
