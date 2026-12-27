@@ -8,7 +8,7 @@ export class Walker {
   /** Last actual movement direction, used by the visible avatar to face where it walks. */
   facingYaw=-Math.PI/2;
   private data: RoomData;
-  private keys=new Set<string>();
+  keys=new Set<string>();
   private bounds: {minX:number;maxX:number;minZ:number;maxZ:number}|null=null;
   private obstacles: {x:number;z:number;r:number}[]=[];
   constructor(data: RoomData) { this.data=data; }
