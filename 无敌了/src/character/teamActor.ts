@@ -126,7 +126,7 @@ function bindArm(upper:T.Bone,lower:T.Bone,hand:T.Bone,side:number,skin:T.Object
 const QBAN_CLIPS:Record<string,string>={front:'待机',up:'待机',down:'待机',left:'打招呼',right:'打招呼',present:'打招呼',seated:'待机',gallery:'挥手跳舞',float:'兴奋'}
 export function qbanActor(root:T.Group):Actor|null{
   const clips=(root.userData.animations??[]) as T.AnimationClip[]
-  if(!clips.length||!root.getObjectByName('mixamorig:Hips'))return null
+  let hasHips=false;root.traverse(n=>{if(n.name.includes('Hips'))hasHips=true});if(!clips.length||!hasHips)return null
   root.traverse(node=>{if(node instanceof T.SkinnedMesh){node.frustumCulled=false;node.castShadow=node.receiveShadow=true}})
   const mixer=new T.AnimationMixer(root)
   const actions=new Map(clips.map(c=>[c.name,mixer.clipAction(c)]))
