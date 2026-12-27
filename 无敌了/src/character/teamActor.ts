@@ -13,6 +13,11 @@ import type { Arm } from './poses'
 export async function loadModel(signal:AbortSignal){
 
   try {
+    const loadOne=async(name:string)=>{const r=await fetch(import.meta.env.BASE_URL+'models/'+name,{cache:'no-cache',signal:AbortSignal.any([AbortSignal.timeout(20000),signal])});if(!r.ok)throw Error('HTTP '+r.status);const g=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await r.arrayBuffer(),'');g.scene.userData.animations=g.animations;return g.scene}
+    const [qbanScene,origScene]=await Promise.all([loadOne('qban.glb'),loadOne('f2516649.glb')])
+    const group=new T.Group();qbanScene.name='QbanRoot';origScene.name='OrigRoot';group.add(qbanScene,origScene)
+    if(!signal.aborted)return group
+    releaseModel(group,true);return null
     const response=await fetch(import.meta.env.BASE_URL+'models/qban.glb',{
       cache:'no-cache',
       signal:AbortSignal.any([AbortSignal.timeout(15000),signal]),
@@ -163,6 +168,19 @@ export function qbanActor(root:T.Group):Actor|null{
 }
 
 export function teamActor(root:T.Group):Actor|null{
+  const qbanRoot=root.getObjectByName('QbanRoot') as T.Group|undefined
+  const origRoot=root.getObjectByName('OrigRoot') as T.Group|undefined
+  if(qbanRoot&&origRoot){
+    const qban=qbanActor(qbanRoot);const orig=teamActor(origRoot)
+    if(qban&&orig){
+      return {root,blink:orig.blink,framing:orig.framing,dispose:orig.dispose,
+        apply(pose,motion){
+          const inRoom=document.body.dataset.world==='room'||document.body.dataset.world==='fall'
+          qbanRoot.visible=inRoom;origRoot.visible=!inRoom
+          if(inRoom)qban.apply(pose,motion);else orig.apply(pose,motion)
+        }}
+    }
+  }
   const qban=qbanActor(root);if(qban)return qban
   try {
     const bone=(name:string)=>{
