@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手势控制人物 · 动作切换</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: #0f1220;
+    color: #e6e8f0;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #scene { flex: 1; position: relative; }
+  #scene canvas { display: block; }
+
+  /* 摄像头小窗 */
+  #cam-wrap {
+    position: absolute; top: 16px; right: 16px;
+    width: 220px; border-radius: 12px; overflow: hidden;
+    border: 2px solid #3a3f5c; background: #000;
+  }
+  #cam { width: 100%; display: block; transform: scaleX(-1); }
+  #cam-tip {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,.6); padding: 4px 8px; font-size: 11px;
+    text-align: center;
+  }
+
+  /* 左侧提示面板 */
+  #panel {
+    position: absolute; top: 16px; left: 16px;
+    background: rgba(20,23,40,.85); border: 1px solid #3a3f5c;
+    border-radius: 12px; padding: 16px; font-size: 13px;
+    line-height: 1.7; max-width: 240px;
+  }
+  #panel h3 { font-size: 15px; margin-bottom: 8px; color: #7cd6ff; }
+  #panel .state { font-weight: bold; color: #ffd479; }
+  #panel button {
+    margin-top: 12px; padding: 8px 16px; border: none; border-radius: 8px;
+    background: #4a9eff; color: #fff; cursor: pointer; font-size: 14px;
+    display: block; width: 100%;
+  }
+  #panel button.off { background: #e04a4a; }
+
+  /* 动作切换按钮组 */
+  #actions { margin-top: 12px; }
+  #actions .label { font-size: 11px; color: #9aa; margin-bottom: 6px; }
+  #actions .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  #actions .act {
+    flex: 1 1 auto; min-width: 70px; padding: 6px 4px;
+    border: 1px solid #3a3f5c; border-radius: 6px;
+    background: #1a1e33; color: #c6cadf; cursor: pointer; font-size: 12px;
+  }
+  #actions .act.active { background: #4a9eff; color: #fff; border-color: #4a9eff; }
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div id="panel">
+    <h3>🖐 手势控制人物</h3>
+    <div>状态：<span class="state" id="state">加载中…</span></div>
+    <div id="gesture-name">—</div>
+    <div id="debug-info" style="margin-top:6px;font-size:10px;color:#9aa;line-height:1.5"></div>
+    <hr style="border-color:#3a3f5c;margin:10px 0">
+    <div style="margin-top:4px;font-size:12px;color:#7cd6ff">🖐 手势与键盘数字一致：<br>1根=1待机 2根=2走路 3根=3跳跃<br>4根=4挥手跳舞 5根=5打招呼<br>双手张开=6兴奋 双手握拳=7起身</div>
+    <div id="actions"><div class="label">动作（也可按键盘 1-7）</div><div class="row" id="action-row"></div></div>
+    <button id="btn">开启摄像头</button>
+  </div>
+
+  <div id="cam-wrap">
+    <video id="cam" autoplay playsinline muted></video>
+    <div id="cam-tip">摄像头预览</div>
+  </div>
+</div>
+
+<!-- Three.js：已随包附带在 vendor/，离线可用 -->
+<script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+</script>
+
+<!-- MediaPipe Hands（联网时从 CDN 加载；断网时手势不可用，但键盘 1-7 仍可切动作） -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ========== 1. 搭场景 ==========
+const container = document.getElementById('scene');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1e33);  // 明确背景色，避免黑屏误判
+
+const W = () => container.clientWidth || window.innerWidth;
+const H = () => container.clientHeight || window.innerHeight;
+const camera = new THREE.PerspectiveCamera(60, W()/H(), 0.1, 100);
+camera.position.set(0, 1.5, 5.5);
+camera.lookAt(0, 1.2, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(W(), H());
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+container.insertBefore(renderer.domElement, container.firstChild);
+
+// 窗口变化时自适应
+window.addEventListener('resize', () => {
+  camera.aspect = W()/H();
+  camera.updateProjectionMatrix();
+  renderer.setSize(W(), H());
+});
+
+// 灯光
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const dir = new THREE.DirectionalLight(0xffffff, 1.4);
+dir.position.set(2, 3, 4);
+dir.castShadow = true;
+scene.add(dir);
+
+// 网格地面参考
+const grid = new THREE.GridHelper(8, 20, 0x3a3f5c, 0x242842);
+grid.position.y = 0;  // 人物脚底在 Y=0，地面网格与脚底对齐
+scene.add(grid);
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(8, 8),
+  new THREE.ShadowMaterial({ opacity: 0.25 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0.001;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ========== 2. 人物（加载全部 7 个动作，固定大小、居中）==========
+let character = null;
+let mixer = null;
+let charPivot = null;   // 旋转包裹层，确保整个人整体转
+
+// 7 个动作定义（全部动作已合并到一个模型文件里）
+// 模型：qban_7动作.glb —— 你的 q版全身模型 + 65根骨骼 + 7个动作动画
+const MODEL_FILE = 'models/qban_7动作.glb';
+const ACTIONS = [
+  { name: '待机',   clip: '待机' },
+  { name: '走路',   clip: '走路' },
+  { name: '跳跃',   clip: '跳跃' },
+  { name: '挥手跳舞', clip: '挥手跳舞' },
+  { name: '打招呼', clip: '打招呼' },
+  { name: '兴奋',   clip: '兴奋' },
+  { name: '起身',   clip: '起身' },
+];
+
+const loadedClips = new Map();  // 动作名 -> 已加载的 AnimationClip
+const currentAction = { name: '', action: null };
+let introCancelled = false;
+let returnTimer = null;
+const ONCE_ACTIONS = new Set(['跳跃', '起身']);  // 播完自动回待机，其余循环
+let firstModelScale = null;     // 第一次加载时算好的缩放，锁定不变
+let firstModelPosY = null;      // 第一次算好的落地位置
+
+const loader = new GLTFLoader();
+
+function switchAction(name, fromUser = false) {
+  const clip = loadedClips.get(name);
+  if (!clip || !mixer) return;
+  if (fromUser) introCancelled = true;
+  if (currentAction.name === name && currentAction.action?.isRunning()) return;
+  if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; }
+
+  const prev = currentAction.action;
+  const act = mixer.clipAction(clip);
+  act.reset();
+  act.enabled = true;
+  if (ONCE_ACTIONS.has(name)) {
+    act.setLoop(THREE.LoopOnce, 1);
+    act.clampWhenFinished = true;
+    returnTimer = setTimeout(() => {
+      if (currentAction.name === name) switchAction('待机');
+    }, clip.duration * 1000 + 250);
+  } else {
+    act.setLoop(THREE.LoopRepeat, Infinity);
+  }
+  act.fadeIn(0.2).play();
+  if (prev && prev !== act) prev.fadeOut(0.2);
+  currentAction.name = name;
+  currentAction.action = act;
+
+  const gname = document.getElementById('gesture-name');
+  if (gname) gname.textContent = '🎬 ' + name;
+  document.querySelectorAll('#action-row .act').forEach(b =>
+    b.classList.toggle('active', b.dataset.action === name));
+}
+
+// 生成动作按钮
+const actionRow = document.getElementById('action-row');
+ACTIONS.forEach((a, i) => {
+  const b = document.createElement('button');
+  b.className = 'act';
+  b.dataset.action = a.name;
+  b.textContent = `${i + 1} ${a.name}`;
+  b.addEventListener('click', () => switchAction(a.name, true));
+  actionRow.appendChild(b);
+});
+
+// 开场序列：先播"打招呼"，播完自动切"待机"
+function playIntroSequence() {
+  // 等"打招呼"动作加载完成
+  const waitForClip = () => {
+    const greetClip = loadedClips.get('打招呼');
+    if (greetClip) {
+      switchAction('打招呼');
+      // 播完一遍后自动切到待机
+      const greetAct = currentAction.action;
+      const duration = greetClip.duration || 3;
+      setTimeout(() => {
+        if (!introCancelled && currentAction.name === '打招呼') {
+          switchAction('待机');
+          document.getElementById('state').textContent = '等待手势命令';
+        }
+      }, duration * 1000);
+    } else {
+      // 还没加载完，稍后再试
+      setTimeout(waitForClip, 200);
+    }
+  };
+  waitForClip();
+}
+
+// 加载单一模型（含全部 7 个动作），从里面提取所有动画 clip
+function loadBaseModel() {
+  loader.load(MODEL_FILE, (gltf) => {
+    character = gltf.scene;
+
+    // 计算包围盒（用原始 T-pose，动画还没播）
+    character.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(character);
+    const size = box.getSize(new THREE.Vector3());
+    const h = size.y || 1;
+    console.log('原始模型高度:', h, '包围盒:', box.min.toArray(), box.max.toArray());
+
+    // 缩放到固定高度 3.2
+    firstModelScale = 3.2 / h;
+    character.scale.setScalar(firstModelScale);
+
+    // 缩放后重新算包围盒，精确居中
+    character.updateMatrixWorld(true);
+    box.setFromObject(character);
+    const center = box.getCenter(new THREE.Vector3());
+    const scaledSize = box.getSize(new THREE.Vector3());
+
+    // 用 charPivot 包裹，把模型中心移到原点，脚底对齐 Y=0
+    charPivot = new THREE.Group();
+    charPivot.add(character);
+    // character 相对 pivot 偏移：让模型中心落到 pivot 原点
+    character.position.set(-center.x, -box.min.y, -center.z);
+    charPivot.position.set(0, 0, 0);
+    scene.add(charPivot);
+
+    // 相机：用包围球半径自动框住整个模型，保证一定在画面里
+    const radius = Math.max(scaledSize.x, scaledSize.y, scaledSize.z) / 2;
+    const targetY = scaledSize.y / 2;         // 模型中心高度
+    const dist = radius / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.3;
+    camera.position.set(0, targetY, Math.max(dist, 4));
+    camera.lookAt(0, targetY, 0);
+    camera.near = dist / 100;
+    camera.updateProjectionMatrix();
+    console.log('相机对准 Y=', targetY, '距离=', camera.position.z, '缩放=', firstModelScale);
+
+    // 建立 mixer，提取动画 clip
+    mixer = new THREE.AnimationMixer(character);
+    const allClips = gltf.animations || [];
+    console.log('模型动画 clip 列表:', allClips.map(c => c.name));
+    const clipMap = new Map();
+    allClips.forEach(c => clipMap.set(c.name, c));
+    ACTIONS.forEach(a => {
+      const clip = clipMap.get(a.clip);
+      if (clip) loadedClips.set(a.name, clip);
+      else console.warn('未找到 clip:', a.clip);
+    });
+    console.log('已加载动作:', [...loadedClips.keys()]);
+
+    // 默认播待机
+    switchAction('待机');
+    document.getElementById('state').textContent = '人物已就绪';
+
+    // 调试输出
+    let vcount = 0;
+    character.traverse(o => { if (o.isMesh) vcount += o.geometry.attributes.position.count; });
+    console.log('模型顶点总数:', vcount);
+
+    // 实时调试信息到面板
+    const dbg = document.getElementById('debug-info');
+    const showDbg = () => {
+      if (!character) return;
+      const b = new THREE.Box3().setFromObject(character);
+      const c = b.getCenter(new THREE.Vector3());
+      dbg.textContent =
+        '包围盒高度: ' + (b.max.y - b.min.y).toFixed(2) +
+        '\n中心Y: ' + c.y.toFixed(2) +
+        '\nscale: ' + character.scale.x.toFixed(2) +
+        '\n顶点: ' + vcount;
+    };
+    showDbg();
+    setInterval(showDbg, 1000);
+
+    // 开场：先播"打招呼"，播完自动切"待机"
+    playIntroSequence();
+  }, undefined, (err) => { console.error('模型加载失败:', err); document.getElementById('state').textContent = '模型加载失败，请用 localhost 打开并确认 models 文件夹完整'; });
+}
+
+// 键盘数字键 1-7 切换动作
+window.addEventListener('keydown', (e) => {
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= ACTIONS.length) {
+    switchAction(ACTIONS[n - 1].name, true);
+  }
+});
+
+loadBaseModel();
+// ========== 3. 动画循环 ==========
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+
+  if (mixer) mixer.update(dt);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ========== 4. 手指计数检测（手势切换动作）==========
+// 手势与键盘统一映射（数字相同 = 动作相同）：
+//   1根→1待机 2根→2走路 3根→3跳跃 4根→4挥手跳舞 5根→5打招呼
+//   双手张开→6兴奋 双手握拳→7起身；单手握拳不触发，避免误触
+const fingerState = {
+  lastCount: -1,       // 上次识别到的手指数量
+  stableFrames: 0,     // 连续稳定帧数（防抖）
+};
+
+// 判断一根手指是否"伸出"
+// 指尖(8,12,16,20) 到 手腕(0) 的距离 远大于 该手指近端关节(5,9,13,17) 到手腕距离 → 伸出
+function isFingerExtended(lm, tipIdx, pipIdx) {
+  const wrist = lm[0];
+  const tip = lm[tipIdx];
+  const pip = lm[pipIdx];
+  const tipDist = Math.hypot(tip.x - wrist.x, tip.y - wrist.y);
+  const pipDist = Math.hypot(pip.x - wrist.x, pip.y - wrist.y);
+  return tipDist > pipDist * 1.2;
+}
+
+function countExtendedFingers(lm) {
+  // 拇指：指尖(4) 到 小指近端(17) 距离 vs 拇指近端(2) 到小指近端距离
+  const thumbTip = lm[4], thumbIp = lm[2];
+  const ref = lm[17];
+  const thumbTipDist = Math.hypot(thumbTip.x - ref.x, thumbTip.y - ref.y);
+  const thumbIpDist = Math.hypot(thumbIp.x - ref.x, thumbIp.y - ref.y);
+  let count = 0;
+  if (thumbTipDist > thumbIpDist * 1.2) count++;   // 拇指
+  if (isFingerExtended(lm, 8, 5)) count++;   // 食指
+  if (isFingerExtended(lm, 12, 9)) count++;  // 中指
+  if (isFingerExtended(lm, 16, 13)) count++; // 无名指
+  if (isFingerExtended(lm, 20, 17)) count++; // 小指
+  return count;
+}
+
+function detectFingerAction(handsLm) {
+  const counts = handsLm.map(countExtendedFingers);
+  let targetAction = null;
+  let label = '';
+  if (counts.length >= 2) {
+    if (counts.every((c) => c === 5)) { targetAction = 6; label = '双手张开'; }
+    else if (counts.every((c) => c === 0)) { targetAction = 7; label = '双手握拳'; }
+  } else if (counts.length === 1 && counts[0] >= 1 && counts[0] <= 5) {
+    targetAction = counts[0];
+    label = counts[0] + ' 根手指';
+  }
+  if (targetAction === null) {
+    fingerState.lastCount = -1;
+    fingerState.stableFrames = 0;
+    return;
+  }
+  document.getElementById('state').textContent =
+    '识别到手势：' + label + ' → ' + targetAction + ' ' + ACTIONS[targetAction - 1].name;
+  // 防抖：连续 3 帧相同才切换
+  if (targetAction === fingerState.lastCount) {
+    fingerState.stableFrames++;
+    if (fingerState.stableFrames === 3) {
+      switchAction(ACTIONS[targetAction - 1].name, true);
+      fingerState.stableFrames = 0;
+    }
+  } else {
+    fingerState.lastCount = targetAction;
+    fingerState.stableFrames = 1;
+  }
+}
+
+// ========== 5. 初始化 MediaPipe Hands ==========
+// 与互动网页版保持一致：点击后立刻请求摄像头，并直接复用拿到的视频流，
+// 不再二次请求（旧写法会把第一次拿到的流丢掉、再请求一遍，容易卡住或占着摄像头关不掉）。
+const video = document.getElementById('cam');
+const btn = document.getElementById('btn');
+let running = false;
+let stream = null;
+let hands = null;
+let frameLoopId = null;
+let sendingFrame = false;
+
+function initHands() {
+  if (hands) return hands;
+  hands = new Hands({
+    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+  });
+  hands.setOptions({
+    maxNumHands: 2,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.6,
+    minTrackingConfidence: 0.5
+  });
+  hands.onResults((results) => {
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+      detectFingerAction(results.multiHandLandmarks);   // 手势切换动作（支持双手）
+    } else {
+      // 没识别到手：保持当前动作，不打断键盘/按钮选好的动作
+      fingerState.lastCount = -1;
+      fingerState.stableFrames = 0;
+      document.getElementById('state').textContent = '等待识别手…（当前动作保持）';
+    }
+  });
+  return hands;
+}
+
+async function frameLoop() {
+  if (!running) return;
+  if (video.readyState >= 2 && !sendingFrame) {
+    sendingFrame = true;
+    try { await hands.send({ image: video }); } catch (e) { /* 单帧失败不中断识别 */ }
+    sendingFrame = false;
+  }
+  frameLoopId = requestAnimationFrame(frameLoop);
+}
+
+function stopCamera() {
+  running = false;
+  if (frameLoopId) cancelAnimationFrame(frameLoopId);
+  frameLoopId = null;
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null;
+  video.srcObject = null;
+  btn.textContent = '开启摄像头';
+  btn.classList.remove('off');
+  document.getElementById('state').textContent = '摄像头已关闭（键盘/按钮仍可切动作）';
+}
+
+btn.addEventListener('click', async () => {
+  if (running) { stopCamera(); return; }
+  if (typeof Hands === 'undefined') {
+    alert('手势识别库（MediaPipe）没加载成功：\n本页需要联网才能开启摄像头手势；\n断网时请直接用键盘 1-7 切换动作。');
+    return;
+  }
+  try {
+    // 点击后立刻请求摄像头权限，不等其他东西加载
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 } }
+      });
+    } catch (e) {
+      if (e.name !== 'OverconstrainedError') throw e;
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+    initHands();
+    running = true;
+    btn.textContent = '关闭摄像头';
+    btn.classList.add('off');
+    document.getElementById('state').textContent = '等待识别手…';
+    frameLoop();
+  } catch (e) {
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+    const hints = {
+      NotAllowedError: '摄像头权限被拒绝了，请在浏览器地址栏的权限设置里允许摄像头后再试。',
+      NotFoundError: '没找到摄像头设备。',
+      NotReadableError: '摄像头正被其他程序占用，先关掉占用它的程序再试。'
+    };
+    alert('摄像头开启失败：' + (hints[e.name] || e.message) +
+      '\n\n注意：必须用 localhost 或 https 打开，不能双击 file:// 打开。');
+  }
+});
+</script>
+</body>
+</html>
