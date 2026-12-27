@@ -316,12 +316,15 @@ async function capture(){
   ui.syncPointer()
  }finally{requesting=false}
 }
-renderer.domElement.addEventListener('pointerdown',e=>{
+window.addEventListener('pointerdown',e=>{
  if(!enabled||e.button!==0)return;
  if(mode!=='edit'){
+  const t=e.target as HTMLElement;
+  if(t.closest('button,a,input,select,textarea,[role="button"]'))return;
   if(e.isPrimary && e.pointerType==='mouse')void capture()
   return
  }
+ if(e.target!==renderer.domElement)return;
  if(!editUnlocked||e.button!==0)return;
  down=[e.clientX,e.clientY];setRay(e.clientX,e.clientY);
  const hit=room.pickTarget(ray);

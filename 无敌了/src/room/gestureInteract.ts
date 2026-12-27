@@ -3,9 +3,9 @@ const NAMES = ['待机', '走路', '跳跃', '挥手跳舞', '打招呼'];
 export function installGestureInteract() {
   const btn = document.createElement('button');
   btn.textContent = '🖐 开启人物互动';
-  btn.style.cssText = 'position:fixed;left:18px;bottom:110px;z-index:56;padding:12px 22px;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
+  btn.style.cssText = 'display:block;width:calc(100% - 16px);margin:6px 8px;padding:10px 14px;text-align:left;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
   const panel = document.createElement('div');
-  panel.style.cssText = 'position:fixed;left:18px;bottom:170px;z-index:56;display:none;background:rgba(20,16,10,.88);color:#fff6e2;border-radius:14px;padding:12px;font-family:sans-serif;font-size:13px;max-width:260px';
+  panel.style.cssText = 'position:fixed;left:18px;bottom:110px;z-index:56;display:none;background:rgba(20,16,10,.88);color:#fff6e2;border-radius:14px;padding:12px;font-family:sans-serif;font-size:13px;max-width:260px';
   const status = document.createElement('div');
   status.textContent = '手势：1指待机 · 2走路 · 3跳跃 · 4挥手跳舞 · 5打招呼 · 双手张开兴奋 · 双手握拳起身';
   const video = document.createElement('video');
@@ -21,7 +21,15 @@ export function installGestureInteract() {
     actionBtns.appendChild(b);
   }
   panel.append(status, video, actionBtns);
-  document.body.append(btn, panel);
+  document.body.append(panel);
+  const placeBtn = () => {
+    const items = [...document.querySelectorAll('button,li,div,a')];
+    const third = items.find(el => el.textContent?.trim() === '第三人称' || el.textContent?.includes('第三人称'));
+    if (third?.parentElement && btn.parentElement !== third.parentElement) third.after(btn);
+    else if (!btn.parentElement) document.body.appendChild(btn);
+  };
+  placeBtn();
+  setInterval(placeBtn, 1500);
   let stream: MediaStream | null = null;
   let raf = 0;
   let lastFire = 0;
