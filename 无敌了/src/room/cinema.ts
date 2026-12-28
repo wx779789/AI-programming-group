@@ -4,7 +4,9 @@ import {watchIntro} from '../character/gaze'
 import type { lightPass } from '../character/lightPass'
 import {arrivalAt,notice,orbitEnd} from './arrival'
 import {studio} from './main'
-import {landing,performanceAt,ease,dir,cushion,scale,standing,surface,stride,type Landing} from './motion'
+import {strideLength} from '../character/gait'
+import type {Playback} from '../character/native'
+import {impactBlink,landing,performanceAt,ease,dir,cushion,scale,standing,surface,type Landing} from './motion'
 import {poses,mixPose,type Pose} from '../character/poses'
 import type {Actor} from '../character/adapter'
 import type {AvatarPose} from './avatar/adapter'
@@ -165,7 +167,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  body.append(hud)
  const el=(id:string)=>hud.querySelector<HTMLElement>('#'+id)!
  const slider=el('time') as HTMLInputElement
- let state:State='room',time=0,clock=0,phase=0,amp=0,focus=0,zoom=0,closing=false,freeze=false,rate=1
+ let state:State='room',time=0,clock=0,phase=0,gaitRun=0,amp=0,focus=0,zoom=0,closing=false,freeze=false,rate=1
  let dest=landing(home),seat:Landing|undefined,bed:Furniture|undefined,amount=0
  let approachAngle=Math.PI
  let elapsedIntro=0,held=0,arrival=arrivalAt(0,0,0)
@@ -177,7 +179,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  let lastWheel=0,armed=0,quality=Math.min(devicePixelRatio,1.5),slow=0
  let exitYaw=dest.yaw
  const axis=new V(0,1,0)
- let stopAt=8,clockAtFall=0,turnArc=0,back=1
+ let stopAt=8,clockAtFall=0,turnArc=0
  let actionBlend=0,lastAction:AvatarPose|null=null
  let heldMesh:T.Group|null=null,heldId=''
  function syncHeld(pos:T.Vector3,yaw:number,visible:boolean){
@@ -281,7 +283,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  function reset(){
   cushion(home,dest,0)
   walker.x=dest.end.x*1000;walker.z=dest.end.z*1000
-  walker.face(exitYaw);walker.pitch=0;amount=focus=zoom=amp=0;closing=false
+  walker.face(exitYaw);walker.pitch=0;amount=focus=zoom=amp=phase=gaitRun=0;closing=false
   elapsedIntro=held=0;time=8;clock=clockAtFall+8;freeze=false;stopAt=8;change('room')
   if(savedView){home.restoreView(savedView);savedView=undefined}
   history.replaceState(history.state,'',location.pathname+location.search)
@@ -459,19 +461,16 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   if(index===0)camera.near=Math.max(.05,d-2)
   camera.fov=360/Math.PI*Math.atan(h/(2*d));camera.updateProjectionMatrix()
  }
- function place(at:T.Vector3,yaw:number,p:Pose,t:number){
+ function place(at:T.Vector3,yaw:number,p:Pose,t:number,playback?:Playback){
   world.position.copy(at);world.rotation.y=yaw;world.scale.setScalar(scale);anchor.position.set(0,0,0)
-  actor.apply(p,{animated:true,timeSeconds:t,target:'front',progress:1})
+  actor.apply(p,{animated:true,timeSeconds:t,target:'front',progress:1,playback})
   key.target.position.copy(at);key.position.copy(at).add(new V(2.45,2.4,2.1).applyAxisAngle(axis,yaw))
   fill.position.set(-1,0,3.6).applyAxisAngle(axis,yaw)
   rim.position.set(-3.5,1.4,-2.1).applyAxisAngle(axis,yaw)
   bounce.position.set(4.7,1.6,-3.1).applyAxisAngle(axis,yaw)
  }
  function blink(weight:number){
-  const face=actor.root.getObjectByName('Portrait') as T.SkinnedMesh
-  const blink=face.morphTargetDictionary!.blink
-  const weights=face.morphTargetInfluences!
-  actor.blink?.(Math.max(weight,weights[blink]))
+  actor.blink?.(weight)
  }
  function follow(pos:T.Vector3,yaw:number){
   frame(pos.clone().addScaledVector(axis,.36),yaw+Math.PI,.35-walker.pitch*.58,home.preferences.distance,50)
@@ -504,8 +503,8 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    clockAtFall=clock-t
    pose.head[1]+=3*Math.sin(clock*.85)*(1-push)
   }
-  place(pos,direction,pose,clockAtFall+t)
-  if(!waiting)blink(Math.max(0,1-Math.abs(t-4.78)/.11))
+  place(pos,direction,pose,clockAtFall+t,t>=7.45?{clip:"待机",gait:{phase:0,amount:0,run:0}}:undefined)
+  if(!waiting)blink(impactBlink(t))
   cushion(home,dest,load)
   const pull=ease(t,.56,2.35),near=ease(t,2.25,3.88)
   const height=.22+.008*near+.132*turn-.73*Math.sin(Math.PI*near)-1.28*pull*(1-near)-.17*ease(t,.24,.62)+.17*ease(t,.62,1.2)
@@ -534,13 +533,17 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   }
   amount=T.MathUtils.clamp(amount+(current?dt/(bed?2.35:1.58):-dt/(bed?2.35:1.58)),0,1)
   const before=walker.position()
-   const moving=!current&&!amount&&!furnitureRuntime.isBusy()&&walker.update(dt,home.preferences.speed)
-  const delta=walker.position().sub(before),distance=delta.length()
-  if(moving)back=delta.dot(dir(walker.facingYaw))<0?-1:1
-  amp=T.MathUtils.damp(amp,moving?1:0,14,dt);phase+=Math.min(.55,distance*6.3)
+  const moving=state==='room'&&!current&&!amount&&!furnitureRuntime.isBusy()&&walker.update(dt,home.preferences.speed)
+  const distance=walker.position().distanceTo(before)
+  // Advance by collision-resolved displacement. Turning in place must not cycle the feet.
+  const stepping=moving&&!walker.jumping&&distance>1e-6
+  amp=T.MathUtils.damp(amp,Number(stepping),14,dt)
+  gaitRun=T.MathUtils.damp(gaitRun,Number(stepping&&walker.running),11,dt)
+  if(stepping)phase=(phase+distance/strideLength(gaitRun))%1
+  if(amp<.003)phase=0
   const k=ease(amount,0,1)
-  let pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,before)-amp*(.056+.04*Math.sin(phase)**2))
-  let p=stride(phase,amp,back),yaw=walker.facingYaw
+  let pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,walker.position()))
+  let p:Pose=poses.front,yaw=walker.facingYaw
   if(seat){
    const f=performanceAt(7.04-1.64*amount,seat)
    pos.lerp(f.pos,ease(amount,0,.63));p=f.pose;cushion(home,seat,f.load)
@@ -591,14 +594,14 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   const inward=home.mode==='first'&&!amount&&state==='room'
   pov=T.MathUtils.clamp(pov+(inward?1:-1)*dt/.72,0,1)
   const u=T.MathUtils.smoothstep(pov,0,1)
-  follow(pos,walker.yaw)
+  follow(pos.clone().addScaledVector(axis,walker.height*.58),walker.yaw)
   if(amount){
    const diff=yaw-walker.yaw-Math.PI+(bed?1.13:.58)
    const angle=state==='intro'?approachAngle:Math.PI+k*Math.atan2(Math.sin(diff),Math.cos(diff))
    frame(pos.clone().addScaledVector(axis,.36-.3*k),walker.yaw+angle,.35-walker.pitch*.58*(1-k)+(bed?.51:.03)*k,home.preferences.distance+.21*k,50)
   }
   if(u){
-   const eye=walker.position(1490)
+   const eye=walker.position(1490+walker.height*1000)
    eyeRotation.setFromRotationMatrix(viewMatrix.lookAt(eye,eye.clone().add(walker.direction()),axis))
    camera.position.lerp(eye,u)
    camera.position.y+=.08*Math.sin(Math.PI*u)
@@ -618,7 +621,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    const a=arrival.arc
    if(!pov){
     const curve=Math.sin(a*Math.PI)
-    frame(pos.clone().addScaledVector(axis,.36+.325*a),walker.yaw+approachAngle*(1-a),
+    frame(pos.clone().addScaledVector(axis,.36+.325*a),walker.yaw+approachAngle*(1-a)+angleDiff(walker.yaw,yaw)*a,
       (.35-walker.pitch*.58)*(1-a)+.034*a+.052*curve,mix(home.preferences.distance,1.5,a)-.17*curve,50-8*a)
    }
    if(state==='intro'){
@@ -642,7 +645,13 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    camera.updateProjectionMatrix()
    if(k>=1)viewBlend=null
   }
-  place(pos,yaw,p,clock)
+  // Furniture and cinematic poses own the limbs until room control returns.
+  const roaming=state==='room'&&!amount&&!current&&!action&&actionBlend<=.01
+  const clip=walker.jumping?'跳跃':stepping?(walker.running?'跑步':'走路'):'待机'
+  if(state==='room')body.dataset.motion=roaming?clip:current?.type??action??'互动'
+  const playback:Playback|undefined=!roaming?undefined:walker.jumping?
+   {clip,time:walker.sample,air:walker.height}:{clip,gait:{phase,amount:amp,run:gaitRun}}
+  place(pos,yaw,p,clock,playback)
   syncHeld(pos,yaw,visibility>.2&&state!=='intro')
   syncUtensil(visibility>.2&&furnitureRuntime.busyPose()==='eat'&&!furnitureRuntime.held(),biteLift(clock),yaw)
   if(state==='intro')blink(arrival.blink)
@@ -757,7 +766,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
     if(waiting&&savedView){
      const pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,walker.position()))
      const k=ease(push,0,1)
-     place(pos,walker.yaw,stride(0,0,1),clock)
+     place(pos,walker.yaw,poses.front,clock)
      frame(pos.clone().addScaledVector(axis,.36),walker.yaw+Math.PI*k,
        mix(.08,.35-walker.pitch*.58,k),mix(2.6,home.preferences.distance,k),mix(45,50,k))
      lobbyShot(dt)

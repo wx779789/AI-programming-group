@@ -70,7 +70,7 @@ const present: Pose = {
   face: { ...neutral.face, gaze:[-.14,0], brow:[.16,.73], smile:.79, jaw:.26, tongue:0, skew:-.13 },
   arms: [
     { wrist:[-1.95,1.31,.498], elbowPole:[-.25,-1,-.22], direction:[-1,.19,.10], palm:[0,1,.4], point:0, curl:.13 },
-    { wrist:[.65,.5,.27], elbowPole:[1,0,-.26], direction:[-.74,-.55,.4], palm:[-.58,.08,-1], point:0, curl:.3 },
+    { wrist:[.67,.55,.39], elbowPole:[1,0,-.26], direction:[-.8,-.44,.42], palm:[-.5,.05,-1], point:0, curl:.17 },
   ],
   camera:{ center:[-.685,1.65,0],height:4.04,pitch:0, yaw:0 },
 }

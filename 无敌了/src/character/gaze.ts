@@ -110,6 +110,7 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
   const options={passive:true,signal:controller.signal}
   const center={x:0,y:0}
   let target=center, label='', idle=0, leave=0
+  let tilt=0
   let responseAt=-Infinity, resumedAt=-Infinity
   let actedAt=performance.now(),lastReaction=-Infinity,gesture='',lastPoint:PointerEvent|undefined
   let pointer:PointerEvent|undefined
@@ -131,6 +132,7 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
   function reset(){
     release()
     responseAt=resumedAt=-Infinity
+    tilt=0
     motion.reset()
   }
   function available(){
@@ -151,7 +153,7 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
     lastPoint=e
     if(document.querySelector("dialog[open]"))return
     if(disturb&&document.documentElement.dataset.ripple!=="0")effects?.disturb(e.clientX,e.clientY,click,performance.now())
-    target=aimAt(e.clientX,e.clientY,frame(),innerWidth,innerHeight)
+    target=aimAt(e.clientX,e.clientY,box,innerWidth,innerHeight)
     const sensitivity=Number(document.documentElement.dataset.gaze??1)
     target={x:clamp(target.x*sensitivity),y:clamp(target.y*sensitivity)}
     announce(direction(target))
@@ -211,16 +213,16 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
       const now=performance.now()
       const [x,y]=look.face.gaze
       let mood='',amount=0
-      if(y>.42){
-        mood=x<-.27?'curious':x>.27?'laugh':'curious'
-        amount=ramp(y,.42,.78)*.6
-      }else if(y<-.39){
-        mood=Math.abs(x)>.31?'shy':'puff'
-        amount=ramp(-y,.39,.75)*.68
-      }else if(Math.abs(x)>.30){
-        mood=x<0?'grumpy':'pout'
-        amount=ramp(Math.abs(x),.30,.86)*.78
-      }
+      // 斜向扫过分界线时，连续交叉淡化表情与歪头角度。
+      const up=ramp(y,.42,.78),down=ramp(-y,.39,.75)
+      const side=ramp(Math.abs(x),.30,.86)*.78*(1-up-down)
+      const laugh=ramp(x,.12,.42),shy=ramp(Math.abs(x),.16,.46)
+      let face=blendExpression(look.face,x<0?'grumpy':'pout',side)
+      face=blendExpression(face,'curious',up*.6*(1-laugh))
+      face=blendExpression(face,'laugh',up*.6*laugh)
+      face=blendExpression(face,'puff',down*.68*(1-shy))
+      face=blendExpression(face,'shy',down*.68*shy)
+      const lean=8*up*.6*(1-laugh)-5*down*.68*shy
       if(now-actedAt>21000 && now-actedAt<23300){
         const beat=(now-actedAt-21000)/1000
         mood='yawn';amount=ramp(beat,0,.64)*(1-ramp(beat,1.13,2.3))*.88
@@ -235,8 +237,10 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
         mood=gesture
         amount=ramp(since,0,.12)*(1-ramp(since,.28,.83))
       }
-      const face=blendExpression(look.face,mood,amount)
-      const head:[number,number,number]=[look.head[0],look.head[1],look.head[2]+(expressions[mood]?.tilt??0)*amount]
+      face=blendExpression(face,mood,amount)
+      const desired=lean*(1-amount)+(expressions[mood]?.tilt??0)*amount
+      tilt+=(desired-tilt)*(1-Math.exp(-14*dt))
+      const head:[number,number,number]=[look.head[0],look.head[1],look.head[2]+tilt]
       if(now-responseAt<150)face.wink=Math.max(face.wink??0,.6)
       if(mode==='eyes')return {...pose,head:[0,0,0] as Pose['head'],face:{...pose.face,gaze:look.face.gaze}}
       face.gaze=mode==='head'?[0,0]:look.face.gaze

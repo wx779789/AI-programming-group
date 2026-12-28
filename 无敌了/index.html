@@ -8,6 +8,9 @@
     <title>回到我的世界 · 个人履历与温馨小屋</title>
   </head>
   <body>
+    <script>
+      if (!location.search && !location.hash) location.replace('./account.html')
+    </script>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
   </body>

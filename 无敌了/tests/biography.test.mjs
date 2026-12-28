@@ -97,6 +97,10 @@ test('向下翻时先注视再伸食指上拉，反向翻页下拉，离开经�
     const y=i=>frames[i].arms[0].wrist[1]
     assert((y(47)-y(22))*direction>.28)
     assert(frames[22].arms[0].point>.9 && frames[46].arms[0].point>.9)
+    for(const frame of frames.slice(22,47)){
+      const normal=new Vector3(0,1,0).applyQuaternion(handAngle(frame.arms[0]))
+      assert(normal.y<-.75,'点按和拖动时掌心朝下')
+    }
     assert.equal(frames[46].arms[1].point,0)
     assert(frames[95].arms[0].point<.01)
     assert(Math.abs(y(95)-p.arms[0].wrist[1])<.04)

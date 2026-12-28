@@ -21,7 +21,9 @@ try{
   const before=await state()
   await p.mouse.click(170,367);await p.waitForFunction(()=>!!document.pointerLockElement)
   await sleep(260)
-  await p.keyboard.down(key);await sleep(333)
+  await p.keyboard.down(key)
+  // 先转身再迈步，等待实际移动，避免把转向时间当成走路时间。
+  await p.waitForFunction(({x,z})=>Math.hypot(roomStudio.walker.x-x,roomStudio.walker.z-z)>250,before,{timeout:2500})
   await p.keyboard.press('Escape')
   await p.waitForFunction(()=>!document.pointerLockElement)
   await sleep(65)
@@ -36,7 +38,7 @@ try{
  }
  const pose=async name=>{await p.waitForSelector('canvas[data-pose='+name+'][data-settled=true]');await sleep(330)}
  try{
- await p.goto('http://127.0.0.1:8000/?guest')
+ await p.goto((process.env.PREVIEW_ORIGIN??'http://127.0.0.1:8000')+'/?guest')
  await p.waitForSelector('.actor-stage[data-mode=ready]',{timeout:30000})
  A.equal(await p.locator('.contact-line').count(),0)
  A.equal(await p.locator('.summary h3').textContent(),'示例同学')

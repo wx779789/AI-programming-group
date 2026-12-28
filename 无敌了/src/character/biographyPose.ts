@@ -93,6 +93,8 @@ export function createPresentation() {
     const arm=base.arms[0]
     const [x,y,z]=arm.wrist
     const press=wave(.27,.368,.78,.964)
+    // 摊手到点按沿圆弧翻掌，避免插值穿过零向量。
+    const roll=Math.atan2(.4,1)+2.56*reach
     const pose:Pose={
       ...base,swipe:sweep,
       waist:[base.waist[0]-.46*breath+1.4*reach,base.waist[1]+sway*.68-4*look,base.waist[2]+.66*sway-5.8*reach],
@@ -105,7 +107,7 @@ export function createPresentation() {
       arms:[{...arm,
         wrist:[x+.276*reach+.044*sweep-.09*press,y+.018*Math.sin(1.69*time)+.766*reach+.167*sweep,z-.3*reach+.08*press],
         direction:[-1,.19+.025*breath+.278*reach+.12*sweep-.064*press,.1+.065*press],
-        palm:[-.14*reach,1-.13*reach,.4-.87*reach],
+        palm:[-.14*reach,Math.cos(roll),Math.sin(roll)],
         point:reach,
         curl:arm.curl+.036*Math.sin(2.32*time),
       },base.arms[1]],

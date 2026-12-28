@@ -213,9 +213,9 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
     glance=nextGlance
     retreat=nextRetreat
     // 追视和回正期间紧跟显示刷新，停稳后降低待机帧率。
-    const fps=gaze?.moving || water?.waves.active ? 60 : 30
+    const tracking=gaze?.moving || water?.waves.active
     if (biography?.page!==undefined && lastPage!==biography.page) dirty=true
-    if (dirty || progress<1 || canvas.dataset.settled!=='true' || now-lastDraw>1000/fps-1) {
+    if (dirty || progress<1 || canvas.dataset.settled!=='true' || tracking || now-lastDraw>1000/30-1) {
       let destination=end, framing=layout[goal]
       if (biography && Math.abs(page-goal)>1 && !reduced.matches) {
         // 跨章点击时等待 React 指定新目标，保留上一帧作为过渡起点。
@@ -255,7 +255,7 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
       }
       pose=mixPose(start,destination,progress)
       if(biography && !reduced.matches) pose=introduce(pose,biography.swipe?.target??biography.entry,page,elapsed,biography.swipe?.seconds,progress)
-      if (gaze && canLook()) pose=gaze.apply(pose,Math.min(.06,(now-lastDraw)/1000))
+      if (gaze && canLook()) pose=gaze.apply(pose,T.MathUtils.clamp((now-lastDraw)/1000,0,.04))
       frame=blendFrame(source,framing,progress*progress*(3-2*progress))
       draw(now)
       lastDraw=now

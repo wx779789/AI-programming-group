@@ -18,7 +18,26 @@ export function bindDigits(mesh:SkinnedMesh){
  const ids=new Map(mesh.skeleton.bones.map((b,i)=>[b.name.replace(/^mixamorig/,''),i]))
  for(let i=0;i<p.count;i++){
   const left=p.getX(i)>0,x=Math.abs(p.getX(i))+(left?.014:0)
-  if(x<.576)continue
+  // 原权重在掌背和拇指根仍夹有前臂影响，转腕时会把相邻顶点扯开。
+  // 从腕线到掌心平滑卸掉前臂权重，保留指节自己的弯曲区。
+  if(x<.576){
+   if(x>.488){
+    const hand=ids.get((left?'Left':'Right')+'Hand')!
+    const keep=1-M.smoothstep(x,.488,.548)
+    let total=0,slot=-1
+    for(let j=0;j<4;j++){
+     if(index.getComponent(i,j)===hand){slot=j;break}
+    }
+    if(slot>=0){
+     for(let j=0;j<4;j++)if(j!==slot){
+      const v=w.getComponent(i,j)*keep
+      w.setComponent(i,j,v);total+=v
+     }
+     w.setComponent(i,slot,1-total)
+    }
+   }
+   continue
+  }
   const prefix=(left?'Left':'Right')+'Hand',z=p.getZ(i)
   let f=0
   while(f<3&&z<(line(f,x)+line(f+1,x))*.5)f++
