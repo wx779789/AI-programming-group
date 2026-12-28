@@ -105,6 +105,11 @@ export function nativeActor(model:T.Group,{original=false}={}){
  let active='',serial=0,last=-1,mix=0
  const weights:Record<string,number>={}
  function play(cmd:Playback,dt:number){
+  if(cmd.clip==='静止'){
+   // 互动页静止站立：完全不播待机 clip，无摇摆/滑动；姿势在 apply 里摆成自然站姿。
+   for(const [name,a] of Object.entries(actions)){if(a.isScheduled())a.stop();weights[name]=0}
+   weights['静止']=1;active='静止';serial=cmd.restart??0;return
+  }
   const next=actions[cmd.clip]
   if(!next)throw Error(cmd.clip)
   if(active!==cmd.clip||serial!==(cmd.restart??0)){
@@ -134,6 +139,7 @@ export function nativeActor(model:T.Group,{original=false}={}){
  const arms=bones.filter(b=>/Shoulder|Arm|Hand/.test(b.name))
  const previous=arms.map(b=>b.quaternion.clone())
  let wasGait=false,handoff=0
+ let stillFrom:T.Quaternion[]|null=null,stillHipFrom:T.Vector3|null=null,stillBlend=1
  function blendArms(dt:number){
   if(handoff<=0)return
   handoff=Math.max(0,handoff-dt)
@@ -143,8 +149,12 @@ export function nativeActor(model:T.Group,{original=false}={}){
  const apply:Actor['apply']=((incoming,m)=>{
   const t=m.timeSeconds,dt=last<0?0:T.MathUtils.clamp(t-last,0,.08)
   if(!m.instant&&wasGait!==!!(m.playback?.gait&&!original))arms.forEach((b,i)=>previous[i].copy(b.quaternion))
-  bones.forEach((b,i)=>b.quaternion.copy(base[i]));hip.position.copy(origin)
   const cmd=m.playback??{clip:'待机',blend:0}
+  const still=cmd.clip==='静止'&&!cmd.gait
+  if(!m.instant&&last>=0&&active!==''&&still!==(active==='静止')){
+   stillFrom=bones.map(b=>b.quaternion.clone());stillHipFrom=hip.position.clone();stillBlend=0
+  }
+  bones.forEach((b,i)=>b.quaternion.copy(base[i]));hip.position.copy(origin)
   const gait=cmd.gait&&!original?gaitPose(incoming,cmd.gait.phase,cmd.gait.amount,cmd.gait.run,t):null
   const p=gait?.pose??incoming
   if(m.instant)handoff=0
@@ -153,7 +163,44 @@ export function nativeActor(model:T.Group,{original=false}={}){
   const thinking=m.animated?p.typing*T.MathUtils.smoothstep(Math.sin(t*.71),.79,.98):0
   const typing=p.typing*(1-.91*thinking)
   play(gait?{clip:motions.idle,time:0}:cmd,m.instant ? .08 : dt)
+  // 打招呼手臂略缩短：前臂/手骨等比收 10%/5%，挥手手位更靠近腰部高度，不穿模、脸不变形；其余动作恢复 1。
+  for(const sd of sides){
+   const k=active===motions.wave&&!gait?1:0
+   bone(sd+'ForeArm').scale.setScalar(1-.10*k)
+   bone(sd+'Hand').scale.setScalar(1-.05*k)
+  }
+  if(still){
+   // 自然站姿：全身回绑定姿势，手臂贴身体两侧自然下垂、肘微弯、手掌朝内，
+   // 上臂略外开留间隙，手掌不进大腿/身体不穿模。无呼吸摇摆、无滑动，完全静止。
+   bones.forEach(b=>b.quaternion.copy(rest.get(b)!));hip.position.copy(restHip)
+   model.updateMatrixWorld(true)
+   sides.forEach((sd,i)=>{
+    const d=i?1:-1
+    const upper=new Q().setFromUnitVectors(new V(0,1,0),new V(.14*d,-1,.02).normalize())
+    const lower=new Q().setFromUnitVectors(new V(0,1,0),new V(.10*d,-1,.15).normalize())
+    bone(sd+'Arm').quaternion.copy(bone(sd+'Shoulder').getWorldQuaternion(new Q()).invert().multiply(upper))
+    bone(sd+'ForeArm').quaternion.copy(upper.clone().invert().multiply(lower))
+   })
+  }
   bones.forEach((b,i)=>base[i].copy(b.quaternion));origin.copy(hip.position)
+  if(stillFrom&&stillHipFrom&&stillBlend<1){
+   stillBlend=Math.min(1,stillBlend+(m.instant?.35:dt)/.35)
+   const w=T.MathUtils.smoothstep(stillBlend,0,1)
+   bones.forEach((b,i)=>{const target=b.quaternion.clone();b.quaternion.copy(stillFrom![i]).slerp(target,w)})
+   hip.position.copy(stillHipFrom).lerp(origin,w)
+   if(stillBlend>=1){stillFrom=null;stillHipFrom=null}
+  }
+  // 最小手臂修正（像真人标准）：原始待机手臂略外张、掌心向下偏僵硬，
+  // 仅待机时向自然下垂方向收 35%，肘微弯、手掌朝内；其余动作与原始曲线不动。
+  if(active===motions.idle&&!gait&&(cmd.blend??1)>.5){
+   sides.forEach((sd,i)=>{
+    const d=i?1:-1
+    const upper=new Q().setFromUnitVectors(new V(0,1,0),new V(.13*d,-1,.02).normalize())
+    const lower=new Q().setFromUnitVectors(new V(0,1,0),new V(.09*d,-1,.16).normalize())
+    bone(sd+'Arm').quaternion.slerp(bone(sd+'Shoulder').getWorldQuaternion(new Q()).invert().multiply(upper),.35)
+    bone(sd+'ForeArm').quaternion.slerp(upper.clone().invert().multiply(lower),.35)
+   })
+  }
   const target=gait?0:cmd.blend??1
   mix=last<0||m.instant?target:T.MathUtils.damp(mix,target,19,dt)
   last=t
