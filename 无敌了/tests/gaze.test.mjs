@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { aimAt, createGazeMotion } from '../src/character/gaze.ts'
+import {createServer} from 'vite'
+
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}})
+const {aimAt,createGazeMotion}=await server.ssrLoadModule('/src/character/gaze.ts')
+test.after(()=>server.close())
 
 const frame={ x:275, y:10, size:890 }
 const aim=(x,y)=>aimAt(x,y,frame,1440,900)

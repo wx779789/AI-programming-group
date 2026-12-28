@@ -8,7 +8,7 @@ import { lightPass } from './lightPass'
 import { canUseWater, rippleField } from './ripple'
 import {seating} from './seat'
 import * as T from 'three'
-import { loadModel } from './teamActor'
+import { loadModel } from './native'
 import { createActor } from './adapter'
 import { createProps } from './props'
 import { joint, palette, rad } from './materials'
@@ -60,7 +60,7 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
   const c=palette()
   const anchor=joint(world,'pelvis-anchor')
   const actor=createActor(anchor,model)
-  canvas.dataset.model="team"
+  canvas.dataset.model=model.userData.avatarId
   const props=createProps(world,c)
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let layout:Frame[]=[]
@@ -144,10 +144,23 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
     camera.updateProjectionMatrix()
     const dynamic=!reduced.matches
     const timeline=dynamic && goal<=1 && progress===1 ? biography : undefined
-    actor.apply(pose,{target,progress,timeSeconds:elapsed,animated:dynamic,biography:timeline})
+    let touch:[number,number,number]|undefined
+    if(timeline && pose.arms[0].point>.001){
+      const box=document.querySelector('.bio-copy')?.getBoundingClientRect()
+      if(box){
+        camera.updateMatrixWorld()
+        const x=box.right-12,y=box.top+Math.min(box.height*.62,145)-height*.055*pose.swipe
+        const tip=new T.Vector3(2*(x-frame.x+pad/2+margin)/drawSize-1,1-2*(y-frame.y+margin)/drawSize,0)
+        const depth=new T.Vector3(0,0,.23).add(anchor.position).project(camera).z
+        tip.z=depth
+        tip.unproject(camera).sub(anchor.position)
+        touch=tip.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...pose.root.map(v=>v*rad) as [number,number,number],'YXZ')).invert()).toArray()
+      }
+    }
+    actor.apply(pose,{target,progress,touch,timeSeconds:elapsed,animated:dynamic,biography:timeline})
     props(pose,dynamic?elapsed:0,support,wide)
     // 首屏需要覆盖墙面，人物的离屏深度与颜色始终保持原来的方形取景。
-    const scale=Math.min(devicePixelRatio,1.55,2200/width,1600/height)
+    const scale=Math.min(devicePixelRatio,1.8,2560/width,1800/height)
     const w=full?Math.round(width*scale):resolution, h=full?Math.round(height*scale):resolution
     if(canvas.width!==w || canvas.height!==h)renderer.setSize(w,h,false)
     Object.assign(canvas.style,{

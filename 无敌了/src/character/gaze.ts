@@ -1,3 +1,4 @@
+import {blendExpression,expressions} from './expressions'
 import type { Pair, Pose } from './poses'
 
 type WindowFrame = { x:number; y:number; size:number }
@@ -58,28 +59,33 @@ export function sideExpression(x:number) {
 }
 
 export function createGazeMotion() {
+  let chest=0,lumbar=0,pitch=0
   let horizontal:Pair=[0,0], vertical:Pair=[0,0]
   return {
     movingTo({x,y}:Target){
-      return horizontal[0]!==x || horizontal[1]!==x || vertical[0]!==y || vertical[1]!==y
+      return Math.abs(chest-x)>.001 || Math.abs(lumbar-x)>.001 || Math.abs(pitch-y)>.001 || horizontal[0]!==x || horizontal[1]!==x || vertical[0]!==y || vertical[1]!==y
     },
-    reset(){ horizontal=[0,0]; vertical=[0,0] },
+    reset(){ chest=lumbar=pitch=0;horizontal=[0,0]; vertical=[0,0] },
     apply(pose:Pose, target:Target, dt:number):Pose {
       horizontal=follow(horizontal,target.x,dt)
       vertical=follow(vertical,target.y,dt)
       const [eyeX,x]=horizontal, [eyeY,y]=vertical
+      chest+=(x-chest)*(1-Math.exp(-dt*12))
+      lumbar+=(chest-lumbar)*(1-Math.exp(-dt*12))
+      pitch+=(y-pitch)*(1-Math.exp(-dt*9))
       const up=Math.max(0,y), down=Math.max(0,-y), side=Math.abs(x)
       const {face}=pose
-      if (!x && !y && !eyeX && !eyeY) return pose
+      if (!x && !y && !eyeX && !eyeY && Math.max(Math.abs(chest),Math.abs(lumbar),Math.abs(pitch))<.004) return pose
       // 随头部转动渐变，经过正面时放松双唇，明显抬头或低头时保留俯仰表情。
       const weight=ramp(side,.1,.8)*(1-ramp(Math.abs(y),.24,.98))
       const sideFace=sideExpression(x)
       const blend=(a:number,b:number)=>a+(b-a)*weight
       const brow=(i:number)=>blend(face.brow[i]*(1-up-down)+.98*up-.66*down,sideFace.brow[i])
-      // 仅替换头颈和表情，肩、躯干及镜头沿用站姿。转头后瞳孔略回收。
+      // 胸椎和腰部保留独立的延时，骨盆不参与。
       return {
         ...pose,
         head:[16*down-12*up,24*x,1.7*x],
+        follow:[chest*ramp(Math.abs(chest),.12,.82),lumbar*ramp(Math.abs(lumbar),.15,.88),pitch],
         face:{
           ...face,
           gaze:[clamp(.98*eyeX-(.28-.16*weight)*x),clamp(.97*eyeY-.23*y)],
@@ -98,12 +104,14 @@ export function createGazeMotion() {
 
 // 只在简历首屏接收输入。原始视口坐标与骨骼无关，触屏手势交给浏览器处理。
 export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:LookNotice, effects?:PointerEffects) {
+  const mode=new URLSearchParams(location.search).get('tracking')
   const motion=createGazeMotion()
   const controller=new AbortController()
   const options={passive:true,signal:controller.signal}
   const center={x:0,y:0}
   let target=center, label='', idle=0, leave=0
   let responseAt=-Infinity, resumedAt=-Infinity
+  let actedAt=performance.now(),lastReaction=-Infinity,gesture='',lastPoint:PointerEvent|undefined
   let pointer:PointerEvent|undefined
   let press:{id:number;x:number;y:number;time:number}|undefined
 
@@ -129,7 +137,18 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
     return enabled() && scrollY<=1 && !document.hidden
   }
   function look(e:PointerEvent,click=false,disturb=true){
-    if(click)responseAt=performance.now()
+    const now=performance.now()
+    const box=frame()
+    const x=(e.clientX-box.x)/box.size-.5,y=(e.clientY-box.y)/box.size
+    if(click&&Math.abs(x)<.20&&y>.14&&y<.63){
+      gesture=y<.33?'wink':Math.abs(x)<.047?'puff':'shy'
+      lastReaction=responseAt=now
+    }else if(!click&&lastPoint&&now-lastReaction>3200&&now-lastPoint.timeStamp<94&&Math.hypot(e.clientX-lastPoint.clientX,e.clientY-lastPoint.clientY)>.22*innerWidth){
+      gesture='surprise'
+      lastReaction=now
+    }
+    actedAt=now
+    lastPoint=e
     if(document.querySelector("dialog[open]"))return
     if(disturb&&document.documentElement.dataset.ripple!=="0")effects?.disturb(e.clientX,e.clientY,click,performance.now())
     target=aimAt(e.clientX,e.clientY,frame(),innerWidth,innerHeight)
@@ -189,11 +208,39 @@ export function watchIntro(frame:()=>WindowFrame, enabled:()=>boolean, notify:Lo
     apply(pose:Pose,dt:number){
       const weight=ramp((performance.now()-resumedAt)/1000,.05,.91)
       const look=motion.apply(pose,{x:weight*target.x,y:weight*target.y},dt)
-      const seconds=(performance.now()-responseAt)/1000
-      if(seconds>=.66)return look
-      const face=look.face
-      const smile=ramp(seconds,0,.155)*(1-ramp(seconds,.18,.66))*(1-face.round)*(1-face.pucker)*(1-face.puff)
-      return {...look,face:{...face,smile:face.smile+.12*smile,jaw:face.jaw+.17*smile,skew:face.skew+.13*smile}}
+      const now=performance.now()
+      const [x,y]=look.face.gaze
+      let mood='',amount=0
+      if(y>.42){
+        mood=x<-.27?'curious':x>.27?'laugh':'curious'
+        amount=ramp(y,.42,.78)*.6
+      }else if(y<-.39){
+        mood=Math.abs(x)>.31?'shy':'puff'
+        amount=ramp(-y,.39,.75)*.68
+      }else if(Math.abs(x)>.30){
+        mood=x<0?'grumpy':'pout'
+        amount=ramp(Math.abs(x),.30,.86)*.78
+      }
+      if(now-actedAt>21000 && now-actedAt<23300){
+        const beat=(now-actedAt-21000)/1000
+        mood='yawn';amount=ramp(beat,0,.64)*(1-ramp(beat,1.13,2.3))*.88
+      }
+      const since=(now-lastReaction)/1000
+      if(now-lastReaction>7100&&y>.61&&Math.abs(x)<.2&&Math.sin(now*.0013)>.98){
+        gesture='tongue';lastReaction=now
+      }else if(now-lastReaction>5900&&y>.36&&x>.40&&Math.sin(now*.0017)>.98){
+        gesture='wink';lastReaction=now
+      }
+      if(since<.83&&gesture){
+        mood=gesture
+        amount=ramp(since,0,.12)*(1-ramp(since,.28,.83))
+      }
+      const face=blendExpression(look.face,mood,amount)
+      const head:[number,number,number]=[look.head[0],look.head[1],look.head[2]+(expressions[mood]?.tilt??0)*amount]
+      if(now-responseAt<150)face.wink=Math.max(face.wink??0,.6)
+      if(mode==='eyes')return {...pose,head:[0,0,0] as Pose['head'],face:{...pose.face,gaze:look.face.gaze}}
+      face.gaze=mode==='head'?[0,0]:look.face.gaze
+      return {...look,head,face,follow:mode==='head'||mode==='both'?pose.follow:look.follow}
     },
     dispose(){controller.abort();release()},
   }

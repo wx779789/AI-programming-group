@@ -4,8 +4,6 @@ import { RoomStore,type RoomData,type Furniture } from './state/model';
 import { metres as m,millimetres as mm } from './state/units';
 import { RoomScene,type Mode,type Target } from './scene/roomScene';
 import { Walker } from './scene/walker';
-import { createPhotoWall, facingPhotoWall, PhotoViewer } from './photoWall';
-import { installGestureInteract } from './gestureInteract';
 
 import { EditorUi } from './ui/editorUi';
 import { catalog } from './editor/catalog';
@@ -366,6 +364,8 @@ window.addEventListener('keydown',e=>{
   return;
  }
  const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ if(e.repeat&&e.code==='Space'){e.preventDefault();return}
+ if(walker.jumping&&e.code==='KeyE')return
  if(e.repeat && (moveCodes.includes(e.code)||e.code.startsWith('Shift')))return;
  if(furnitureRuntime.isBusy()) {
   if(moveCodes.includes(e.code)||e.code==='KeyE'||e.code==='Space')e.preventDefault();
@@ -420,16 +420,7 @@ function restoreView(v:{x:number;z:number;yaw:number;pitch:number;mode:'first'|'
  if(walker.blocked(walker.x,walker.z))restoreSpace()
  setMode(v.mode)
 }
-scene.add(createPhotoWall());
-const photoViewer=new PhotoViewer();
-const photoBtn=document.createElement('button');photoBtn.textContent='🎄 按空格看图';
-photoBtn.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:55;display:none;padding:12px 26px;border-radius:999px;border:0;background:#ffd185;color:#272218;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(0,0,0,.35)';
-document.body.appendChild(photoBtn);
-photoBtn.onclick=()=>{document.exitPointerLock?.();photoViewer.openViewer()};
-window.addEventListener('keydown',e=>{if(e.code==='Space'&&photoBtn.style.display!=='none'&&!photoViewer.open){e.preventDefault();document.exitPointerLock?.();photoViewer.openViewer()}},{signal});
-(function photoLoop(){requestAnimationFrame(photoLoop);const dir={x:Math.sin(walker.yaw),z:Math.cos(walker.yaw)};photoBtn.style.display=(enabled&&!photoViewer.open&&mode!=='edit'&&facingPhotoWall(walker.x,walker.z,dir.x,dir.z))?'block':'none'})();
-installGestureInteract();
-const api={walkerKeys:walker.keys,preferences,archive,restorePlan,restoreView,room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,garden,weatherScene,weather:weatherRuntime,furnitureRuntime,
+const api={preferences,archive,restorePlan,restoreView,room,scene,camera,store,walker,orbit,ui,resize,setMode,refreshNearby,sun,garden,weatherScene,weather:weatherRuntime,furnitureRuntime,
  getFurnitureState:(id:string)=>furnitureRuntime.state(id),
  dispose(){
   controller.abort();release();weatherRuntime.stop();orbit.dispose();room.dispose()

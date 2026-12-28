@@ -225,4 +225,5 @@ function Pages({edit,editable}:{editable:boolean;edit:()=>void}) {
 }
 
 const preview = new URLSearchParams(location.search).get('poses')
-if(!document.getElementById('account'))createRoot(document.getElementById('root')!).render(preview ? <PosePreview initial={preview}/> : <App/>)
+if(import.meta.env.DEV&&new URLSearchParams(location.search).get('animationDebug')==='1')void import('./character/debug').then(m=>m.debugActor())
+else if(!document.getElementById('account'))createRoot(document.getElementById('root')!).render(preview ? <PosePreview initial={preview}/> : <App/>)

@@ -4,8 +4,10 @@ import {watchIntro} from '../character/gaze'
 import type { lightPass } from '../character/lightPass'
 import {arrivalAt,notice,orbitEnd} from './arrival'
 import {studio} from './main'
-import {landing,performanceAt,ease,dir,cushion,scale,standing,surface,stride,type Landing} from './motion'
+import {impactBlink,landing,performanceAt,ease,dir,cushion,scale,standing,surface,stride,type Landing} from './motion'
 import {poses,type Pose} from '../character/poses'
+import {strideLength} from '../character/gait'
+import type {Playback} from '../character/native'
 import type {Actor} from '../character/adapter'
 import type {createProps} from '../character/props'
 import type {Furniture} from './state/model'
@@ -36,24 +38,49 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  document.querySelectorAll('#trip').forEach(el=>el.remove())
  const hud=document.createElement('div');hud.id='trip'
  hud.innerHTML=`<button id="toResume">个人履历 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></button><button id="backHome">返回小屋</button><button id="skipFilm">跳过动画 ↘</button><button id="descend">继续下滑，回到我的世界 ↓</button>
- <div id="touchWalk"><button data-code="KeyA">←</button><button data-code="KeyW">↑</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button><button id="use">互动</button></div>
+ <div id="touchWalk"><button data-code="KeyA">←</button><button data-code="KeyW">↑</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button><button data-code="Space">跳</button><button id="use">互动</button></div>
  <div id="scrub" ${debug?'':'hidden'}><button id="play">播放 / 暂停</button><button id="step">+1 帧</button><button id="replay">重播</button><button id="drop">下坠</button><button id="land">落座</button><button id="rise">起身</button><select id="speed"><option>1</option><option>0.5</option><option>0.25</option></select><input aria-label="时间轴" type="range" id="time" min="0" max="8" step=".001"><output></output></div>`
  body.append(hud)
  const el=(id:string)=>hud.querySelector<HTMLElement>('#'+id)!
  const slider=el('time') as HTMLInputElement
  let state:State='room',time=0,clock=0,phase=0,amp=0,focus=0,zoom=0,closing=false,freeze=false,rate=1
- let dest=landing(home),seat:Landing|undefined=dest.f?dest:undefined,bed:Furniture|undefined,amount=dest.f?1:0,initialSeat=!!dest.f,gestureFocus=false
- if(dest.f){walker.x=dest.end.x*1000;walker.z=dest.end.z*1000;walker.yaw=dest.yaw}
- window.addEventListener('qban-gesture-focus',e=>{gestureFocus=!!(e as CustomEvent<boolean>).detail})
+ let dest=landing(home),seat:Landing|undefined,bed:Furniture|undefined,amount=0
  let approachAngle=Math.PI
  let elapsedIntro=0,held=0,arrival=arrivalAt(0,0,0)
  let prepared=false
- let restYaw=dest.yaw,pov=0,visibility=1
+ let restYaw=0,pov=0,visibility=1
  let viewBlend:{position:T.Vector3;quaternion:T.Quaternion;fov:number;time:number}|null=null
  let lockTipShown=false
  const eyeRotation=new T.Quaternion(),viewMatrix=new T.Matrix4()
  let lastWheel=0,armed=0,quality=Math.min(devicePixelRatio,1.5),slow=0
  let exitYaw=dest.yaw
+ let facing=walker.yaw,runZoom=0,gaitPhase=0,gaitRun=0,gesture='',sequence=0,expires=0
+ let turnStart=0,turnFrom=0
+ const panel=document.createElement('dialog')
+ panel.className='action-picker'
+ panel.innerHTML='<strong>人物动作</strong><button aria-label="关闭">×</button>'+['打招呼','挥手跳舞','兴奋','待机','起身'].map((name,i)=>'<button data-clip="'+name+'">'+['☀','♫','✦','◌','↑'][i]+'　'+name+'</button>').join('')
+ body.append(panel)
+ signal.addEventListener('abort',()=>panel.remove())
+ const picker=()=>{
+  if(body.dataset.gate||state!=='room'||amount||home.mode==='edit'||walker.jumping||document.querySelector('dialog[open]'))return
+  document.exitPointerLock?.();walker.clear();panel.showModal()
+ }
+ panel.onclick=e=>{
+  const button=(e.target as HTMLElement).closest('button')
+  if(!button)return
+  panel.close()
+  if(button.dataset.clip){
+   gesture=button.dataset.clip;sequence++
+   if(home.mode==='first')home.setMode('follow')
+   turnStart=clock;turnFrom=facing
+   expires=clock+.68+({'打招呼':5.08,'挥手跳舞':3.5,'兴奋':6.54,'起身':6.04}[gesture]??0)
+  }
+ }
+ window.addEventListener('avatar-actions',picker,{signal})
+ window.addEventListener('keydown',e=>{
+  if(e.code==='KeyQ'&&!e.repeat&&!(e.target as Element)?.closest?.('input,textarea,[contenteditable]'))picker()
+  if(panel.open&&['KeyW','KeyA','KeyS','KeyD','Space'].includes(e.code))panel.close()
+ },{signal,capture:true})
  const axis=new V(0,1,0)
  let stopAt=8,clockAtFall=0,turnArc=0,back=1
  const shadows=innerWidth<=760?512:1024
@@ -102,7 +129,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  function reset(){
   cushion(home,dest,0)
   walker.x=dest.end.x*1000;walker.z=dest.end.z*1000
-  walker.yaw=exitYaw;walker.pitch=0;amount=focus=zoom=amp=0;closing=false
+  facing=walker.yaw=exitYaw;walker.pitch=0;amount=focus=zoom=amp=0;closing=false
   elapsedIntro=held=0;time=8;clock=clockAtFall+8;freeze=false;stopAt=8;change('room')
   if(savedView){home.restoreView(savedView);savedView=undefined}
   history.replaceState(history.state,'',location.pathname+location.search)
@@ -121,13 +148,13 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   time=T.MathUtils.clamp(t||0,0,8);freeze=paused;change('fall')
  }
  function meet(){
-  if(state!=='room'||home.mode==='edit')return
+  if(walker.jumping||state!=='room'||home.mode==='edit')return
   if(home.interaction)home.interact()
   approachAngle=Math.PI;closing=false;zoom=elapsedIntro=held=0;change('focus')
  }
 
  function enterResume(){
-  if(state!=='room'&&state!=='focus')return
+  if(walker.jumping||state!=='room'&&state!=='focus')return
   if(home.mode==='edit'){
    viewBlend={position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov,time:0}
    home.setMode('follow')
@@ -199,16 +226,26 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  tip.id='hover-actor';tip.textContent='点击与我互动';tip.hidden=true
  document.getElementById('app')!.append(tip)
  let pressed:PointerEvent|undefined,hoverStrength=0,probe:PointerEvent|undefined
+ const targets=Object.entries({Head:.29,HeadTop_End:.205,Spine2:.235,Spine:.205,Hips:.2,LeftLeg:.115,RightLeg:.115,LeftForeArm:.1,RightForeArm:.1})
+  .map(([name,r])=>[actor.root.getObjectByName('mixamorig'+name)!,r] as const)
  function hit(e:PointerEvent){
-  if(state!=='room'||home.mode!=='follow'||document.pointerLockElement||!anchor.visible||visibility<.95||body.dataset.gate)return false
+  if(walker.jumping||state!=='room'||home.mode!=='follow'||document.pointerLockElement||!anchor.visible||visibility<.95||body.dataset.gate)return false
   const box=canvas.getBoundingClientRect()
   ray.setFromCamera(new T.Vector2(2*(e.clientX-box.left)/box.width-1,1-2*(e.clientY-box.top)/box.height),camera)
   ray.far=15
-  const actorHit=ray.intersectObject(actor.root,true).find(h=>{
+  // 按骨骼命中，避免每次移鼠标都重新蒙皮并扫描 26 万个三角面。
+  const point=new V(),sphere=new T.Sphere()
+  let distance=Infinity
+  for(const [joint,r] of targets){
+   joint.getWorldPosition(sphere.center);sphere.radius=r
+   if(ray.ray.intersectSphere(sphere,point))distance=Math.min(distance,point.distanceTo(camera.position))
+  }
+  if(!Number.isFinite(distance))return false
+  ray.far=distance
+  return !ray.intersectObjects([room.furnishings,room.architecture],true).some(h=>{
    for(let o:T.Object3D|null=h.object;o;o=o.parent)if(!o.visible)return false
    return true
   })
-  return !!actorHit && (ray.intersectObjects([room.furnishings,room.architecture],true)[0]?.distance??Infinity)>actorHit.distance
  }
  function hover(e?:PointerEvent){
   tip.hidden=!e;canvas.style.cursor=e?'pointer':''
@@ -261,22 +298,19 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   if(index===0)camera.near=Math.max(.05,d-2)
   camera.fov=360/Math.PI*Math.atan(h/(2*d));camera.updateProjectionMatrix()
  }
- function place(at:T.Vector3,yaw:number,p:Pose,t:number){
+ function place(at:T.Vector3,yaw:number,p:Pose,t:number,playback?:Playback){
   world.position.copy(at);world.rotation.y=yaw;world.scale.setScalar(scale);anchor.position.set(0,0,0)
-  actor.apply(p,{animated:true,timeSeconds:t,target:'front',progress:1})
+  actor.apply(p,{animated:true,timeSeconds:t,target:'front',progress:1,playback})
   key.target.position.copy(at);key.position.copy(at).add(new V(2.45,2.4,2.1).applyAxisAngle(axis,yaw))
   fill.position.set(-1,0,3.6).applyAxisAngle(axis,yaw)
   rim.position.set(-3.5,1.4,-2.1).applyAxisAngle(axis,yaw)
   bounce.position.set(4.7,1.6,-3.1).applyAxisAngle(axis,yaw)
  }
  function blink(weight:number){
-  const face=actor.root.getObjectByName('Portrait') as T.SkinnedMesh
-  const blink=face.morphTargetDictionary!.blink
-  const weights=face.morphTargetInfluences!
-  actor.blink?.(Math.max(weight,weights[blink]))
+  actor.blink?.(weight)
  }
  function follow(pos:T.Vector3,yaw:number){
-  frame(pos.clone().addScaledVector(axis,.36),yaw+Math.PI,.35-walker.pitch*.58,home.preferences.distance,50)
+  frame(pos.clone().addScaledVector(axis,.36),yaw+Math.PI,.35-walker.pitch*.58,home.preferences.distance+.37*runZoom,50)
  }
  // 登录镜头借用落座后的同一条时间轴。镜头偏移每帧从绝对机位计算，避免累计漂移。
  const lobby=!!document.getElementById('account')
@@ -306,11 +340,11 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    clockAtFall=clock-t
    pose.head[1]+=3*Math.sin(clock*.85)*(1-push)
   }
-  place(pos,direction,pose,clockAtFall+t)
-  if(!waiting)blink(Math.max(0,1-Math.abs(t-4.78)/.11))
+  place(pos,direction,pose,clockAtFall+t,t>=7.45?{clip:'待机',gait:{phase:0,amount:0,run:0}}:{clip:'待机',blend:0})
+  if(!waiting)blink(impactBlink(t))
   cushion(home,dest,load)
   const pull=ease(t,.56,2.35),near=ease(t,2.25,3.88)
-  const height=.22+.008*near+.132*turn-.73*Math.sin(Math.PI*near)-1.28*pull*(1-near)-.17*ease(t,.24,.62)+.17*ease(t,.62,1.2)
+  const height=.22+.008*near+.292*turn-.73*Math.sin(Math.PI*near)-1.28*pull*(1-near)-.17*ease(t,.24,.62)+.17*ease(t,.62,1.2)
   frame(pos.clone().addScaledVector(axis,height),view,.07+.92*pull-.8*near+.16*turn+.29*Math.sin(turn*Math.PI),
     3.7+7.6*pull-8.1*near-.23*turn,34+19*pull-7*near+4*turn)
   match(4,ease(t,.12,1.35),pos,yaw)
@@ -328,12 +362,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   slider.value=String(t);hud.querySelector('output')!.textContent=t.toFixed(2)+' s'
  }
  function explore(dt:number){
-  let current=home.mode==='edit'?null:home.interaction
-  if(initialSeat){
-    const movingKey=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>home.walkerKeys?.has(k))
-    if(movingKey||home.mode==='edit')initialSeat=false
-    else if(dest.f)current={type:'sit',furniture:dest.f} as typeof current
-  }
+  const current=home.mode==='edit'?null:home.interaction
   if(current&&!amount){
    restYaw=walker.yaw
    if(current.type==='sit')seat=landing(home,current.furniture)
@@ -345,8 +374,11 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   const delta=walker.position().sub(before),distance=delta.length()
   if(moving)back=delta.dot(dir(walker.yaw))<0?-1:1
   amp=T.MathUtils.damp(amp,moving?1:0,14,dt);phase+=Math.min(.55,distance*6.3)
+  gaitRun=T.MathUtils.damp(gaitRun,Number(walker.running&&moving),11,dt)
+  if(moving&&!walker.jumping)gaitPhase=(gaitPhase+distance/strideLength(gaitRun))%1
+  if(amp<.003)gaitPhase=0
   const k=ease(amount,0,1)
-  let pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,before)-amp*(.056+.04*Math.sin(phase)**2))
+  let pos=walker.position().addScaledVector(axis,standing+walker.floorOffset+surface(home.store.data,walker.position()))
   let p=stride(phase,amp,back),yaw=walker.yaw
   if(seat){
    const f=performanceAt(7.04-1.64*amount,seat)
@@ -359,7 +391,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    pos.y+=.2*Math.sin(k*Math.PI)
    p.root[0]=-90*k;p.head=[9*k,12*k,4*k];p.legs=[[0,-4,0,0],[0,4,0,0]]
    p.face.smile=.72-.48*k;p.face.jaw=.01*k
-   for(const [i,arm] of p.arms.entries())arm.wrist=[(i?1:-1)*(.86-.62*k),-.12+.78*k,.36+.18*k]
+   for(const [i,arm] of p.arms.entries())arm.wrist=[(i?1:-1)*(.86-.31*k),-.12+.20*k,.36+.04*k]
   }
   if(!amount){seat=bed=undefined}
   if(state==='room')home.refreshNearby()
@@ -367,16 +399,15 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   const inward=home.mode==='first'&&!amount&&state==='room'
   pov=T.MathUtils.clamp(pov+(inward?1:-1)*dt/.72,0,1)
   const u=T.MathUtils.smoothstep(pov,0,1)
-  if(gestureFocus&&state==='room'){
-    frame(pos.clone().addScaledVector(axis,-.15),walker.yaw+Math.PI,.12,3.4,50)
-  }else follow(pos,walker.yaw)
+  runZoom=T.MathUtils.damp(runZoom,moving&&walker.running?1:0,6,dt)
+  follow(pos.clone().addScaledVector(axis,.16+walker.height*.58),walker.yaw)
   if(amount){
    const diff=yaw-walker.yaw-Math.PI+(bed?1.13:.58)
    const angle=state==='intro'?approachAngle:Math.PI+k*Math.atan2(Math.sin(diff),Math.cos(diff))
    frame(pos.clone().addScaledVector(axis,.36-.3*k),walker.yaw+angle,.35-walker.pitch*.58*(1-k)+(bed?.51:.03)*k,home.preferences.distance+.21*k,50)
   }
   if(u){
-   const eye=walker.position(1490)
+   const eye=walker.position(1360+(walker.floorOffset+walker.height)*1000)
    eyeRotation.setFromRotationMatrix(viewMatrix.lookAt(eye,eye.clone().add(walker.direction()),axis))
    camera.position.lerp(eye,u)
    camera.position.y+=.08*Math.sin(Math.PI*u)
@@ -420,7 +451,23 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    camera.updateProjectionMatrix()
    if(k>=1)viewBlend=null
   }
-  place(pos,yaw,p,clock)
+  if(moving||amount||walker.jumping||state!=='room'||clock>=expires)gesture=''
+  const heading=moving?walker.facingYaw:walker.jumping?facing:yaw
+  const preparing=gesture&&clock-turnStart<.68
+  if(gesture){
+   const angle=Math.atan2(camera.position.x-pos.x,camera.position.z-pos.z)-turnFrom
+   facing=turnFrom+Math.atan2(Math.sin(angle),Math.cos(angle))*ease(clock-turnStart,0,.65)
+  }else facing+=Math.atan2(Math.sin(heading-facing),Math.cos(heading-facing))*(1-Math.exp(-dt*14))
+  const playback:Playback=walker.jumping?{clip:'跳跃',time:walker.sample,air:walker.height}:
+   moving?{clip:walker.running?'跑步':'走路',rate:T.MathUtils.clamp(walker.speed/(walker.running?2.6:.81),.55,2.25)}:
+   {clip:preparing?'待机':gesture||'待机',restart:gesture?sequence:0}
+  if(preparing){
+   const step=(clock-turnStart)/.68
+   playback.gait={phase:2*step,amount:.21*Math.sin(Math.PI*step),run:0}
+  }else if(state==='room'&&!gesture&&!amount&&!walker.jumping)playback.gait={phase:gaitPhase,amount:amp,run:gaitRun}
+  playback.blend=state==='room'?1-ease(amount,0,.23):0
+  body.dataset.motion=amount?(bed?'睡觉':'坐下'):playback.clip
+  place(pos,amount?yaw:facing,p,clock,playback)
   if(state==='intro')blink(arrival.blink)
   if(bed&&amount)blink(ease(amount,.55,.9))
  }
@@ -431,15 +478,20 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   room.ceiling.visible=home.mode!=='edit'&&camera.position.y<2.61&&state!=='fall'
   if(!room.root.visible||home.mode==='edit'||pov===1)return
   if(state!=='room')room.root.updateMatrixWorld()
-  const to=world.position.clone().addScaledVector(axis,.33).sub(camera.position)
-  ray.far=to.length()-.18;ray.set(camera.position,to.normalize())
-  // 遮挡检查只测试视线方向上的物件。相机贴近墙时保留人物，下一帧恢复遮挡物。
-  for(const hit of ray.intersectObjects([room.architecture,room.furnishings],true)){
-   let item=hit.object
-   while(item.parent&&item.parent!==room.architecture&&item.parent!==room.furnishings)item=item.parent
-   const id=item.userData.furnitureId
-   if(id && (id===bed?.id||id===seat?.f?.id||(state==='fall'&&id===dest.f?.id)))continue
-   opened.add(item);item.visible=false
+  const heights=state==='fall'?[.33,-.17,-.50]:[.33]
+  // Sample the silhouette at several heights during the room reveal.
+  for(const height of heights){
+   const direction=world.position.clone().addScaledVector(axis,height).sub(camera.position)
+   ray.far=direction.length()-.10
+   ray.set(camera.position,direction.normalize())
+   for(const hit of ray.intersectObjects([room.architecture,room.furnishings],true)){
+    let item=hit.object
+    while(item.parent&&item.parent!==room.architecture&&item.parent!==room.furnishings)item=item.parent
+    const id=item.userData.furnitureId
+    if(id&&(id===bed?.id||id===seat?.f?.id||(state==='fall'&&id===dest.f?.id)))continue
+    opened.add(item)
+    item.visible=false
+   }
   }
  }
  // 已有存档从上次站位开始，登录镜头围绕同一人物转到跟随视角。
@@ -455,6 +507,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  Object.assign(window,{roomStudio:runtime})
  walker.x=4500;walker.z=10400;walker.yaw=Math.PI/2
  if(walker.blocked(walker.x,walker.z)){walker.x=dest.end.x*1000;walker.z=dest.end.z*1000;walker.yaw=dest.exit}
+ facing=walker.yaw
  change('room')
  if(lobby)fall(5.18,true)
  else if(args.has('resume')||location.hash){
@@ -505,7 +558,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    for(const item of world.children)if(item!==anchor)item.visible=state==='fall'&&time<2.55
    if(state==='fall'){
     if(waiting&&savedView){
-     const pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,walker.position()))
+     const pos=walker.position().addScaledVector(axis,standing+walker.floorOffset+surface(home.store.data,walker.position()))
      const k=ease(push,0,1)
      place(pos,walker.yaw,stride(0,0,1),clock)
      frame(pos.clone().addScaledVector(axis,.36),walker.yaw+Math.PI*k,
@@ -556,7 +609,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
     key.color.copy(daylight).lerp(studioKey,dissolve);key.shadow.intensity=1-.22*dissolve
     fill.intensity=.46*dissolve
    }
-   if(roomIn<1||state==='fall'||amp>.01||amount>0) sun.shadow.needsUpdate=true
+   if(gesture||walker.jumping||roomIn<1||state==='fall'||amp>.01||amount>0) sun.shadow.needsUpdate=true
    if(weatherVisible){
     const light=home.preferences.brightness
     const currentLight=weatherScene.lighting

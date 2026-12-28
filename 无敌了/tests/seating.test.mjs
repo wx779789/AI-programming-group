@@ -34,7 +34,7 @@ test('沙发、杯子与电脑从坐姿延续至失重，折返沿原路径，�
   }
 })
 
-test('画廊到尾屏先停下打字并抬眼再离座，手脚有先后，反向取样回到同一组落点',async t=>{
+test('画廊到尾屏先停下打字并向下观察再离座，手脚有先后，反向取样回到同一组落点',async t=>{
   const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false},optimizeDeps:{noDiscovery:true}})
   t.after(()=>server.close())
   const {fallPose,poses}=await server.ssrLoadModule('/src/character/poses.ts')
@@ -44,7 +44,7 @@ test('画廊到尾屏先停下打字并抬眼再离座，手脚有先后，反�
   assert.equal(fallPose(1),poses.float)
   const reaction=fallPose(.18)
   assert.equal(reaction.typing,0)
-  assert(reaction.face.gaze[1]>poses.gallery.face.gaze[1])
+  assert(reaction.face.gaze[1]<poses.gallery.face.gaze[1])
   assert(reaction.arms[0].wrist[1]>poses.gallery.arms[0].wrist[1])
   assert.deepEqual(reaction.legs,poses.gallery.legs)
   assert.deepEqual(seating(reaction,true),seating(poses.gallery))

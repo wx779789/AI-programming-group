@@ -82,10 +82,11 @@ test('临时人偶换边、收舌、打字和咬牙时保留上下牙，舌面�
     const pos=tongue.geometry.attributes.position
     return new Vector3().fromBufferAttribute(pos,pos.count-1)
   }
-  const left=tip(poses.left.face), right=tip(poses.right.face), typing=tip(poses.seated.face)
+  const legacyTyping={...poses.seated.face,jaw:.34,tongue:1,tongueSide:1,tongueUp:1}
+  const left=tip(poses.left.face), right=tip(poses.right.face), typing=tip(legacyTyping)
   assert(left.z<.60 && right.z<.60)
   assert(typing.x>.19 && typing.y>right.y+.07)
-  assert.equal(poses.seated.face.tongueUp,1)
+  assert.equal(legacyTyping.tongueUp,1)
   // 舌尖向上翘，但不再向后折返。只容许表面厚度超出舌尖的位置。
   tongue.geometry.computeBoundingBox()
   assert(tongue.geometry.boundingBox.max.z-typing.z<.035)

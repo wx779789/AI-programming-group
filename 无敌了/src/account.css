@@ -107,8 +107,8 @@ body:not(:has(.inspector:not([hidden]),.selection:not([hidden]))) #account .acco
 }
 #account .account-toggle:has(.portrait-chip){padding:7px 12px}
 body:has(.portrait-chip) #account .room-dock{right:calc(3% + 124px)}
-body[data-world=room]:not([data-gate]) #account .account-toggle{position:fixed;top:24px;right:26px;bottom:auto;display:flex;align-items:center;gap:8px;background:#241f17bd;height:46px;font-size:14px;padding:6px 14px 6px 9px}
-#account .portrait-chip{margin:0;width:30px;height:30px}
+body[data-world=room]:not([data-gate]) #account .account-toggle{position:fixed;top:24px;right:24px;bottom:auto;left:auto;display:inline-flex;flex:none;width:fit-content;white-space:nowrap;justify-content:center;align-items:center;gap:8px;background:#241f17bd;height:44px;font-size:14px;padding:6px 14px 6px 9px}
+#account .portrait-chip{margin:0;width:28px;height:28px}
 #account .my-list{position:fixed;right:26px;top:80px;width:min(286px,90vw);padding:12px;pointer-events:auto;border-radius:22px;animation:myOpen .28s var(--curve-ui);max-height:calc(100svh - 90px);overflow:auto}
 #account .my-list>div{display:flex;align-items:center;gap:12px;padding:12px 10px 18px;overflow-wrap:anywhere}
 #account .my-list .portrait-chip{flex:none;width:42px;height:42px}

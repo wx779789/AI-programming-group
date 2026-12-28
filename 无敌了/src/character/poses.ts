@@ -19,6 +19,9 @@ export type Face = {
   tongueUp: number
   tongue: number
   skew: number
+  wink?:number
+  wide?:number
+  blush?:number
 }
 export type Arm = {
   wrist: Vec
@@ -39,18 +42,23 @@ export type Pose = {
   seated: number
   typing: number
   floating: number
+  swipe: number
+  follow: Vec
+  brace: number
+  release: number
+  relax: number
   camera: { center: Vec; height: number; pitch: number; yaw: number }
 }
 
 const neutral: Pose = {
-  head: [0,0,0], waist: [0,0,0], root: [0,0,0],
-  face: { gaze: [0,0], brow: [.48,.53], smile: .72, jaw: 0, pucker: 0, puff: 0, round: 0, bite: 0, tongueSide: 0, tongueUp: 0, tongue: 0, skew: .055 },
+  head: [0,0,2], waist: [1,0,-1], root: [0,0,0],
+  face: { gaze: [0,0], brow: [.48,.53], smile: .72, wide:0, wink:0, blush:0, jaw: 0, pucker: 0, puff: 0, round: 0, bite: 0, tongueSide: 0, tongueUp: 0, tongue: 0, skew: .055 },
   arms: [
-    { wrist: [-.86,-.12,.36], elbowPole: [-1,-.8,-1], direction: [.05,-1,.22], palm: [1,0,.25], point:0, curl: .46 },
-    { wrist: [.86,-.12,.36], elbowPole: [1,-.8,-1], direction: [-.05,-1,.22], palm: [-1,0,.25], point:0, curl: .46 },
+    { wrist: [-.93,-.26,.16], elbowPole: [-1,-.8,-1], direction: [.05,-1,.22], palm: [1,0,.25], point:0, curl: .46 },
+    { wrist: [.88,-.24,.12], elbowPole: [1,-.8,-1], direction: [-.05,-1,.22], palm: [-1,0,.25], point:0, curl: .46 },
   ],
   legs: [[-6,-5,9,-3],[-6,5,9,-3]],
-  seated: 0, typing: 0, floating: 0,
+  seated: 0, typing: 0, floating: 0, swipe:0,follow:[0,0,0], brace:0, release:0, relax:0,
   camera: { center:[0,2.217,0], height:3.02, pitch:0, yaw:0 },
 }
 
@@ -67,12 +75,12 @@ const present: Pose = {
   camera:{ center:[-.685,1.65,0],height:4.04,pitch:0, yaw:0 },
 }
 const typeArm = (side:number): Arm => ({
-  wrist:[side*.444,.397+side*.015,.732], elbowPole:[side*.71,-.48,-.72],
+  wrist:[side*.444,.397+side*.015,.732], elbowPole:[side*.93,-.34,-.40],
   direction:[-side*.22,-.21,1], palm:[0,-1,0], point:0, curl:.1,
 })
 const seated: Pose = {
-  ...neutral, root:[0,chairFit.yaw,0], waist:[-3,0,-3], head:[18,7,-7],
-  face:{...neutral.face,gaze:[-.27,-.68], brow:[.58,-.72], smile:.44, jaw:.34, bite:.62, tongue:1, tongueSide:1, tongueUp:1, skew:.9},
+  ...neutral, root:[0,chairFit.yaw,0], waist:[11,0,-1], head:[9,3,-3],
+  face:{...neutral.face,gaze:[-.27,-.68], brow:[.43,.49], smile:.32, jaw:.06, bite:.1, tongue:0, tongueSide:0, tongueUp:0, skew:.09},
   arms:[typeArm(-1),typeArm(1)], legs:[[-90.6,-6,85.6,5],[-89.65,5,78.65,11]],
   seated:1, typing:1,
   camera:{center:[-.16,.955,0],height:5.13,pitch:7,yaw:0},
@@ -80,7 +88,7 @@ const seated: Pose = {
 // 看向左侧文件夹时收起舌尖，手腕和骨盆仍留在原来的打字位置。
 const watchingFolder: Pose = {
   ...seated, head:[5,-6,2],
-  face:{...neutral.face,gaze:[-.76,-.22],brow:[.6,-.05],smile:.94,jaw:.55,skew:.57},
+  face:{...neutral.face,gaze:[-.76,-.22],brow:[.60,.54],smile:.94,jaw:.55,skew:.57},
 }
 
 export function folderPose(glance:number) {
@@ -88,13 +96,13 @@ export function folderPose(glance:number) {
 }
 
 const float: Pose = {
-  ...neutral, root:[-12,-33,-44], waist:[-8,0,0], head:[15,13,9],
-  face:{...neutral.face,round:1,gaze:[-.28,.72],brow:[1,.82],smile:0,jaw:1,tongue:0,skew:0},
+  ...neutral, root:[-18,-16,-16], waist:[-5,5,-3], head:[19,-8,6],
+  face:{...neutral.face,round:.72,gaze:[-.24,-.83],brow:[.84,1.04],wide:.53,smile:.12,jaw:.49,tongue:0,skew:0},
   arms:[
-    {wrist:[-1.8,1.85,.24],elbowPole:[-1,-.3,-1],direction:[-.9,.75,.3],palm:[.5,.08,1],point:0, curl:.1},
-    {wrist:[1.87,1.65,.52],elbowPole:[1,-.46,-1],direction:[1,.3,0],palm:[-.12,.12,1],point:0, curl:.04},
+    {wrist:[-1.55,1.47,.46],elbowPole:[-1,-.3,-1],direction:[-.9,.75,.3],palm:[.5,.08,1],point:0, curl:.1},
+    {wrist:[1.54,1.23,.54],elbowPole:[1,-.46,-1],direction:[1,.3,0],palm:[-.12,.12,1],point:0, curl:.04},
   ],
-  legs:[[-58,-16,29,6],[-87,9,61,4]], floating:1,
+  legs:[[-36,-12,26,7],[-24,10,46,-10]], floating:1,
   camera:{center:[0,.68,0],height:6.04,pitch:4,yaw:0},
 }
 
@@ -130,7 +138,7 @@ export function fallPose(t:number):Pose {
   }) as [Arm,Arm]
   const legs=between(.28,1).legs
   const kick=Math.sin(Math.PI*easeRange(t,.28,1))
-  return {...body,arms,head:reaction.head,face:reaction.face,typing:1-easeRange(t,0,.17),
+  return {...body,release:1,arms,head:reaction.head,face:reaction.face,typing:1-easeRange(t,0,.17),
     legs:legs.map(([hip,side,knee,ankle],i)=>[
       hip-(i ? 9 : 16)*kick,side,knee+(i ? 15 : -8)*kick,ankle+12*kick,
     ]) as Pose['legs'],

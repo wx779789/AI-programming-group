@@ -52,6 +52,6 @@ export function createKeepsakes(parent:T.Group,c:Palette){
     if(!root.visible)return
     drift(key,[-2.85,1.18,.78],[-.24,.33,.24],easeRange(flight,.3,.94),time*1.17)
     drift(pencil,[3.32,1.53,-.3],[.29,-.27,-.54],easeRange(flight,.2,.94),time*1.33+1.8)
-    drift(branch,[-.14,-1.51,.3],[.16,-.3,-.3],easeRange(flight,.33,1),time*1.06+3.3)
+    drift(branch,[1.21,-1.85,.3],[.16,-.3,-.3],easeRange(flight,.33,1),time*1.06+3.3)
   }
 }

@@ -27,7 +27,11 @@ async function loadRig(t){
     actor.apply(pose,{animated:true,timeSeconds,progress:1,target:'front'})
     scene.updateMatrixWorld(true)
   }
-  return {...poses,get,move,actor,arms,skinTone,skinRoughness,chairFit}
+  const seated={...poses.poses.seated,waist:[-3,0,-3],
+    face:{...poses.poses.seated.face,smile:.44,jaw:.34,bite:.62,tongue:1,tongueSide:1,tongueUp:1,skew:.9},
+    arms:poses.poses.seated.arms.map((arm,i)=>({...arm,elbowPole:[(i?1:-1)*.71,-.48,-.72]})),
+  }
+  return {...poses,poses:{...poses.poses,seated},get,move,actor,arms,skinTone,skinRoughness,chairFit}
 }
 
 test('发布模型在五章共用同一套关节，站姿脚底、眼线与相机对齐',async t=>{

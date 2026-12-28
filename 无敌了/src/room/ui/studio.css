@@ -53,3 +53,9 @@ body[data-world=room] #trip #toResume:not([hidden]){right:16px;bottom:24px;width
 #app header.topbar .brand strong{display:block}
 #app header.topbar .brand button{display:grid;place-items:center;width:34px;height:34px;flex:none}
 @media(pointer:coarse){#trip #touchWalk{bottom:calc(84px + env(safe-area-inset-bottom))}}
+.action-picker{margin:auto;width:min(340px,90vw);padding:20px;border:1px solid #efcf9144;border-radius:22px;background:#241e17dc;color:#fff5e1;backdrop-filter:blur(20px)}
+.action-picker[open]{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}
+.action-picker::backdrop{background:#16100945}
+.action-picker button{background:#fff1;border:1px solid transparent;color:inherit;padding:14px 5px;border-radius:12px;cursor:pointer}
+.action-picker button:first-of-type{justify-self:end;padding:6px 12px}
+.action-picker button:is(:hover,:focus-visible){color:#ffe0a3;border-color:#ffdb92;background:#ffda8822}

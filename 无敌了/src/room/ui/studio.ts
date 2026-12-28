@@ -16,6 +16,10 @@ export function studioMenu(root:HTMLElement){
  title.insertAdjacentHTML('beforeend','<button aria-label="收起菜单">×</button>')
  const list=find('.history')
  list.prepend(tools)
+ const actions=document.createElement('button')
+ actions.textContent='✦　人物动作　 Q'
+ actions.onclick=()=>{open(false);window.dispatchEvent(new Event('avatar-actions'))}
+ list.prepend(actions)
  const rename=(key:string,text:string)=>find('[data-action="'+key+'"] span').textContent=text
  rename('edit-plan','编辑房间');rename('save-plan','保存场景');rename('plan','导入与导出')
  list.prepend(find('[data-action="edit-plan"]'))

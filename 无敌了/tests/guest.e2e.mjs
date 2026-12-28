@@ -16,7 +16,7 @@ try{
  const mark=k=>{console.log(k,(Date.now()-start)/1000)}
  const sleep=t=>p.waitForTimeout(t),shot=i=>p.screenshot({path:folder+'/'+i+'.jpg',quality:94})
  const state=()=>p.evaluate(()=>{const h=roomStudio,w=h.walker;return {mode:h.mode,w:document.body.dataset.world,lock:!!document.pointerLockElement,x:w.x,z:w.z,yaw:w.yaw,pitch:w.pitch,fov:h.camera.fov,id:h.avatar.root.uuid}})
- const mode=async name=>{await p.locator(".studio-toggle").click();await p.locator('[data-action=mode-'+name+']').click();await sleep(865);const a=await state();A.equal(a.mode,name);A(!a.lock);return a}
+ const mode=async name=>{await p.locator(".studio-toggle").click();await p.locator('[data-action=mode-'+name+']').click();await p.waitForFunction(fov=>roomStudio.camera.fov===fov,name==='first'?65:50);const a=await state();A.equal(a.mode,name);A(!a.lock);return a}
  async function walk(key){
   const before=await state()
   await p.mouse.click(170,367);await p.waitForFunction(()=>!!document.pointerLockElement)
