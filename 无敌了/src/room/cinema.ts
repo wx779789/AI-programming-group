@@ -13,6 +13,8 @@ import type {AvatarPose} from './avatar/adapter'
 import type {createProps} from '../character/props'
 import type {Furniture} from './state/model'
 import type {TakeableItem} from './scene/furniture'
+import {installGestureInteract} from './gestureInteract'
+import {createPhotoWall,facingPhotoWall,PhotoViewer} from './photoWall'
 const V=T.Vector3, mix=T.MathUtils.lerp
 const angleDiff=(from:number,to:number)=>Math.atan2(Math.sin(to-from),Math.cos(to-from))
 
@@ -165,6 +167,38 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  <div id="touchWalk"><button data-code="KeyA">←</button><button data-code="KeyW">↑</button><button data-code="KeyS">↓</button><button data-code="KeyD">→</button><button id="use">互动</button></div>
  <div id="scrub" ${debug?'':'hidden'}><button id="play">播放 / 暂停</button><button id="step">+1 帧</button><button id="replay">重播</button><button id="drop">下坠</button><button id="land">落座</button><button id="rise">起身</button><select id="speed"><option>1</option><option>0.5</option><option>0.25</option></select><input aria-label="时间轴" type="range" id="time" min="0" max="8" step=".001"><output></output></div>`
  body.append(hud)
+ // 沙发上方挂画（圣诞灯照片墙）：面对墙显示按空格看图，只切图。
+ const photoWall=createPhotoWall();scene.add(photoWall)
+ const photoViewer=new PhotoViewer()
+ const photoBtn=document.createElement('button')
+ photoBtn.textContent='🎄 按空格看图'
+ photoBtn.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:65;padding:12px 26px;border:0;border-radius:999px;background:#ffd185;color:#272218;font-size:16px;font-weight:700;cursor:pointer;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35)'
+ photoBtn.onclick=()=>photoViewer.openViewer()
+ body.append(photoBtn)
+ // 互动页背景：样式图同款写实客厅图作背景层（全屏 cover 平面），人物站在地毯中心。
+ // 背景图用 DOM 层 cover 铺满整个视口（含底部），画布透明叠在其上，开始按钮叠背景上。
+ const focusBg=document.createElement('div')
+ focusBg.style.cssText=`position:fixed;inset:0;z-index:4;display:none;background:url(${import.meta.env.BASE_URL}interact-bg.webp) center/cover no-repeat`
+ body.append(focusBg)
+ const focusBackdrop=(()=>{
+  const g=new T.Group();g.visible=false
+  // 脚下柔和椭圆阴影，贴合背景地毯透视
+  const shTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256
+   const x=c.getContext('2d')!,gr=x.createRadialGradient(128,128,10,128,128,128)
+   gr.addColorStop(0,'rgba(60,40,20,.45)');gr.addColorStop(.6,'rgba(60,40,20,.22)');gr.addColorStop(1,'rgba(60,40,20,0)')
+   x.fillStyle=gr;x.fillRect(0,0,256,256);return new T.CanvasTexture(c)})()
+  const blob=new T.Mesh(new T.PlaneGeometry(1.15,.5),new T.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}))
+  blob.rotation.x=-Math.PI/2;blob.position.set(0,.012,2.7);blob.name='blob';g.add(blob)
+  const warm=new T.PointLight(0xffd9ae,10,10,1.6);warm.position.set(0,2.6,2.4);g.add(warm)
+  scene.add(g);return g
+ })()
+ // 手势互动：focus 页上方提示条+下方开始按钮+右下预览，驱动 Q版原生 7 动作。
+ let gestureClip='',gestureRestart=0,gestureUntil=0
+ const gesture=installGestureInteract(clip=>{
+  gestureClip=clip;gestureRestart++
+  const dur:Record<string,number>={'跳跃':2167,'打招呼':5083,'兴奋':6542,'起身':6042}
+  gestureUntil=dur[clip]?performance.now()+dur[clip]:Infinity // 一次性动作播完回静止；走路/挥手跳舞原地循环到下个手势，1指静止站立
+ })
  const el=(id:string)=>hud.querySelector<HTMLElement>('#'+id)!
  const slider=el('time') as HTMLInputElement
  let state:State='room',time=0,clock=0,phase=0,gaitRun=0,amp=0,focus=0,zoom=0,closing=false,freeze=false,rate=1
@@ -279,6 +313,9 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    armed=0;lastWheel=performance.now()
   }else{scene.add(world);home.resize()}
   if(s!=='room')home.ui.setInteractPrompt(null)
+  gesture.setVisible(s==='focus');focusBg.style.display=s==='focus'?'block':'none';photoWall.visible=s!=='focus'
+  if(s==='focus')gestureClip='' // 刚进入互动页直接静止站立，不播待机
+  if(s!=='focus'){gestureClip='';photoBtn.style.display='none'}
  }
  function reset(){
   cushion(home,dest,0)
@@ -304,7 +341,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  function meet(){
   if(state!=='room'||home.mode==='edit')return
   if(home.interaction)home.interact()
-  approachAngle=Math.PI;closing=false;zoom=elapsedIntro=held=0;change('focus')
+  approachAngle=Math.PI;closing=false;zoom=elapsedIntro=held=0;focus=orbitEnd;arrival=arrivalAt(focus,0,1);change('focus') // 直接进互动页，不旋转镜头
  }
 
  function enterResume(){
@@ -335,7 +372,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   change('intro')
  }
  el('toResume').onclick=enterResume
- el('backHome').onclick=()=>{closing=true}
+ el('backHome').onclick=()=>{if(state==='focus'){focus=0;change('room')}else closing=true}
  el('skipFilm').onclick=reset
  el('descend').onclick=()=>fall()
  el('use').onclick=()=>home.interact()
@@ -371,6 +408,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   if(state==='room'&&e.code==='KeyP'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable]'))){
    e.preventDefault();e.stopImmediatePropagation();enterResume();return
   }
+  if(state==='room'&&e.code==='Space'&&photoBtn.style.display!=='none'&&!photoViewer.open){e.preventDefault();e.stopImmediatePropagation();photoViewer.openViewer();return}
   if(state==='focus'&&e.key==='Escape')closing=true
   if(active()&&state!=='room'&&!hud.contains(e.target as Node)){e.stopImmediatePropagation();if(['PageUp','PageDown','ArrowDown','ArrowUp',' '].includes(e.key))e.preventDefault()}
   if(state==='resume'&&armed&&!e.repeat&&['ArrowDown','PageDown'].includes(e.key)&&performance.now()-armed>550){e.preventDefault();e.stopImmediatePropagation();fall()}
@@ -434,9 +472,9 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   if(rise>top&&rise>0)d=Math.max(1.25,d*top/rise)
   camera.position.copy(aim).addScaledVector(cameraDir,d)
  }
- function frame(position:T.Vector3,yaw:number,pitch:number,distance:number,fov:number){
-  // 仅近景需要给横向肩宽留余量，漫游镜头不能退到房间外。
-  const narrow=Math.max(0,Math.min(.58,innerHeight/innerWidth*.76-1))
+ function frame(position:T.Vector3,yaw:number,pitch:number,distance:number,fov:number,exact=false){
+  // 仅近景需要给横向肩宽留余量，漫游镜头不能退到房间外。exact 用于手势页精确构图。
+  const narrow=exact?0:Math.max(0,Math.min(.58,innerHeight/innerWidth*.76-1))
   distance*=1+narrow*(1-ease(distance,1.19,2.96))
   aim.copy(position)
   camera.fov=fov;camera.aspect=innerWidth/innerHeight
@@ -590,6 +628,10 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    p=mixPose(p,target,actionBlend)
   }
   if(state==='room')home.refreshNearby()
+  if(state==='room'&&home.mode!=='edit'&&!photoViewer.open){
+   const d=walker.direction()
+   photoBtn.style.display=facingPhotoWall(walker.x,walker.z,d.x,d.z)?'block':'none'
+  }else photoBtn.style.display='none'
   // 两个视点共同读取 walker 的坐标和俯仰。切换反向时从上帧进度继续，不重置朝向。
   const inward=home.mode==='first'&&!amount&&state==='room'
   pov=T.MathUtils.clamp(pov+(inward?1:-1)*dt/.72,0,1)
@@ -621,8 +663,18 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    const a=arrival.arc
    if(!pov){
     const curve=Math.sin(a*Math.PI)
-    frame(pos.clone().addScaledVector(axis,.36+.325*a),walker.yaw+approachAngle*(1-a)+angleDiff(walker.yaw,yaw)*a,
-      (.35-walker.pitch*.58)*(1-a)+.034*a+.052*curve,mix(home.preferences.distance,1.5,a)-.17*curve,50-8*a)
+    if(state==='focus'){
+     // 手势互动页：人物居中全身，高度占画面高度 1/2，脚底对齐背景图地毯中心。
+     // 人物全高 H≈1.62m，fov=50°，可见高度=2H=2*d*tan(fov/2) => d=H/tan(fov/2)≈3.48m。
+     // 背景图 16:9 cover 铺满，地毯中心在图高约 85% 处；按视口宽高比算它落在画面几分之几，
+     // 再把瞄准点上移 (地毯位置-0.75)*2H，使脚底（原在画面 75%）正好落在地毯中心，阴影随脚在地毯上。
+     const H=1.62,fov=50,base=H/Math.tan(fov*Math.PI/360)
+     const imgH=Math.max(innerHeight,innerWidth*9/16),carpetY=Math.min(.86,.5+(.85-.5)*imgH/innerHeight)
+     frame(pos.clone().addScaledVector(axis,.183+(carpetY-.75)*2*H),yaw,0,base,fov,true)
+    }else{
+     frame(pos.clone().addScaledVector(axis,.36+.325*a),walker.yaw+approachAngle*(1-a)+angleDiff(walker.yaw,yaw)*a,
+       (.35-walker.pitch*.58)*(1-a)+.034*a+.052*curve,mix(home.preferences.distance,1.5,a)-.17*curve,50-8*a)
+    }
    }
    if(state==='intro'){
     zoom=arrival.lens
@@ -649,8 +701,19 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   const roaming=state==='room'&&!amount&&!current&&!action&&actionBlend<=.01
   const clip=walker.jumping?'跳跃':stepping?(walker.running?'跑步':'走路'):'待机'
   if(state==='room')body.dataset.motion=roaming?clip:current?.type??action??'互动'
-  const playback:Playback|undefined=!roaming?undefined:walker.jumping?
+  const gestureActive=state==='focus'&&!!gestureClip&&performance.now()<gestureUntil
+  const playback:Playback|undefined=gestureActive?{clip:gestureClip,restart:gestureRestart}
+   :state==='focus'?{clip:'静止'}
+   :!roaming?undefined:walker.jumping?
    {clip,time:walker.sample,air:walker.height}:{clip,gait:{phase,amount:amp,run:gaitRun}}
+  // 互动页背景跟随人物站位，始终在人物身后铺满画面；进出 focus 时与原房间交叉显隐。
+  if(state==='focus'){
+   const back=camera.position.clone().sub(pos);back.y=0;back.normalize()
+   focusBackdrop.position.copy(pos).addScaledVector(back,-2.7);focusBackdrop.position.y=pos.y-.627
+   focusBackdrop.lookAt(camera.position.x,focusBackdrop.position.y,camera.position.z)
+   focusBackdrop.visible=true;photoWall.visible=false
+   room.root.visible=false;garden.root.visible=false
+  }else{focusBackdrop.visible=false;photoWall.visible=true;if(state==='room'){room.root.visible=true;garden.root.visible=true}}
   place(pos,yaw,p,clock,playback)
   syncHeld(pos,yaw,visibility>.2&&state!=='intro')
   syncUtensil(visibility>.2&&furnitureRuntime.busyPose()==='eat'&&!furnitureRuntime.held(),biteLift(clock),yaw)
@@ -779,7 +842,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    }
    else explore(dt)
    if(state!=='room'&&state!=='focus')syncHeld(walker.position(),walker.yaw,false)
-   const weatherVisible=state==='room'||state==='focus'
+   const weatherVisible=state==='room'
    if(weatherVisible) weatherScene.update(dt)
    else if(scene.fog instanceof T.Fog){scene.fog.near=1e7;scene.fog.far=2e7}
    weatherScene.setVisible(weatherVisible)
@@ -791,11 +854,11 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   el('toResume').hidden=false
    const entering=state==='intro'
    const dissolve=entering?arrival.reveal:0
-   const blur=entering?Math.max(arrival.blur,arrival.focus*.48):state==='focus'?arrival.focus*.48:0
-   const roomIn=state==='fall'?ease(time,1.2,2.25):1-dissolve
+   const blur=entering?Math.max(arrival.blur,arrival.focus*.48):0
+   const roomIn=state==='focus'?0:state==='fall'?ease(time,1.2,2.25):1-dissolve
    room.root.visible=roomIn>0
    scene.background=null
-   const fade=state==='fall'?ease(time,2.23,3.1):1
+   const fade=state==='focus'?0:state==='fall'?ease(time,2.23,3.1):1
    garden.root.visible=fade>0
    fadeGarden(state==='fall'?fade:1)
    renderer.setClearColor(backdrop as T.Color,fade)
@@ -857,7 +920,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   },
   dispose(){
    if(heldMesh){scene.remove(heldMesh);heldMesh.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose()}});heldMesh=null}
-   body.removeAttribute('data-arrival');events.abort();gaze.dispose();resume.add(world);home.dispose();Reflect.deleteProperty(window,"roomStudio");hud.remove();document.getElementById('app')?.remove()
+   body.removeAttribute('data-arrival');events.abort();gaze.dispose();gesture.dispose();photoBtn.remove();focusBg.remove();resume.add(world);home.dispose();Reflect.deleteProperty(window,"roomStudio");hud.remove();document.getElementById('app')?.remove()
   }
  }
 }

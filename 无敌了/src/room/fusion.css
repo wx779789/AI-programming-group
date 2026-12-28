@@ -15,7 +15,7 @@ body[data-world]:not([data-world=resume]) #root>:not(.actor-stage){opacity:0!imp
 [data-world=room] #meet:not([hidden]),[data-world=focus] #backHome,[data-world=fall] #skipFilm,[data-world=resume][data-tail] #descend{display:block}
 #meet,#skipFilm{right:3%;bottom:13%}
 #descend{left:50%;transform:translateX(-50%);bottom:9%}
-#backHome{top:5%;left:4%}
+#backHome{top:16px;left:16px;background:rgba(38,32,24,.72)!important;border-radius:999px;padding:10px 18px}
 [data-tail] .step-link{visibility:hidden}
 #scrub:not([hidden]){bottom:1%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;max-width:98%;background:#201c19dd;border-radius:22px;padding:4px;flex-wrap:wrap;width:max-content}
 #scrub button{padding:7px 10px}
@@ -57,7 +57,7 @@ body:not([data-world]) #root:has(>.actor-stage:not([data-mode=ready]))>:not(.act
 #app .lockHint{top:auto;bottom:22px;white-space:nowrap;background:#2b211ab5;color:#fff7e5;border:1px solid #fff3;border-radius:28px;letter-spacing:.03em;padding:9px 17px;font-size:12px}
 @media(pointer:coarse){#app .lockHint{display:none}}
 [data-world=room] #toResume:not([hidden]){display:block;bottom:16%;right:calc(3% + 128px)}
-[data-world=focus] #trip #toResume:not([hidden]){display:block;left:50%;right:auto;transform:translateX(-50%);bottom:9%}
+[data-world=focus] #trip #toResume{display:none!important}
 #trip #toResume{background:#f2bf69;color:#39220e;border-color:#fff5cf88}
 #trip #toResume:hover{background:#ffda97}
 #trip #toResume kbd{font:inherit;margin-left:5px;padding:1px 5px;border:1px solid currentColor;border-radius:6px;opacity:.65}
