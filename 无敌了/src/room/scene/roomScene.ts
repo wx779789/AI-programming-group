@@ -85,6 +85,10 @@ export class RoomScene {
       const obj=makeFurniture(f,this.mats);
       this.objects.set(f.id,obj);this.furnitureKeys.set(f.id,key);this.furnishings.add(obj);
     }
+    // Keep wardrobes visible even if a cutaway hid a preceding instance.
+    for(const f of this.data.furniture)if(f.type==='wardrobe'){
+     const obj=this.objects.get(f.id);if(obj)obj.visible=true;
+    }
   }
   sync(data:RoomData) {
     const key=JSON.stringify([data.rooms,data.walls,data.doors,data.windows,data.materials]);

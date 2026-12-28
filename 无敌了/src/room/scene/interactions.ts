@@ -2,7 +2,7 @@ import type { Furniture, RoomData } from '../state/model';
 import { radians } from '../state/units';
 import { roomAt } from '../editor/placement';
 
-export type InteractionAction = 'sleep' | 'sit' | 'wardrobe' | 'fridge' | 'faucet' | 'wash' | 'eat';
+export type InteractionAction = 'sleep' | 'sit' | 'wardrobe' | 'fridge' | 'cabinet' | 'faucet' | 'wash' | 'eat';
 export interface InteractionCandidate {
   action: InteractionAction;
   furniture: Furniture;
@@ -12,6 +12,19 @@ export interface InteractionCandidate {
 
 const SEATS = new Set(['chair','armchair','sofa','bench','shoe-bench']);
 const DOORS = new Set(['wardrobe','fridge']);
+
+/**
+ * The lawn bench is built procedurally by Garden.buildBench(), so it is not part
+ * of the editable room plan. Expose it as a virtual seat for walk-mode only;
+ * nothing here is persisted, edited or archived.
+ */
+export function gardenBench(): Furniture {
+  return {
+    id: 'GARDEN-BENCH', type: 'bench', roomId: 'garden',
+    position: [4400, 14600], size: {w: 1550, d: 440, h: 430},
+    color: '#b98a4f', rotation: -10.31, elevation: 0,
+  };
+}
 
 /** Distance from a plan point to the furniture's footprint, in millimetres. */
 export function distanceToFurniture(x: number, z: number, f: Furniture) {
@@ -34,13 +47,19 @@ export function seatTopOf(f: Furniture) {
 /** Find the closest contextual interaction around a walking position. */
 export function findInteraction(data: RoomData, x: number, z: number): InteractionCandidate | null {
   const room=roomAt(data,[x,z]);
-  if(!room) return null;
+  // Outside the house the only interactive object is the lawn bench.
+  if(!room) {
+    const bench=gardenBench();
+    if(distanceToFurniture(x,z,bench)>1000) return null;
+    return {action:'sit',furniture:bench,seatTop:seatTopOf(bench)!,label:'坐下休息'};
+  }
   let best: {action:InteractionAction; f:Furniture; distance:number} | null = null;
   for(const f of data.furniture) {
     if(f.roomId && f.roomId!==room.id) continue;
     let action: InteractionAction | null = null, margin = 600;
     if(f.type==='bed') {action='sleep';margin=700;}
     else if(SEATS.has(f.type)) {action='sit';margin=600;}
+    else if(f.type==='entry-cabinet') {action='cabinet';margin=720;}
     else if(DOORS.has(f.type)) {action=f.type==='wardrobe'?'wardrobe':'fridge';margin=720;}
     else if(f.type==='dining-table') {action='eat';margin=700;}
     else if(f.type==='vanity') {action='wash';margin=650;}
@@ -51,13 +70,44 @@ export function findInteraction(data: RoomData, x: number, z: number): Interacti
   }
   if(!best) return null;
   const f=best.f;
+  if(best.action==='eat') {
+    // 吃饭必须先落座：站在餐桌旁时引导到最近的餐椅，而不是直接开饭。
+    const chair=seatsForTable(data,f,x,z);
+    if(chair) return {action:'sit',furniture:chair,seatTop:seatTopOf(chair)!,label:'坐下吃饭'};
+    return {action:'eat',furniture:f,label:'先坐下才能吃饭'};
+  }
   if(best.action==='sleep') return {action:'sleep',furniture:f,label:'睡觉'};
   if(best.action==='sit') return {action:'sit',furniture:f,seatTop:seatTopOf(f)!,label:'坐下'};
   if(best.action==='wardrobe') return {action:'wardrobe',furniture:f,label:'打开衣柜'};
   if(best.action==='fridge') return {action:'fridge',furniture:f,label:'打开冰箱'};
-  if(best.action==='faucet') return {action:'faucet',furniture:f,label:'打开水龙头'};
-  if(best.action==='wash') return {action:'wash',furniture:f,label:'洗手'};
-  return {action:'eat',furniture:f,label:'吃饭'};
+  if(best.action==='cabinet') return {action:'cabinet',furniture:f,label:'打开玄关柜'};
+  if(best.action==='faucet') return {action:'faucet',furniture:f,label:'洗手'};
+  return {action:'wash',furniture:f,label:'洗手'};
+}
+
+/** Nearest seat belonging to a dining table, used to seat the character before eating. */
+export function seatsForTable(data: RoomData, table: Furniture, x: number, z: number) {
+  let best: Furniture | null = null, distance = Infinity;
+  for(const f of data.furniture) {
+    if(!SEATS.has(f.type)) continue;
+    if(f.roomId && table.roomId && f.roomId !== table.roomId) continue;
+    if(distanceToFurniture(f.position[0], f.position[1], table) > 850) continue;
+    const d=Math.hypot(f.position[0]-x, f.position[1]-z);
+    if(d<distance) {distance=d; best=f;}
+  }
+  return best;
+}
+
+/** Dining table within reach of a seated furniture piece. */
+export function diningTableFor(data: RoomData, seat: Furniture) {
+  let best: Furniture | null = null, distance = Infinity;
+  for(const f of data.furniture) {
+    if(f.type!=='dining-table') continue;
+    if(f.roomId && seat.roomId && f.roomId !== seat.roomId) continue;
+    const d=distanceToFurniture(seat.position[0], seat.position[1], f);
+    if(d<=850 && d<distance) {distance=d; best=f;}
+  }
+  return best;
 }
 
 /** Pose/camera data for sitting on a seat (all values in mm / radians). */
