@@ -186,7 +186,7 @@ footer {
 .sleepOverlay {
   position:absolute; inset:0; z-index:9; display:grid; place-items:center; pointer-events:none;
   color:#fff6e2; background:radial-gradient(ellipse at 50% 32%, #684a2ccc 0%, #30251aec 48%, #120d08f7 100%);
-  animation:sleepIn .45s ease-out;
+  animation:sleepIn .55s ease-out 1.15s both;
 }
 .sleepOverlay::before {
   content:""; position:absolute; inset:0; opacity:.22;

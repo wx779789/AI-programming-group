@@ -13,7 +13,7 @@ import { Garden } from './scene/garden';
 import { WeatherScene } from './weather/scene';
 import { WeatherRuntime } from './weather/runtime';
 import { WeatherWidget } from './ui/weatherWidget';
-import { findInteraction,sitPose,type InteractionCandidate } from './scene/interactions';
+import { findInteraction,sitPose,diningTableFor,type InteractionCandidate } from './scene/interactions';
 import { FurnitureRuntime } from './scene/furnitureRuntime';
 import './style.css';
 import './fusion.css';
@@ -42,7 +42,10 @@ const hemi=new THREE.HemisphereLight('#f8e6c8','#7a6043',2.0);
 scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffd39a',1.8);
 sun.position.copy(roomCenter).add(new THREE.Vector3(-15,17,-13));sun.target.position.copy(roomCenter);scene.add(sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<=760?768:1024,innerWidth<=760?768:1024);
+// The sun shadow covers the whole apartment and garden. Keep it cached and only
+// refresh it when the plan, mode or interaction changes instead of every frame.
+sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
 const shadowExtent=Math.max(planBounds.maxX-planBounds.minX,planBounds.maxZ-planBounds.minZ)/2+7;
 Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:75});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=3;
@@ -57,7 +60,7 @@ const EDIT_LOCK_KEY='cozy-room-edit-lock';
 let editUnlocked=true;
 if(!guest)try {editUnlocked=localStorage.getItem(EDIT_LOCK_KEY)!=='1';} catch { /* Storage unavailable. */ }
 const ui=new EditorUi(app,store.data,{action,field}, renderer);
-const furnitureRuntime=new FurnitureRuntime(room,()=>store.data,text=>ui.message(text));
+const furnitureRuntime=new FurnitureRuntime(room,()=>store.data,text=>ui.message(text),()=>interaction?.type==='sit',()=>interaction?.type==='sit'?interaction.furniture:null);
 const viewport=document.querySelector<HTMLElement>('#viewport')!;
 let weatherRuntime:WeatherRuntime;
 const weatherWidget=new WeatherWidget(viewport,()=>weatherRuntime?.retry());
@@ -65,6 +68,7 @@ weatherRuntime=new WeatherRuntime(state=>{
  weatherWidget.update(state);
  if(state.data) weatherScene.applyWeather(state.data);
  else if(state.phase==='error') weatherScene.applyFallback();
+ sun.shadow.needsUpdate=true;
 });
 // 游客演示不读取设备位置，也不发起 IP 定位。
 if(!guest)weatherRuntime.start();
@@ -107,7 +111,7 @@ function refresh() {
 }
 function select(t:Target|null) {target=t;refresh();}
 function sync() {
- room.sync(store.data);walker.sync(store.data);renderer.shadowMap.needsUpdate=true;refresh();
+ room.sync(store.data);walker.sync(store.data);sun.shadow.needsUpdate=true;refresh();
 }
 function change(fn:()=>boolean) {
  try {if(fn()){sync();return true;}}catch(e){ui.message(e instanceof Error?e.message:'修改失败');}
@@ -123,47 +127,67 @@ function restoreSpace(){
 }
 function setMode(next:Mode) {
  if(mode===next)return;
- furnitureRuntime.cancelTimed();
+ endDrag(true);
+ furnitureRuntime.cancelTimed();cancelAutoEat();
  const editingChanged=mode==='edit'||next==='edit';
  if(editingChanged){
   if(interaction)endInteraction();
   if(document.pointerLockElement===renderer.domElement)document.exitPointerLock();
   if(next!=='edit' && walker.blocked(walker.x,walker.z))restoreSpace();
-  room.setMode(next);renderer.shadowMap.needsUpdate=true;
+  room.setMode(next);sun.shadow.needsUpdate=true;
   ui.setInteractPrompt(null);ui.setSleeping(false);
  }
  walker.clear();mode=next;target=null;
- orbit.enabled=mode==='edit';
+ orbit.enabled=enabled&&mode==='edit';
  if(mode==='edit')referenceCamera();
  refresh();
 }
 function startSleep(candidate:InteractionCandidate) {
- interaction={type:'sleep',furniture:candidate.furniture};nearby=null;walker.clear();renderer.shadowMap.needsUpdate=true;
+ interaction={type:'sleep',furniture:candidate.furniture};nearby=null;walker.clear();sun.shadow.needsUpdate=true;
  ui.setSleeping(true);ui.setInteractPrompt(null);
+}
+let pendingEat:Furniture|null=null;
+function cancelAutoEat(){pendingEat=null;}
+/** Called by the cinema loop once the sitting animation has fully settled. */
+function consumeAutoEat():boolean {
+ const table=pendingEat;pendingEat=null;
+ if(!table||interaction?.type!=='sit'||furnitureRuntime.isBusy()||furnitureRuntime.held())return false;
+ furnitureRuntime.perform({action:'eat',furniture:table,label:'吃饭'});
+ sun.shadow.needsUpdate=true;refreshNearby();
+ return true;
 }
 function startSit(candidate:InteractionCandidate) {
  if(candidate.action!=='sit'||candidate.seatTop===undefined) return;
  const seat=sitPose(candidate.furniture,candidate.seatTop),returnTo={x:walker.x,z:walker.z,yaw:walker.yaw,pitch:walker.pitch};
  walker.clear();
- interaction={type:'sit',furniture:candidate.furniture,seat,returnTo};nearby=null;renderer.shadowMap.needsUpdate=true;
+ interaction={type:'sit',furniture:candidate.furniture,seat,returnTo};nearby=null;sun.shadow.needsUpdate=true;
  ui.setSleeping(false);ui.setInteractPrompt('起身');
+ // 落座动画完成后自动开饭（由 cinema 的 amount 驱动，不按墙钟时间抢跑）。
+ const table=diningTableFor(store.data,candidate.furniture);
+ pendingEat=table&&!furnitureRuntime.held()?table:null;
 }
 function endInteraction() {
+ cancelAutoEat();
  if(!interaction) {ui.setSleeping(false);return;}
  const current=interaction;interaction=null;nearby=null;
- if(current.type==='sit') {walker.x=current.returnTo.x;walker.z=current.returnTo.z;walker.yaw=current.returnTo.yaw;walker.pitch=current.returnTo.pitch;}
+ if(current.type==='sit') {walker.x=current.returnTo.x;walker.z=current.returnTo.z;walker.face(current.returnTo.yaw);walker.pitch=current.returnTo.pitch;}
  if(current.type==='sleep') ui.setSleeping(false);
- walker.clear();renderer.shadowMap.needsUpdate=true;ui.setInteractPrompt(null);
-}
-function insideHouse() {
- return walker.x>=planBounds.minX&&walker.x<=planBounds.maxX&&walker.z>=planBounds.minZ&&walker.z<=planBounds.maxZ;
+ walker.clear();sun.shadow.needsUpdate=true;ui.setInteractPrompt(null);
 }
 function refreshNearby() {
  if(mode==='edit') {ui.setInteractPrompt(null);return;}
- if(!insideHouse()) {nearby=null;ui.setInteractPrompt(null);return;}
- if(interaction?.type==='sit') {ui.setInteractPrompt('起身');return;}
- if(interaction?.type==='sleep') {ui.setInteractPrompt(null);return;}
  if(furnitureRuntime.isBusy()) {nearby=null;ui.setInteractPrompt(furnitureRuntime.busyLabel(),false);return;}
+ if(interaction?.type==='sit') {
+  const table=diningTableFor(store.data,interaction.furniture);
+  if(table){
+   nearby={action:'eat',furniture:table,label:'吃饭'};
+   ui.setInteractPrompt(furnitureRuntime.label(nearby)+' · 空格起身');
+  }else{
+   nearby=null;ui.setInteractPrompt('起身');
+  }
+  return;
+ }
+ if(interaction?.type==='sleep') {ui.setInteractPrompt(null);return;}
  nearby=findInteraction(store.data,walker.x,walker.z);
  ui.setInteractPrompt(nearby?furnitureRuntime.label(nearby):null);
 }
@@ -303,23 +327,40 @@ async function capture(){
   ui.syncPointer()
  }finally{requesting=false}
 }
-renderer.domElement.addEventListener('pointerdown',e=>{
- if(!enabled||e.button!==0)return;
- if(mode!=='edit'){
-  if(e.isPrimary && e.pointerType==='mouse')void capture()
-  return
+function endDrag(cancel=false) {
+ if(!dragging)return;
+ const d=dragging;dragging=null;down=null;
+ orbit.enabled=enabled&&mode==='edit';
+ if(cancel) {
+  const f=store.data.furniture.find(f=>f.id===d.id);
+  if(f)room.preview(f);
+ } else if(d.changed) {
+  change(()=>store.transact(s=>{s.furniture=s.furniture.map(f=>f.id===d.id?d.next:f);}));
  }
- if(!editUnlocked||e.button!==0)return;
+}
+// Capture phase so OrbitControls (bubble phase) never starts a camera rotation
+// when the pointer goes down on a piece of furniture in the decorating view.
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!enabled||mode!=='edit'||!editUnlocked||e.button!==0)return;
  down=[e.clientX,e.clientY];setRay(e.clientX,e.clientY);
  const hit=room.pickTarget(ray);
  if(hit?.kind==='furniture') {
   const f=store.data.furniture.find(f=>f.id===hit.id),p=floorAt(e.clientX,e.clientY);
   if(f&&p) {
    select(hit);dragging={id:f.id,startX:e.clientX,startY:e.clientY,offset:[f.position[0]-p[0],f.position[1]-p[1]],next:structuredClone(f),changed:false};
-   renderer.domElement.setPointerCapture(e.pointerId);e.stopImmediatePropagation();
+   orbit.enabled=false;
+   renderer.domElement.setPointerCapture(e.pointerId);
+   e.stopImmediatePropagation();e.preventDefault();
   }
  }
+},{signal,capture:true});
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!enabled||mode==='edit'||e.button!==0)return;
+ if(e.isPrimary && e.pointerType==='mouse')void capture()
 },{signal});
+renderer.domElement.addEventListener('wheel',e=>{
+ if(dragging){e.stopImmediatePropagation();e.preventDefault();}
+},{signal,capture:true,passive:false});
 window.addEventListener('pointermove',e=>{
  if(!enabled)return;
  if((mode==='first'||mode==='follow')&&document.pointerLockElement===renderer.domElement){walker.look(e.movementX,e.movementY);return;}
@@ -331,17 +372,13 @@ window.addEventListener('pointermove',e=>{
  if(next){dragging.next=next;dragging.changed=true;room.preview(next);}
 },{signal});
 window.addEventListener('pointerup',e=>{
- if(dragging) {
-  const d=dragging;dragging=null;down=null;
-  if(d.changed)change(()=>store.transact(s=>{s.furniture=s.furniture.map(f=>f.id===d.id?d.next:f);}));
-  return;
- }
+ if(dragging) {endDrag();return;}
  if(mode==='edit'&&editUnlocked&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<5) {
   setRay(e.clientX,e.clientY);select(room.pickTarget(ray));
  }
  down=null;
 },{signal});
-window.addEventListener('pointercancel',()=>{if(dragging){room.preview(store.data.furniture.find(f=>f.id===dragging!.id)!);dragging=null;}down=null;},{signal});
+window.addEventListener('pointercancel',()=>{endDrag(true);down=null;},{signal});
 renderer.domElement.addEventListener('dragover',e=>{if(mode==='edit'){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';}},{signal});
 renderer.domElement.addEventListener('drop',e=>{
  if(mode!=='edit'||!editUnlocked)return;e.preventDefault();
@@ -364,8 +401,6 @@ window.addEventListener('keydown',e=>{
   return;
  }
  const moveCodes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
- if(e.repeat&&e.code==='Space'){e.preventDefault();return}
- if(walker.jumping&&e.code==='KeyE')return
  if(e.repeat && (moveCodes.includes(e.code)||e.code.startsWith('Shift')))return;
  if(furnitureRuntime.isBusy()) {
   if(moveCodes.includes(e.code)||e.code==='KeyE'||e.code==='Space')e.preventDefault();
@@ -373,15 +408,23 @@ window.addEventListener('keydown',e=>{
  }
  if(e.code==='KeyE'&&!e.repeat) {
   e.preventDefault();
+  if(interaction?.type==='sit'){
+   const table=diningTableFor(store.data,interaction.furniture);
+   if(table){
+    furnitureRuntime.perform({action:'eat',furniture:table,label:'吃饭'});
+    sun.shadow.needsUpdate=true;walker.clear();refreshNearby();
+    return;
+   }
+   endInteraction();return;
+  }
   if(interaction){endInteraction();return;}
-  if(!insideHouse())return;
   const near=findInteraction(store.data,walker.x,walker.z);
   if(!near)return;
   if(near.action==='sit')startSit(near);
   else if(near.action==='sleep')startSleep(near);
   else {
    furnitureRuntime.perform(near);
-   renderer.shadowMap.needsUpdate=true;
+   sun.shadow.needsUpdate=true;
    walker.clear();
    refreshNearby();
   }
@@ -397,7 +440,7 @@ window.addEventListener('keydown',e=>{
 },{signal});
 window.addEventListener('keyup',e=>walker.key(e.code,false),{signal});
 window.addEventListener('focusin',e=>{if(editing(e.target))walker.clear();},{signal});
-window.addEventListener('blur',()=>{release();down=null;},{signal});
+window.addEventListener('blur',()=>{endDrag(true);release();down=null;},{signal});
 document.addEventListener('pointerlockchange',()=>{
  if(!locked())walker.clear()
  else if(!enabled||mode==='edit')release()
@@ -414,9 +457,9 @@ function restorePlan(data:RoomData){
 }
 function restoreView(v:{x:number;z:number;yaw:number;pitch:number;mode:'first'|'follow'}){
  const b=garden.bounds
- walker.x=THREE.MathUtils.clamp(v.x,b.minX+260,b.maxX-260)
- walker.z=THREE.MathUtils.clamp(v.z,b.minZ+260,b.maxZ-260)
- walker.yaw=v.yaw;walker.pitch=v.pitch
+ walker.x=THREE.MathUtils.clamp(v.x,b.minX+290,b.maxX-290)
+ walker.z=THREE.MathUtils.clamp(v.z,b.minZ+290,b.maxZ-290)
+ walker.face(v.yaw);walker.pitch=THREE.MathUtils.clamp(v.pitch,-.78,.55)
  if(walker.blocked(walker.x,walker.z))restoreSpace()
  setMode(v.mode)
 }
@@ -433,9 +476,10 @@ const api={preferences,archive,restorePlan,restoreView,room,scene,camera,store,w
    if(item instanceof THREE.DirectionalLight)item.shadow.dispose()
   })
  },
- enable(on:boolean){enabled=on;orbit.enabled=on&&mode==='edit';if(!on)release()},
+ enable(on:boolean){enabled=on;orbit.enabled=on&&mode==='edit';if(!on){endDrag(true);release()}},
  get mode(){return mode},get interaction(){return interaction},
  interact(){window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}))},
+ consumeAutoEat,
  getData:()=>structuredClone(store.data),getMode:()=>mode,getTarget:()=>target,isEditing:()=>editUnlocked,
  getInteraction:()=>interaction?{type:interaction.type,id:interaction.furniture.id}:null}
 return api
