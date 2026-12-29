@@ -120,6 +120,10 @@ function AccountPanel(){
   const supported=!me||(me.avatar==='f2516649'&&me.room==='cozy-v1')
   const token=me?.csrf
   useEffect(()=>{
+    if(me)body.dataset.viewer=me.username
+    return ()=>{delete body.dataset.viewer}
+  },[me?.username])
+  useEffect(()=>{
     let active=true
     setLoadError(false)
     setResume(undefined)

@@ -680,9 +680,13 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
       box(0,495,-d*.08,w*.07,180,55,dark,10);
       const sw=w*.96, sh=sw*9/16, bottom=h-sh;
       box(0,bottom,0,sw+30,sh+18,65,'#242521',16);
-      const screen=portfolioScreen(m(sw-24),m(sh-24));
+      const screen=portfolioScreen(m(sw-24),m(sw-24)*9/16);
       screen.position.set(0,m(bottom+sh/2+8),m(35));
       screen.name='portfolio-display';g.add(screen);
+      const led=new THREE.Mesh(new THREE.SphereGeometry(.0045,12,8),new THREE.MeshBasicMaterial({color:0xca5739}));
+      led.position.set(m(sw*.42),m(bottom+10),.034);
+      led.name='tv-led';g.add(led);
+      for(let j=0;j<3;j++)box(-w*.403,476+j*23,60,202-j*11,22,135,['#917052','#44574e','#d5be98'][j],5);
       break;
     }
     case 'monitor': {

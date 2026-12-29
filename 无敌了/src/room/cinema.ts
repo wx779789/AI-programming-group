@@ -1,3 +1,4 @@
+import {television} from './television'
 import {carryPose,keyboardPose,tableware} from './dining'
 import {diningTableFor} from './scene/interactions'
 import {passage,relaxed,drop,storey,duration,vertical} from './portal'
@@ -341,6 +342,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   mesh.visible=true
  }
  const pad=room.footShadow()
+ const tv=television(home,actor.root,signal)
  const service=tableware(scene,actor.root,makeHeldMesh({shape:'can',color:'#bd3323'}))
  const bowlPoint=new V()
  let holdWeight=0
@@ -497,6 +499,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  window.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;touchArmed=!body.dataset.studio&&!document.querySelector("dialog[open]")&&!!armed&&e.touches.length===1},{signal})
  window.addEventListener('touchend',e=>{if(touchArmed&&!active()&&armed&&performance.now()-armed>600&&touchY-e.changedTouches[0].clientY>70)fall()},{signal})
  window.addEventListener('keydown',e=>{
+  if(tv.key(e))return
   if(state==='memory'){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();leaveMemory()}return}
   if(e.code==='Space'&&nearTree()&&!photoViewer.open&&!document.querySelector('dialog[open]')&&!(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable]'))){
    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)enterMemory();return
@@ -516,7 +519,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  document.getElementById('app')!.append(tip)
  let pressed:PointerEvent|undefined,hoverStrength=0,probe:PointerEvent|undefined
  function hit(e:PointerEvent){
-  if(state!=='room'||home.mode!=='follow'||document.pointerLockElement||!anchor.visible||visibility<.95||body.dataset.gate)return false
+  if(body.dataset.tv||state!=='room'||home.mode!=='follow'||document.pointerLockElement||!anchor.visible||visibility<.95||body.dataset.gate)return false
   const box=canvas.getBoundingClientRect()
   ray.setFromCamera(new T.Vector2(2*(e.clientX-box.left)/box.width-1,1-2*(e.clientY-box.top)/box.height),camera)
   ray.far=15
@@ -728,7 +731,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
     // The manual sit settles deeper into the pad than the cinematic bounce.
     const soft=seat.f?.type==='sofa'||seat.f?.type==='armchair'
     const settle=soft?ease(amount,.68,1):0
-    pos.addScaledVector(dir(seat.yaw),-.067*settle)
+    pos.addScaledVector(dir(seat.yaw),(seat.f?.type==='sofa'?-.169:-.067)*settle)
     pos.y-=.048*settle
     cushion(home,seat,f.load+.048*settle)
    }
@@ -792,7 +795,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    p=mixPose(p,target,actionBlend)
   }
   if(state==='room')home.refreshNearby()
-  if(state==='room'&&home.mode!=='edit'&&!photoViewer.open){
+  if(state==='room'&&home.mode!=='edit'&&!amount&&!photoViewer.open){
    const d=walker.direction()
    photoBtn.style.display=facingPhotoWall(walker.x,walker.z,d.x,d.z)?'block':'none'
   }else photoBtn.style.display='none'
@@ -802,17 +805,25 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   const u=T.MathUtils.smoothstep(pov,0,1)
   follow(pos.clone().addScaledVector(axis,walker.height*.58),walker.yaw)
   if(amount){
-   const diff=yaw-walker.yaw-Math.PI+(bed?1.13:.58)
+   const sofa=state==='room'&&seat?.f?.type==='sofa'&&home.store.data.furniture.some(f=>f.type==='portfolio-tv')
+   // Reserve the space occupied by tall plants beside the end cushion.
+   const tight=sofa&&home.store.data.furniture.some(f=>{
+    if(f.type!=='plant')return false
+    const delta=new V(f.position[0]/1000,0,f.position[1]/1000).sub(seat!.seat)
+    return delta.dot(dir(seat!.yaw+Math.PI/2))<0&&delta.length()<2.32
+   })
+   const diff=(sofa?seat!.yaw+Math.PI+(tight?.79:1.02):yaw+(bed?1.13:.58))-walker.yaw-Math.PI
    const angle=state==='intro'?approachAngle:Math.PI+k*Math.atan2(Math.sin(diff),Math.cos(diff))
    const table=seat?.f?diningTableFor(home.store.data,seat.f):null
    const dining=table?ease(amount,.65,1):0
    const target=pos.clone().addScaledVector(axis,.36-.3*k)
+   if(sofa)target.addScaledVector(dir(seat!.yaw),.68*k).addScaledVector(axis,.23*k)
    if(dining)target.addScaledVector(dir(seat!.yaw),.25*dining).addScaledVector(axis,.18*dining)
    const viewYaw=walker.yaw+angle
    const side=table&&seat?seat.yaw+Math.PI*.30:viewYaw
    frame(target,viewYaw+angleDiff(viewYaw,side)*dining,
     mix(.35-walker.pitch*.58*(1-k)+(bed?.51:.03)*k,.53,dining),
-    home.preferences.distance+.21*k+.18*dining,50)
+    sofa?mix(home.preferences.distance,tight?1.89:2.23,k):home.preferences.distance+.21*k+.18*dining,sofa?50+(tight?17:14)*k:50)
   }
   if(u){
    const eye=walker.position(1490+walker.height*1000)
@@ -888,7 +899,9 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   }
   if(bowl)p=service.pose(p,pos,yaw,bowl,mealTime,furnitureRuntime.drinking(),!!heldItem)
   else if(holdWeight>.002)p=carryPose(p,source?ease(pickup,0,.56):holdWeight,source?.clone().sub(pos).applyAxisAngle(axis,-yaw).addScaledVector(axis,.064),pickup)
+  p=tv.update(p,pos,yaw,state==='room'&&seat?.f?.type==='sofa'&&!heldItem?amount:0,!!current,dt,clock)
   place(pos,yaw,p,clock,bowl?{clip:'待机',performance:'dine',blend:0}:carrying&&playback?.gait?{...playback,carry:true}:playback)
+  tv.sync(yaw)
   syncHeld(visibility>.2&&carrying)
   service.sync(!!bowl&&visibility>.2,heldMesh?.visible?heldMesh:null,!!seat&&amount>.99&&visibility>.2)
   if(source&&heldMesh)service.pick(heldMesh,source,pickup)
@@ -1064,6 +1077,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    enterTree.hidden=!nearTree()
    if(state==='room'||state==='gold')pine.update(clock,walker.position(),travel)
    photoWall.visible=!inside&&state!=='fall'
+   if(state!=='room'||home.mode==='edit')tv.cancel()
    if(state!=='room'&&state!=='focus')syncHeld(false)
    const weatherVisible=!inside&&state!=='intro'&&state!=='fall'
    if(weatherVisible) weatherScene.update(dt)
@@ -1109,6 +1123,11 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
     ambient.intensity=currentLight.hemi*light
     sun.intensity=currentLight.sun*light
     key.intensity*=light
+   }
+   if(tv.power){
+    ambient.intensity*=1-.46*tv.power
+    sun.intensity*=1-.62*tv.power
+    key.intensity*=1-.42*tv.power
    }
    room.root.position.y=state==='fall'?-12*(1-roomIn):0
    if(inside||state==='portal'){
@@ -1166,7 +1185,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    return true
   },
   dispose(){
-   pad.geometry.dispose();service.dispose()
+   pad.geometry.dispose();service.dispose();tv.dispose()
    if(heldMesh){scene.remove(heldMesh);heldMesh.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose()}});heldMesh=null}
    body.removeAttribute('data-arrival');events.abort();gaze.dispose();gesture.dispose();photoBtn.remove();enterTree.remove();veil.remove();if(scope?.active){album?.suspend();scope.detach()}resume.add(world);home.dispose();Reflect.deleteProperty(window,"roomStudio");hud.remove();document.getElementById('app')?.remove()
   }

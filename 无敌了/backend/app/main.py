@@ -102,6 +102,20 @@ def create_app(settings=None, engine=None):
     dist = BASE.parent / "dist"
     if (dist / "account.html").is_file():
         from fastapi.responses import FileResponse
+        @api.get("/api/tv", include_in_schema=False)
+        def tv_status():
+            return {"available": any((base / "videos/tv.mp4").is_file()
+                                     for base in (BASE.parent / "public", dist))}
+
+        @api.api_route("/videos/tv.mp4", methods=["GET", "HEAD"], include_in_schema=False)
+        def television():
+            source = BASE.parent / "public/videos/tv.mp4"
+            if not source.is_file():
+                source = dist / "videos/tv.mp4"
+            if not source.is_file():
+                return JSONResponse({"detail": "影片尚未放入"}, status_code=404)
+            return FileResponse(source, media_type="video/mp4")
+
         @api.get("/u/{username}", include_in_schema=False)
         def visit(username: str):
             return FileResponse(dist / "visit.html")
