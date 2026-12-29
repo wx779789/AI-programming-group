@@ -1,3 +1,4 @@
+import {setScreenPortfolio} from './room/scene/portfolioScreen'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
@@ -156,6 +157,7 @@ export function App({displayName,remote}:{displayName?:string;remote?:{profile:P
   const current=remote?.profile??template
   const profile=draft||current
   const [message,notify]=useState('')
+  useEffect(()=>{setScreenPortfolio(profile.projects);return ()=>setScreenPortfolio([])},[profile.projects])
   useEffect(()=>{
     if(!message)return
     const timer=setTimeout(()=>notify(''),2700)

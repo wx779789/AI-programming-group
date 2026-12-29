@@ -592,6 +592,14 @@
       "sill": 900
     },
     {
+      "id": "w-bath-a",
+      "wallId": "north",
+      "offset": 7500,
+      "width": 2400,
+      "height": 1400,
+      "sill": 900
+    },
+    {
       "id": "w-bed-b",
       "wallId": "north",
       "offset": 12125,
@@ -780,18 +788,18 @@
     {
       "id": "F09",
       "roomId": "bath-a",
-      "type": "shower",
+      "type": "bathtub",
       "position": [
-        6600,
-        725
+        7500,
+        820
       ],
       "size": {
-        "w": 1000,
-        "d": 1000,
-        "h": 2100
+        "w": 1650,
+        "d": 820,
+        "h": 600
       },
       "rotation": 0,
-      "color": "#b9a17f",
+      "color": "#f7f3ea",
       "elevation": 0
     },
     {
@@ -800,7 +808,7 @@
       "type": "toilet",
       "position": [
         8581,
-        1938
+        3300
       ],
       "size": {
         "w": 650,
@@ -833,16 +841,16 @@
       "roomId": "study",
       "type": "desk",
       "position": [
-        2250,
-        6750
+        1900,
+        6500
       ],
       "size": {
-        "w": 1500,
+        "w": 3000,
         "d": 700,
         "h": 760
       },
       "rotation": 0,
-      "color": "#7a5633",
+      "color": "#5b3b27",
       "elevation": 0
     },
     {
@@ -850,8 +858,8 @@
       "roomId": "study",
       "type": "chair",
       "position": [
-        2250,
-        7562
+        1900,
+        7350
       ],
       "size": {
         "w": 550,
@@ -859,7 +867,7 @@
         "h": 900
       },
       "rotation": 180,
-      "color": "#a8632c",
+      "color": "#edeae1",
       "elevation": 0
     },
     {
@@ -867,16 +875,16 @@
       "roomId": "study",
       "type": "bookcase",
       "position": [
-        1875,
-        6000
+        1900,
+        5900
       ],
       "size": {
-        "w": 1600,
+        "w": 3200,
         "d": 400,
-        "h": 1900
+        "h": 2100
       },
       "rotation": 0,
-      "color": "#6d4f35",
+      "color": "#5b3b27",
       "elevation": 0
     },
     {
@@ -927,7 +935,7 @@
         "h": 20
       },
       "rotation": 0,
-      "color": "#b49466",
+      "color": "#d9cbb4",
       "elevation": 0
     },
     {
@@ -944,7 +952,7 @@
         "h": 850
       },
       "rotation": 180,
-      "color": "#4d4934",
+      "color": "#1b1a19",
       "elevation": 0
     },
     {
@@ -960,8 +968,8 @@
         "d": 850,
         "h": 850
       },
-      "rotation": 90,
-      "color": "#a8632c",
+      "rotation": 270,
+      "color": "#1b1a19",
       "elevation": 0
     },
     {
@@ -970,15 +978,15 @@
       "type": "coffee-table",
       "position": [
         3250,
-        10188
+        9980
       ],
       "size": {
-        "w": 1150,
-        "d": 650,
-        "h": 450
+        "w": 1200,
+        "d": 1200,
+        "h": 400
       },
       "rotation": 0,
-      "color": "#7a5633",
+      "color": "#6b4327",
       "elevation": 0
     },
     {
@@ -990,12 +998,12 @@
         11438
       ],
       "size": {
-        "w": 480,
-        "d": 480,
-        "h": 500
+        "w": 520,
+        "d": 520,
+        "h": 480
       },
       "rotation": 0,
-      "color": "#d6bf99",
+      "color": "#6b4327",
       "elevation": 0
     },
     {
@@ -1009,7 +1017,7 @@
       "size": {
         "w": 500,
         "d": 500,
-        "h": 1100
+        "h": 1700
       },
       "rotation": 0,
       "color": "#58623d",
@@ -1190,23 +1198,6 @@
       "elevation": 0
     },
     {
-      "id": "F33",
-      "roomId": "study",
-      "type": "desk-lamp",
-      "position": [
-        2938,
-        6500
-      ],
-      "size": {
-        "w": 220,
-        "d": 220,
-        "h": 420
-      },
-      "rotation": 0,
-      "color": "#c49a55",
-      "elevation": 760
-    },
-    {
       "id": "F34",
       "roomId": "living",
       "type": "floor-lamp",
@@ -1222,57 +1213,6 @@
       "rotation": 0,
       "color": "#d8b981",
       "elevation": 0
-    },
-    {
-      "id": "F35",
-      "roomId": "study",
-      "type": "chair",
-      "position": [
-        3500,
-        7562
-      ],
-      "size": {
-        "w": 550,
-        "d": 550,
-        "h": 900
-      },
-      "rotation": 180,
-      "color": "#a8632c",
-      "elevation": 0
-    },
-    {
-      "id": "F36",
-      "roomId": "study",
-      "type": "monitor",
-      "position": [
-        2062,
-        6500
-      ],
-      "size": {
-        "w": 600,
-        "d": 160,
-        "h": 420
-      },
-      "rotation": 0,
-      "color": "#2c2620",
-      "elevation": 760
-    },
-    {
-      "id": "F37",
-      "roomId": "study",
-      "type": "books",
-      "position": [
-        1562,
-        6875
-      ],
-      "size": {
-        "w": 260,
-        "d": 210,
-        "h": 90
-      },
-      "rotation": 0,
-      "color": "#b57a3f",
-      "elevation": 760
     },
     {
       "id": "F38",
@@ -1342,7 +1282,7 @@
         3312
       ],
       "size": {
-        "w": 900,
+        "w": 720,
         "d": 35,
         "h": 650
       },
@@ -1359,17 +1299,17 @@
       "roomId": "study",
       "type": "wall-art",
       "position": [
-        5798,
-        6875
+        5785,
+        6812
       ],
       "size": {
-        "w": 650,
-        "d": 35,
-        "h": 500
+        "w": 2200,
+        "d": 60,
+        "h": 1550
       },
       "rotation": 90,
-      "color": "#b07a3d",
-      "elevation": 1350,
+      "color": "#242422",
+      "elevation": 650,
       "wallMount": {
         "wallId": "study-hall",
         "side": "right"
@@ -1384,13 +1324,13 @@
         11625
       ],
       "size": {
-        "w": 700,
-        "d": 35,
-        "h": 550
+        "w": 640,
+        "d": 40,
+        "h": 640
       },
       "rotation": 90,
-      "color": "#b07a3d",
-      "elevation": 1300,
+      "color": "#4a2c1a",
+      "elevation": 1250,
       "wallMount": {
         "wallId": "dining-foyer",
         "side": "right"
@@ -1401,19 +1341,116 @@
       "roomId": "foyer",
       "type": "wall-art",
       "position": [
-        13125,
+        13200,
         8078
       ],
       "size": {
-        "w": 700,
+        "w": 510,
         "d": 35,
-        "h": 550
+        "h": 680
       },
       "rotation": 0,
       "color": "#b07a3d",
-      "elevation": 1350,
+      "elevation": 1280,
       "wallMount": {
         "wallId": "kitchen-front",
+        "side": "right"
+      }
+    },
+    {
+      "id": "LIVING-TV",
+      "roomId": "living",
+      "type": "portfolio-tv",
+      "position": [
+        3250,
+        8500
+      ],
+      "size": {
+        "w": 1900,
+        "d": 430,
+        "h": 1550
+      },
+      "rotation": 0,
+      "color": "#6d4f35",
+      "elevation": 0
+    },
+    {
+      "id": "DINING-CLOCK",
+      "roomId": "dining",
+      "type": "wall-clock",
+      "position": [
+        10800,
+        12378
+      ],
+      "size": {
+        "w": 580,
+        "d": 85,
+        "h": 620
+      },
+      "rotation": 180,
+      "color": "#704a32",
+      "elevation": 1300,
+      "wallMount": {
+        "wallId": "south",
+        "side": "left"
+      }
+    },
+    {
+      "id": "FOYER-CORNER-SHELF",
+      "roomId": "foyer",
+      "type": "corner-shelf",
+      "position": [
+        12280,
+        8430
+      ],
+      "size": {
+        "w": 900,
+        "d": 730,
+        "h": 1150
+      },
+      "rotation": 0,
+      "color": "#65442f",
+      "elevation": 1120
+    },
+    {
+      "id": "HALL-BEACH-ART",
+      "roomId": "hall-mid",
+      "type": "beach-gallery-art",
+      "position": [
+        5955,
+        6810
+      ],
+      "size": {
+        "w": 1014,
+        "d": 40,
+        "h": 1454
+      },
+      "rotation": 270,
+      "color": "#e8e4dc",
+      "elevation": 860,
+      "wallMount": {
+        "wallId": "study-hall",
+        "side": "left"
+      }
+    },
+    {
+      "id": "HALL-STONE-SIGN",
+      "roomId": "hall-mid",
+      "type": "wall-art",
+      "position": [
+        9034,
+        6810
+      ],
+      "size": {
+        "w": 760,
+        "d": 60,
+        "h": 1350
+      },
+      "rotation": 90,
+      "color": "#ded4bf",
+      "elevation": 880,
+      "wallMount": {
+        "wallId": "kitchen-hall",
         "side": "right"
       }
     }
@@ -1532,5 +1569,8 @@
   "defaults": {
     "newRoomFurniture": [],
     "libraryAutoPopulate": false
-  }
+  },
+  "portfolioTvInstalled": true,
+  "diningDecorInstalled": true,
+  "wallDecorInstalled": true
 }

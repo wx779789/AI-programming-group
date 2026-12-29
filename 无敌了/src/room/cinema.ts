@@ -1,4 +1,5 @@
 import {carryPose,keyboardPose,tableware} from './dining'
+import {diningTableFor} from './scene/interactions'
 import {passage,relaxed,drop,storey,duration,vertical} from './portal'
 import {evergreen} from './evergreen'
 import './secret.css'
@@ -803,7 +804,15 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   if(amount){
    const diff=yaw-walker.yaw-Math.PI+(bed?1.13:.58)
    const angle=state==='intro'?approachAngle:Math.PI+k*Math.atan2(Math.sin(diff),Math.cos(diff))
-   frame(pos.clone().addScaledVector(axis,.36-.3*k),walker.yaw+angle,.35-walker.pitch*.58*(1-k)+(bed?.51:.03)*k,home.preferences.distance+.21*k,50)
+   const table=seat?.f?diningTableFor(home.store.data,seat.f):null
+   const dining=table?ease(amount,.65,1):0
+   const target=pos.clone().addScaledVector(axis,.36-.3*k)
+   if(dining)target.addScaledVector(dir(seat!.yaw),.25*dining).addScaledVector(axis,.18*dining)
+   const viewYaw=walker.yaw+angle
+   const side=table&&seat?seat.yaw+Math.PI*.30:viewYaw
+   frame(target,viewYaw+angleDiff(viewYaw,side)*dining,
+    mix(.35-walker.pitch*.58*(1-k)+(bed?.51:.03)*k,.53,dining),
+    home.preferences.distance+.21*k+.18*dining,50)
   }
   if(u){
    const eye=walker.position(1490+walker.height*1000)
@@ -918,9 +927,10 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   if(!room.root.visible||home.mode==='edit'||pov===1)return
   if(state!=='room')room.root.updateMatrixWorld()
   const cp=camera.position
+  const usedTable=seat?.f?diningTableFor(home.store.data,seat.f)?.id:undefined
   // 相机停在柜体或桌体内部时先隐藏它，避免看到家具内侧的穿模画面。
   for(const f of home.store.data.furniture){
-   if(f.wallMount)continue
+   if(f.wallMount||f.id===usedTable)continue
    const a=f.rotation*Math.PI/180,dx=cp.x-f.position[0]/1000,dz=cp.z-f.position[1]/1000
    const lx=Math.cos(a)*dx+Math.sin(a)*dz,lz=-Math.sin(a)*dx+Math.cos(a)*dz
    if(Math.abs(lx)>=f.size.w/2000||Math.abs(lz)>=f.size.d/2000)continue
@@ -941,7 +951,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
     let item=hit.object
     while(item.parent&&item.parent!==room.architecture&&item.parent!==room.furnishings)item=item.parent
     const id=item.userData.furnitureId
-    if(id && (id===bed?.id||id===seat?.f?.id||(state==='fall'&&id===dest.f?.id)||wardrobe(id)||
+    if(id && (id===usedTable||id===bed?.id||id===seat?.f?.id||(state==='fall'&&id===dest.f?.id)||wardrobe(id)||
       home.store.data.furniture.some(f=>f.id===id&&f.type==='plant')))continue
     cut(item)
    }

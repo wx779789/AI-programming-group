@@ -18,7 +18,7 @@ export interface MaterialDef {
   name:string; color:string; tileSize:number[]; rotation:number; surface:string; texture?:string; category?:string;
 }
 export interface RoomData {
-  schemaVersion:number; units:string; rooms:Room[]; walls:Wall[]; doors:Opening[]; windows:Opening[];
+  schemaVersion:number; units:string; portfolioTvInstalled?:boolean; diningDecorInstalled?:boolean; wallDecorInstalled?:boolean; rooms:Room[]; walls:Wall[]; doors:Opening[]; windows:Opening[];
   furniture:Furniture[]; materials:Record<string,MaterialDef>;
   avatar:{mode:string;modelUrl:string|null;scale:number;yawOffset:number;height:number;
     clips:{idle:string;walk:string};firstPersonVisibility:boolean;shadow:boolean};
@@ -124,6 +124,46 @@ export function migrate(input:unknown):RoomData {
     if(Array.isArray(d.furniture)) for(const f of d.furniture) if(object(f)) f.elevation=f.elevation??0;
   }
   if(version!==3) upgradeV2Plan(d);
+  // Add the living room display once to older plans, without overwriting edits.
+  if(!d.portfolioTvInstalled){
+    const sofa=Array.isArray(d.furniture)&&d.furniture.find((f:any)=>f.id==='F18'&&f.type==='sofa');
+    if(sofa && Math.abs(sofa.position[0]-3250)<100 && Math.abs(sofa.position[1]-11750)<100 &&
+      !d.furniture.some((f:any)=>f.type==='portfolio-tv'||f.id==='LIVING-TV') &&
+      d.rooms?.some((r:any)=>r.id==='living')){
+      d.furniture.push({id:'LIVING-TV',roomId:'living',type:'portfolio-tv',position:[3250,8500],
+        size:{w:1900,d:430,h:1550},rotation:0,color:'#6d4f35',elevation:0});
+    }
+    d.portfolioTvInstalled=true;
+  }
+  if(!d.diningDecorInstalled){
+    const table=Array.isArray(d.furniture)&&d.furniture.find((f:any)=>f.id==='F23'&&f.type==='dining-table');
+    if(table && Math.abs(table.position[0]-9125)<100 && Math.abs(table.position[1]-10500)<100 &&
+      d.rooms?.some((r:any)=>r.id==='dining') && d.walls?.some((w:any)=>w.id==='dining-foyer') &&
+      !d.furniture.some((f:any)=>f.id==='DINING-CLOCK'||f.type==='wall-clock')){
+      d.furniture.push({id:'DINING-CLOCK',roomId:'dining',type:'wall-clock',position:[11648,9100],
+        size:{w:580,d:85,h:620},rotation:90,color:'#704a32',elevation:1300,
+        wallMount:{wallId:'dining-foyer',side:'right'}});
+    }
+    d.diningDecorInstalled=true;
+  }
+  if(!d.wallDecorInstalled){
+    const art=Array.isArray(d.furniture)&&d.furniture.find((f:any)=>f.id==='F44'&&f.type==='wall-art');
+    if(art && art.wallMount?.wallId==='kitchen-front' &&
+      Math.abs(art.position[0]-13125)<100 && Math.abs(art.position[1]-8078)<100){
+      art.position=[13200,8078];art.size={w:510,d:35,h:680};art.elevation=1280;
+      if(d.rooms?.some((r:any)=>r.id==='foyer') &&
+        !d.furniture.some((f:any)=>f.id==='FOYER-CORNER-SHELF'||f.type==='corner-shelf')){
+        d.furniture.push({id:'FOYER-CORNER-SHELF',roomId:'foyer',type:'corner-shelf',
+          position:[12280,8430],size:{w:900,d:730,h:1150},rotation:0,color:'#65442f',elevation:1120});
+      }
+    }
+    const clock=Array.isArray(d.furniture)&&d.furniture.find((f:any)=>f.id==='DINING-CLOCK'&&f.type==='wall-clock');
+    if(clock && clock.wallMount?.wallId==='dining-foyer' &&
+      Math.abs(clock.position[0]-11648)<100 && Math.abs(clock.position[1]-9100)<100){
+      clock.position=[10800,12378];clock.rotation=180;clock.wallMount={wallId:'south',side:'left'};
+    }
+    d.wallDecorInstalled=true;
+  }
   return d as RoomData;
 }
 export function validate(input:unknown):RoomData {

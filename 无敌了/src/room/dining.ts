@@ -42,7 +42,7 @@ export function tableware(scene:T.Scene,root:T.Object3D,can:T.Group){
  for(const group of [spoon,can]){
   group.visible=false;scene.add(group);group.traverse(o=>{o.layers.enable(3);if(o instanceof T.Mesh)o.castShadow=true})
  }
- const spoonDir=new V(),rest=new V(),sipAxis=new V()
+ const spoonDir=new V(),rest=new V(),sipAxis=new V(),worldSip=new V(),canRotation=new T.Quaternion()
  let drinking=false,attach=0,tilt=0,variation=0,lastTime=Infinity
  function pose(p:Pose,pos:T.Vector3,yaw:number,bowl:T.Vector3,t:number,drink:boolean,carried:boolean){
   if(t<lastTime)variation=Math.random()-.5
@@ -67,6 +67,8 @@ export function tableware(scene:T.Scene,root:T.Object3D,can:T.Group){
    center=local.clone().add(new V(-.163,-.007,-.055))
    rest.copy(center).applyAxisAngle(up,yaw).add(pos)
    center.lerp(lip.addScaledVector(sipAxis,-.064).add(new V(0,-.022,.024)),lift)
+   worldSip.copy(sipAxis).applyAxisAngle(up,yaw)
+   canRotation.setFromAxisAngle(up,yaw).multiply(new T.Quaternion().setFromAxisAngle(side,-tilt))
    center.z+=.088*Math.sin(Math.PI*lift)
   }else{
    const tip=local.clone().add(new V(-.027,.033,0))
@@ -106,8 +108,9 @@ export function tableware(scene:T.Scene,root:T.Object3D,can:T.Group){
   }
   if(!active)return
   if(drinking){
-   can.position.copy(rest).lerp(grip,attach).addScaledVector(sipAxis,-.064)
-   can.quaternion.setFromUnitVectors(up,sipAxis)
+   can.position.copy(rest).lerp(grip,attach).addScaledVector(worldSip,-.064)
+   // Tilt in the character frame, then turn the whole can with the character.
+   can.quaternion.copy(canRotation)
   }else{
    spoon.position.copy(rest).lerp(grip,attach)
    const across=spoonDir.clone().cross(up).normalize()

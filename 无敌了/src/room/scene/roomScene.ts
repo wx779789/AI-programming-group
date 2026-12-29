@@ -6,6 +6,7 @@ import { Materials } from './materials';
 import { makeFurniture } from './furniture';
 import { wallFrame, wallPieces } from './wallMath';
 import { palette } from '../theme';
+import { guestRoom, masterRoom } from './bedroomDecor';
 
 export type Mode = 'edit' | 'first' | 'follow';
 export type Target = {kind:'furniture'|'room'|'wall'; id:string};
@@ -17,6 +18,7 @@ export class RoomScene {
   readonly ceiling=new THREE.Group();
   readonly objects=new Map<string,THREE.Group>();
   readonly wallsForCamera=new THREE.Group();
+  private bedroomDecor=new THREE.Group();
   private mats: Materials;
   private selection: THREE.BoxHelper | null=null;
   private scene: THREE.Scene;
@@ -26,8 +28,14 @@ export class RoomScene {
   private furnitureKeys=new Map<string,string>();
   constructor(scene: THREE.Scene, data: RoomData) {
     this.scene=scene; this.data=data; this.mats=new Materials(data);
-    scene.add(this.root); this.root.add(this.architecture,this.furnishings,this.floors,this.ceiling,this.wallsForCamera);
+    scene.add(this.root); this.root.add(this.architecture,this.furnishings,this.floors,this.ceiling,this.wallsForCamera,this.bedroomDecor);
+    this.buildBedroomDecor();
     this.buildFloor(); this.buildFurniture(); this.setMode('edit');
+  }
+  private buildBedroomDecor() {
+    this.bedroomDecor.clear();
+    this.bedroomDecor.add(masterRoom(this.mats), guestRoom(this.mats));
+    this.bedroomDecor.traverse(o=>{ if(o instanceof THREE.Mesh) o.raycast=()=>{}; });
   }
   private solid(parent: THREE.Group, x: number,y: number,z: number, sx: number,sy: number,sz: number, material: THREE.Material) {
     const obj=new THREE.Mesh(new THREE.BoxGeometry(m(sx),m(sy),m(sz)),material);
@@ -232,6 +240,21 @@ export class RoomScene {
       }
       const pane=this.solid(group,o.offset,bottom,0,o.width,hh,10,glass);
       pane.castShadow=false;
+      if(o.id==='w-bath-a'){
+        // Light oak valance and white horizontal Venetian blinds above the soaking tub.
+        const blindZ=w.thickness/2+70, slat=this.mats.get('#fbf8f1',.92)
+        const diffuser=new THREE.Mesh(new THREE.PlaneGeometry(m(o.width-12),m(hh-12)),
+          new THREE.MeshBasicMaterial({color:'#fffdf6',transparent:true,opacity:.78,side:THREE.DoubleSide,depthWrite:false}))
+        diffuser.position.set(m(o.offset),m(bottom+hh/2),m(36));diffuser.castShadow=false;group.add(diffuser)
+        this.solid(group,o.offset,top+10,blindZ,o.width+90,26,44,this.mats.wood('#d4b18a'))
+        for(let i=0;i<22;i++){
+          const y=bottom+24+(hh-48)*i/21
+          const piece=this.solid(group,o.offset,y,blindZ,o.width-8,8,42,slat)
+          piece.rotation.x=.10
+        }
+        for(const dx of [-o.width*.34,o.width*.34])
+          this.solid(group,o.offset+dx,bottom,blindZ-24,3,hh,3,slat)
+      }
       for(const xx of [o.offset-o.width/2+20,o.offset,o.offset+o.width/2-20])
         this.solid(group,xx,bottom,0,35,hh,55,frame);
       for(const yy of [bottom,top-35]) this.solid(group,o.offset,yy,0,o.width,35,65,frame);

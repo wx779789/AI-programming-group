@@ -3,8 +3,10 @@ import type {Profile} from './content'
 import type {RoomData} from './room/state/model'
 import {Clip} from './Media'
 import './public.css'
+import {setScreenPortfolio} from './room/scene/portfolioScreen'
 export type DocumentData=Partial<Profile>&{download:boolean;room?:RoomData}
-function Tour({plan}:{plan:RoomData}){
+function Tour({plan,projects}:{plan:RoomData;projects:Profile['projects']}){
+ useEffect(()=>{setScreenPortfolio(projects);return ()=>setScreenPortfolio([])},[projects])
  const node=useRef<HTMLDivElement>(null)
  useEffect(()=>{
   const el=node.current!
@@ -51,7 +53,7 @@ export function Public({data:d,page}:{data:DocumentData;page?:string}){
     {p.shots.map((s,i)=><img key={i} src={s}/>)}
     {p.videoId&&<Clip page={page} id={p.videoId}/>}
     {p.url&&<a href={p.url}>访问作品 ↗　</a>}{p.github&&<a href={p.github}>GitHub ↗</a>}</div>)}
-  {d.room&&<><h2>参观小屋</h2><small>拖动旋转 · 滚轮缩放</small><Tour plan={d.room}/></>}
+  {d.room&&<><h2>参观小屋</h2><small>拖动旋转 · 滚轮缩放</small><Tour plan={d.room} projects={d.projects||[]}/></>}
   <p>{d.closing}</p>
   {d.contacts?.map(c=><p key={c.id}>{c.label}　{c.link?<a href={c.link}>{c.value}</a>:c.value}</p>)}
   {d.download&&page&&<button onClick={()=>window.print()}>打印 / 保存 PDF</button>}

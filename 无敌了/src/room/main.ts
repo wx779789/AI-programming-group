@@ -218,8 +218,8 @@ function add(type:string,origin?:[number,number]) {
  const r=target?.kind==='room'?store.data.rooms.find(r=>r.id===target!.id):store.data.rooms.find(r=>r.id==='living');
  const center=r?r.polygon.reduce((a,p)=>[a[0]+p[0]/r.polygon.length,a[1]+p[1]/r.polygon.length],[0,0]):[6000,5000];
  const p=origin??center as [number,number];
- const f:Furniture={id:id(),type:item.type,roomId:r?.id??'living',position:p,size:{...item.size},color:item.color,rotation:0,elevation:type==='wall-art'?1300:0};
- const placed=type==='wall-art'?mountNear(store.data,f,p):placeNear(store.data,f,p);
+ const f:Furniture={id:id(),type:item.type,roomId:r?.id??'living',position:p,size:{...item.size},color:item.color,rotation:0,elevation:type==='wall-art'||type==='wall-clock'?1300:0};
+ const placed=(type==='wall-art'||type==='wall-clock')?mountNear(store.data,f,p):placeNear(store.data,f,p);
  if(!placed){ui.message('附近没有足够空间');return;}
  if(change(()=>store.transact(d=>d.furniture.push(placed)))) {select({kind:'furniture',id:placed.id});ui.message('已添加家具');}
 }

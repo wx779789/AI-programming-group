@@ -94,6 +94,26 @@ export class Materials {
     this.cache.set(key,mat);return mat;
   }
   fabric(color: string,carpet=false) { return this.surface(carpet?'rug':'linen',color); }
+  /** Smooth semi-gloss upholstery leather with a soft sheen. */
+  leather(color: string) {
+    const key='leather|'+color;
+    let mat=this.cache.get(key);
+    if(!mat){
+      mat=new THREE.MeshPhysicalMaterial({color,roughness:.38,metalness:.03,clearcoat:.28,clearcoatRoughness:.52});
+      this.cache.set(key,mat);
+    }
+    return mat;
+  }
+  /** Matte glazed ceramic / matte acrylic for freestanding bathtubs. */
+  ceramic(color: string) {
+    const key='ceramic|'+color;
+    let mat=this.cache.get(key);
+    if(!mat){
+      mat=new THREE.MeshPhysicalMaterial({color,roughness:.42,metalness:.02,clearcoat:.18,clearcoatRoughness:.55,side:THREE.DoubleSide});
+      this.cache.set(key,mat);
+    }
+    return mat;
+  }
   scale(id: string) {
     const size=this.defs[id]?.tileSize??[1000,1000];return [metres(size[0]),metres(size[1])];
   }
