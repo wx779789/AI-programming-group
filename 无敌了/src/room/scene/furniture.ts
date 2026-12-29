@@ -16,7 +16,10 @@ function applyBoxUVs(geo: THREE.BufferGeometry, material: THREE.Material, scale:
   for (let i = 0; i < pos.count; i++) {
     const nx = Math.abs(normal.getX(i)), ny = Math.abs(normal.getY(i));
     const u = nx > .6 ? pos.getZ(i) : pos.getX(i), v = ny > .6 ? pos.getZ(i) : pos.getY(i);
-    uv.setXY(i, u / scale, v / scale);
+    // Orient the veneer along the longest side of a shelf or upright.
+    const dims=(geo as THREE.BoxGeometry).parameters
+    const upright=dims&&dims.height>dims.width&&dims.height>dims.depth&&ny<.6
+    uv.setXY(i,(upright?v:u)/scale,(upright?u:v)/scale);
   }
   return out;
 }
@@ -35,7 +38,8 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
   const woodColors=new Set<string>([palette.wood,palette.woodDeep,palette.woodLight,'#7a5633','#e2d0ae','#b98a4f','#3d2e21','#8f5a2d']);
   const mat=(c: string) => {
     if(c===metal) return mats.metal(c);
-    if(woodColors.has(c)) return mats.wood(c);
+    if(c==='#fdf6e9')return mats.get(c,.29);
+    if(woodColors.has(c)||c===color&&['nightstand','bookcase','dining-table','desk','coffee-table','wardrobe','entry-cabinet'].includes(f.type)) return mats.wood(c);
     return fabricType ? mats.fabric(c,f.type==='rug') : mats.get(c);
   };
   function mesh(geo: THREE.BufferGeometry, material: THREE.Material, x: number,y: number,z: number) {
@@ -61,13 +65,25 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
   function cyl(x: number,y: number,z: number,r: number,hh: number,col: string,rz=r) {
     const o=mesh(cylinder,mat(col),x,y+hh/2,z); o.scale.set(m(r),m(hh),m(rz)); return o;
   }
+  const shade:THREE.BufferGeometry[]=[];
+  function contact(x:number,z:number,w:number,d:number){
+    shade.push(new THREE.PlaneGeometry(m(w),m(d)).rotateX(-Math.PI/2).translate(m(x),.002,m(z)));
+  }
   function legs(ww: number,dd: number,hh: number,col: string=wood) {
     for (const x of [-ww/2+90,ww/2-90]) for (const z of [-dd/2+90,dd/2-90])
-      box(x,0,z,55,hh,55,col,12);
+      {box(x,0,z,55,hh,55,col,12);contact(x,z,215,215);}
   }
   function pillow(x: number,y: number,z: number,ww: number,hh: number,dd: number,col: string,tilt=0) {
     const o=box(x,y,z,ww,hh,dd,col,Math.min(hh,dd)*.32);
-    if(o){o.rotation.z=tilt;o.name='pillow'}
+    if(o){
+      o.rotation.z=tilt;o.name='pillow';
+      const geo=o.geometry=o.geometry.clone(),p=geo.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const u=p.getX(i)*2000/ww,v=p.getZ(i)*2000/dd;
+        p.setY(i,p.getY(i)*(1+.18*(1-u*u)*(1-v*v)+.024*Math.cos(9*u+v)));
+      }
+      geo.computeVertexNormals();
+    }
   }
   const items: TakeableItem[] = [];
   function addItem(category: TakeableItem['category'], label: string, color: string, shape: string, x: number, y: number, z: number,
@@ -126,7 +142,7 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
       box(0,794,d*.31,w-55,28,d*.14,'#b98a4f',12);
       for(let i=0;i<5;i++) box(0,806,d*(.04+i*.047),w-100,5,9,'#f4e0bb',2);
       for (const x of [-w*.24,w*.24]) pillow(x,670,-d*.32,w*.42,190,d*.20,'#f6ead7');
-      pillow(w*.22,800,-d*.12,w*.20,125,d*.12,orange,-.08);
+      pillow(w*.27,800,d*.05,w*.20,125,d*.12,orange,-.08);
       break;
     }
     case 'sofa': case 'armchair': case 'chair': {
@@ -148,11 +164,56 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
       if(f.type==='sofa'||f.type==='armchair') {
         for(let i=0;i<count;i++) box(-w/2+190+cw*(i+.5),h*.46,d*.42,cw-35,12,12,'#a8632c',5);
       }
+      if(count===3){
+        const fold=mats.fabric('#b1774a');
+        for(let i=0;i<5;i++){
+          const z=d*(.05+i*.044),x=-w/2+98;
+          const drape=box(x,h*.793+Math.sin(i*2)*4,z,228,23,d*.052,orange,10);
+          if(drape)drape.material=fold;
+          const end=box(x-109,h*.495,z,22,h*.315,d*.052,orange,9);
+          if(end)end.material=fold;
+        }
+      }
       if(count===3) pillow(w*.30,h*.61,-d*.18,300,h*.35,110,palette.blue,-.12);
       break;
     }
     case 'desk': case 'dining-table': case 'coffee-table': case 'side-table': case 'bench': case 'shoe-bench': {
       const top=f.type==='bench'||f.type==='shoe-bench'?color:(f.type==='side-table'?'#e2d0ae':color);
+      if(f.type==='dining-table'){
+        legs(w*.54,d*.66,h-52);
+        box(0,h-56,0,w,56,d,top,22);
+        cyl(0,h,0,122,21,'#fdf6e9');
+        for(let i=0;i<5;i++){
+          const x=62*Math.cos(i*1.257),z=62*Math.sin(i*1.257);
+          ball(x,h+56,z,37,36,37,['#a9432b','#cd8030','#98a04c'][i%3]);
+          cyl(x,h+89,z,2,12,wood);
+        }
+        // Pendant with a recessed opal diffuser.
+        cyl(0,2030,0,5,565,dark);
+        mesh(new THREE.CylinderGeometry(.081,.216,.153,36),mats.metal(metal),0,1980,0);
+        ball(0,1904,0,175,32,175,'#fdf6e9').material=mats.get('#fff6de',.6);
+        break;
+      }
+      if(f.type==='coffee-table'){
+        cyl(-w*.035,h,-d*.23,43,79,'#fdf6e9');
+        for(let i=0;i<7;i++){
+          const a=i*2.4;
+          const leaf=ball(-w*.035+Math.cos(a)*27,h+111,-d*.23+Math.sin(a)*27,13,49,20,i%2?'#85924f':'#586937');
+          leaf.rotation.set(Math.sin(a)*.85,0,-Math.cos(a)*.85);
+        }
+        box(-w*.27,h,0,245,29,176,olive,7);
+        box(-w*.27,h+5,0,247,19,172,cream,2);
+        cyl(w*.25,h,0,70,7,wood);
+        cyl(w*.25,h+7,0,46,86,'#fdf6e9');
+        cyl(w*.25,h+93,0,40,1,'#492818');
+        mesh(new THREE.TorusGeometry(.028,.007,8,24),mat('#fdf6e9'),w*.25+45,h+51,0);
+      }
+      if(f.type==='desk'){
+        box(0,h,d*.27,394,14,136,dark,6);
+        for(let i=0;i<14;i++)for(let j=0;j<5;j++)
+          box((i-6.5)*26,h+14,d*.27+(j-2)*24,23,4,20,'#d8cabc',2);
+        ball(275,h+14,d*.25,32,21,55,cream);
+      }
       legs(w-40,d-40,h-80);
       box(0,h-95,0,w,95,d,top, f.type==='bench'?55:30);
       break;
@@ -198,8 +259,8 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
         box(0,y,0,w-80,14,d*.72,'#d6d2c8',4);
       }
       box(0,440,d*.28,w-110,155,18,'#e4e0d4',8);
-      // Top shelf: drinks.
-      addItem('drink','可乐','#c33d2e','can',-195,1444,60,p=>{
+      // Keep the can at the front of the reachable shelf.
+      addItem('drink','可乐','#c33d2e','can',167,1024,d*.36-43,p=>{
         p(new THREE.CylinderGeometry(m(32),m(32),m(120),14),'#c33d2e',0,60,0);
         p(new THREE.CylinderGeometry(m(30),m(30),m(8),14),'#d9d9d9',0,124,0);
       });
@@ -297,6 +358,18 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
       break;
     }
     case 'nightstand': case 'bookcase': case 'counter': case 'vanity': {
+      if(f.type==='nightstand'){
+        cyl(-w*.2,h,-35,81,18,metal);cyl(-w*.2,h+18,-35,10,224,metal);
+        mesh(new THREE.CylinderGeometry(.075,.112,.146,32),mats.fabric('#ffdfad'),-w*.2,h+230,-35);
+        box(w*.21,h,58,142,27,202,olive,5);
+        box(w*.21,h+27,58,146,18,203,orange,4);
+        const dial=mesh(new THREE.CylinderGeometry(.055,.055,.038,32),mat(metal),w*.21,h+100,58)
+        dial.rotation.x=Math.PI/2
+        const face=mesh(new THREE.CircleGeometry(.047,32),mat('#fdf6e9'),w*.21,h+100,78)
+        face.castShadow=false
+        box(w*.21+11,h+99,80,25,4,3,dark)
+        box(w*.21,h+100,80,4,31,3,dark)
+      }
       box(0,65,0,w,h-(f.type==='counter'||f.type==='vanity'?100:65),d,color,25);
       box(0,0,0,w*.9,80,d*.88,wood,12);
       const panels=f.type==='counter'?Math.max(2,Math.round(w/600)):1;
@@ -471,6 +544,11 @@ export function makeFurniture(f: Furniture, mats: Materials): THREE.Group {
     batch.meshes.forEach(obj=>g.remove(obj));
     const obj=new THREE.Mesh(merged,batch.material);
     obj.castShadow=batch.shadow; obj.receiveShadow=true; g.add(obj);
+  }
+  if(shade.length){
+    contact(0,0,w*1.34,d*1.44);
+    const ao=new THREE.Mesh(mergeGeometries(shade),mats.contact());
+    ao.name="footprint";ao.raycast=()=>{};g.add(ao);shade.forEach(x=>x.dispose());
   }
   g.userData.items=items;
   g.position.set(m(f.position[0]),m(f.elevation),m(f.position[1]));

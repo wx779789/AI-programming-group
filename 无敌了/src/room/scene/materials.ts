@@ -12,6 +12,19 @@ export class Materials {
     // Definitions may change when a saved plan is imported.
     this.defs=data.materials; this.cache.clear();
   }
+  contact() {
+    const key='contact';
+    let mat=this.cache.get(key);
+    if(!mat){
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
+      const ctx=canvas.getContext('2d')!,g=ctx.createRadialGradient(48,48,0,48,48,47);
+      g.addColorStop(0,'#ffffff99');g.addColorStop(.52,'#ffffff48');g.addColorStop(1,'#ffffff00');
+      ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
+      mat=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(canvas),color:0x301f17,transparent:true,depthWrite:false,roughness:1});
+      this.cache.set(key,mat);
+    }
+    return mat;
+  }
   get(color: string,roughness=.75,metalness=0) {
     const key=color+'|'+roughness+'|'+metalness;
     let mat=this.cache.get(key);
@@ -73,10 +86,10 @@ export class Materials {
     if(mat) return mat;
     if(!def.texture) return this.get(tint??def.color);
     const maps=this.maps(def.texture);
-    const strength=def.surface==='wall'?.12:def.surface==='fabric'?.28:.38;
+    const strength=def.surface==='wall'?.12:def.surface==='fabric'?.32:.29;
     mat=new THREE.MeshStandardMaterial({
       color:tint??def.color,map:maps.color,normalMap:maps.normal,normalScale:new THREE.Vector2(strength,strength),
-      roughnessMap:maps.rough,roughness:1,side:THREE.DoubleSide
+      roughnessMap:maps.rough,roughness:1.14,side:THREE.DoubleSide
     });
     this.cache.set(key,mat);return mat;
   }
@@ -85,7 +98,7 @@ export class Materials {
     const size=this.defs[id]?.tileSize??[1000,1000];return [metres(size[0]),metres(size[1])];
   }
   dispose() {
-    this.cache.forEach(m=>m.dispose());
+    this.cache.get('contact')?.map?.dispose();this.cache.forEach(m=>m.dispose());
     this.textures.forEach(t=>Object.values(t).forEach(v=>v.dispose()));
   }
 }

@@ -1,3 +1,7 @@
+import {carryPose,keyboardPose,tableware} from './dining'
+import {passage,relaxed,drop,storey,duration,vertical} from './portal'
+import {evergreen} from './evergreen'
+import './secret.css'
 import * as T from 'three'
 import {seating} from '../character/seat'
 import {watchIntro} from '../character/gaze'
@@ -19,7 +23,7 @@ const V=T.Vector3, mix=T.MathUtils.lerp
 const angleDiff=(from:number,to:number)=>Math.atan2(Math.sin(to-from),Math.cos(to-from))
 
 /** Small world-scale prop shown in the character's hand after picking something up. */
-function makeHeldMesh(item:TakeableItem):T.Group{
+function makeHeldMesh(item:Pick<TakeableItem,"shape"|"color">):T.Group{
  const g=new T.Group()
  const add=(geo:T.BufferGeometry,color:string,x=0,y=0,z=0,rx=0)=>{
   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.68}))
@@ -27,7 +31,12 @@ function makeHeldMesh(item:TakeableItem):T.Group{
   g.add(mesh);return mesh
  }
  switch(item.shape){
-  case 'can': add(new T.CylinderGeometry(.035,.035,.12,14),item.color,0,.06);add(new T.CylinderGeometry(.032,.032,.008,14),'#d9d9d9',0,.124);break
+  case 'can':
+   add(new T.CylinderGeometry(.034,.034,.12,32),item.color,0,.06)
+   for(const y of [.004,.122])add(new T.CylinderGeometry(.033,.033,.006,32),'#d9d9d9',0,y).material.metalness=.44
+   add(new T.CylinderGeometry(.0344,.0344,.016,32),'#fff2db',0,.065,0,.23)
+   add(new T.CylinderGeometry(.009,.009,.002,14),'#542e20',0,.126,-.016)
+   break
   case 'bottle': add(new T.CylinderGeometry(.032,.036,.14,14),item.color,0,.07);add(new T.CylinderGeometry(.014,.018,.04,12),item.color,0,.16);break
   case 'carton': add(new T.BoxGeometry(.08,.14,.08),item.color,0,.07);add(new T.BoxGeometry(.082,.035,.082),'#5b8ab5',0,.11);break
   case 'meat': add(new T.BoxGeometry(.12,.06,.095),item.color,0,.03);add(new T.BoxGeometry(.122,.012,.096),'#eed7c6',0,.065);break
@@ -49,14 +58,7 @@ function makeHeldMesh(item:TakeableItem):T.Group{
 }
 
 /** Hands-on poses for the room interactions (washing, eating, reaching). */
-// 一口饭的周期：从碗边抬起、送到嘴边停一下咀嚼，再放回碗边。
-function biteLift(t:number){
- const u=((t*.52)%1+1)%1
- if(u<.50)return T.MathUtils.smootherstep(u,0,.50)
- if(u<.68)return 1
- return 1-T.MathUtils.smootherstep(u,.68,1)
-}
-function interactionPose(kind:AvatarPose,t:number,lift=biteLift(t)):Pose{
+function interactionPose(kind:AvatarPose,t:number):Pose{
  const p=structuredClone(poses.front)
  if(kind==='wash'){
   const beat=Math.sin(t*11),rub=Math.sin(t*19)
@@ -72,15 +74,6 @@ function interactionPose(kind:AvatarPose,t:number,lift=biteLift(t)):Pose{
     point:0,curl:.28,
    }
   }
- }else if(kind==='eat'){
-  // arms[0] 是角色右手（骨骼 RightHand）：手指顺着筷子方向，从夹菜到送饭到嘴边自然抬起。
-  const chew=Math.max(0,Math.sin(t*13))
-  p.waist=[6+2*lift,0,0];p.head=[8+4*(1-lift),3*Math.sin(t*1.1),0]
-  p.arms[0]={wrist:[-.52+.32*lift,.62+.42*lift,.72-.06*lift],elbowPole:[-.88,-.42,-.42],
-   direction:[.15+.05*lift,.85+.12*lift,.50-.74*lift],palm:[.30,-.86,.35],point:0,curl:.66}
-  p.arms[1]={wrist:[.40,.40+.04*lift,.68],elbowPole:[.74,-.46,-.48],
-   direction:[-.18,-.18,.96],palm:[-.25,-.92,.30],point:0,curl:.46}
-  p.face={...p.face,smile:.52,jaw:Math.min(.72,.40*T.MathUtils.smootherstep(lift,.45,.92)+.24*chew*lift)}
  }else if(kind==='reach'){
   p.waist=[6,0,0];p.head=[4,0,0]
   p.arms[1]={wrist:[.45,.36,1.08],elbowPole:[.72,-.45,-.5],
@@ -120,25 +113,26 @@ const sleepSit:Pose=(()=>{
 })()
 const sleepLie:Pose=(()=>{
  const p=structuredClone(poses.front)
- p.root[0]=-90;p.head=[9,12,4];p.legs=[[0,-4,0,0],[0,4,0,0]]
+ p.root[0]=-90
  p.face={...p.face,smile:.24,jaw:.01}
- for(const [i,arm] of p.arms.entries())arm.wrist=[(i?1:-1)*.24,.66,.54]
+ Object.assign(p.arms[0],{wrist:[-.37,.19,.568],direction:[.98,.14,-.08],palm:[0,.08,-1],elbowPole:[-1,-.5,-.76],curl:.29})
+ Object.assign(p.arms[1],{wrist:[.84,-.23,-.32],direction:[-.11,-1,.05],palm:[-.24,0,-1],elbowPole:[1,-.55,-.32],curl:.22})
+ p.head=[-5,9,2];p.legs=[[0,-4,2,10],[-3,6,5,13]]
  return p
 })()
-/** 床沿点位：从当前站位沿床局部轴找到矩形边界，再退回一点，保证不穿过床体。 */
+// All bed targets use the same local frame as the mattress and pillows.
 function sleepSpot(bed:Furniture,from:T.Vector3){
- const rot=bed.rotation*Math.PI/180
- const lie=new V(bed.position[0]/1000,.937+bed.elevation/1000,bed.position[1]/1000)
- const axisX=new V(Math.cos(rot),0,Math.sin(rot)),axisZ=dir(-rot)
- const dx=from.x-lie.x,dz=from.z-lie.z
- const lx=Math.cos(rot)*dx+Math.sin(rot)*dz,lz=-Math.sin(rot)*dx+Math.cos(rot)*dz
- const span=Math.hypot(lx,lz)||1
- const t=Math.min((bed.size.w/2000)/Math.max(Math.abs(lx),1e-6),(bed.size.d/2000)/Math.max(Math.abs(lz),1e-6))
- const outward=Math.min(t,1)+.10/span
- const edge=lie.clone().addScaledVector(axisX,lx*outward).addScaledVector(axisZ,lz*outward)
- return {lie,foot:axisZ,inside:axisX.clone().multiplyScalar(-lx/span).addScaledVector(axisZ,-lz/span),edge}
+ const a=-bed.rotation*Math.PI/180,x=dir(a+Math.PI/2),z=dir(a)
+ const center=new V(bed.position[0]/1000,bed.elevation/1000,bed.position[1]/1000)
+ const side=from.clone().sub(center).dot(x)<0?-1:1
+ const edge=center.clone().addScaledVector(x,side*(bed.size.w*.0005+.16))
+ const seated=center.clone().addScaledVector(x,side*(bed.size.w*.0005-.12))
+ seated.y+=.91
+ const lie=center.clone().addScaledVector(x,side*bed.size.w*.00024).addScaledVector(z,.67-bed.size.d*.00032)
+ lie.y+=.946
+ return {edge,seated,lie,a,side}
 }
-type State='room'|'focus'|'intro'|'resume'|'fall'
+type State='portal'|'gold'|'memory'|'room'|'focus'|'intro'|'resume'|'fall'
 type Layout={x:number;y:number;size:number;extra:number}
 export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass>,resume:T.Scene,world:T.Group,anchor:T.Group,actor:Actor,
  props:ReturnType<typeof createProps>,layout:()=>Layout[],elapsed:()=>number,onArrival:(clock:number)=>void){
@@ -175,30 +169,146 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  photoBtn.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:65;padding:12px 26px;border:0;border-radius:999px;background:#ffd185;color:#272218;font-size:16px;font-weight:700;cursor:pointer;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35)'
  photoBtn.onclick=()=>photoViewer.openViewer()
  body.append(photoBtn)
- // 互动页背景：样式图同款写实客厅图作背景层（全屏 cover 平面），人物站在地毯中心。
- // 背景图用 DOM 层 cover 铺满整个视口（含底部），画布透明叠在其上，开始按钮叠背景上。
- const focusBg=document.createElement('div')
- focusBg.style.cssText=`position:fixed;inset:0;z-index:4;display:none;background:url(${import.meta.env.BASE_URL}interact-bg.webp) center/cover no-repeat`
- body.append(focusBg)
- const focusBackdrop=(()=>{
-  const g=new T.Group();g.visible=false
-  // 脚下柔和椭圆阴影，贴合背景地毯透视
-  const shTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256
-   const x=c.getContext('2d')!,gr=x.createRadialGradient(128,128,10,128,128,128)
-   gr.addColorStop(0,'rgba(60,40,20,.45)');gr.addColorStop(.6,'rgba(60,40,20,.22)');gr.addColorStop(1,'rgba(60,40,20,0)')
-   x.fillStyle=gr;x.fillRect(0,0,256,256);return new T.CanvasTexture(c)})()
-  const blob=new T.Mesh(new T.PlaneGeometry(1.15,.5),new T.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}))
-  blob.rotation.x=-Math.PI/2;blob.position.set(0,.012,2.7);blob.name='blob';g.add(blob)
-  const warm=new T.PointLight(0xffd9ae,10,10,1.6);warm.position.set(0,2.6,2.4);g.add(warm)
-  scene.add(g);return g
- })()
- // 手势互动：focus 页上方提示条+下方开始按钮+右下预览，驱动 Q版原生 7 动作。
- let gestureClip='',gestureRestart=0,gestureUntil=0
+ renderer.localClippingEnabled=true
+ const portal=passage(scene,[room.root,garden.root,photoWall]),pine=evergreen(garden)
+ const enterTree=document.createElement('button'),veil=document.createElement('div')
+ enterTree.id='enter-tree';enterTree.hidden=true;enterTree.innerHTML='<kbd>Space</kbd> 进入圣诞回忆'
+ veil.id='passage-light';body.append(enterTree,veil)
+ let crossing=0,reverse=false,queuedResume=false,stageYaw=0,downstairs=0
+ let memoryTime=0,returning=false,loading=false,travel=0
+ let album:typeof import('../noel/main')|undefined
+ let scope:typeof import('../noel/scope')|undefined
+ const nearTree=()=>state==='room'&&home.mode!=='edit'&&!home.interaction&&!body.dataset.gate&&!walker.jumping&&walker.position().distanceTo(pine.tree.position)<2.03
+ function enterMemory(){
+  if(!nearTree()||photoViewer.open)return
+  memoryTime=0;returning=false;change('gold')
+  void import('../noel/scope').then(s=>scope=s)
+ }
+ enterTree.onclick=enterMemory
+ function leaveMemory(){
+  if(state!=='memory')return
+  returning=true;memoryTime=2.16;change('gold')
+ }
+ async function openMemory(){
+  loading=true
+  try{
+   scope??=await import('../noel/scope')
+   if(signal.aborted)return
+   scope.attach(renderer,leaveMemory)
+   if(!album)album=await import('../noel/main')
+   else album.resumeTree()
+   if(signal.aborted){album.suspend();scope.detach();return}
+   change('memory')
+   veil.style.opacity='0'
+  }catch(err){
+   console.error(err);scope?.detach();returning=true;memoryTime=1.6
+   home.ui.message('相册未能加载，请重试')
+  }finally{loading=false}
+ }
+ const step=new V()
+ let holeRadius=.9
+ function planOpening(){
+  const {x,z}=walker
+  step.set(0,0,0)
+  let best=walker.clearance(x,z,2380)
+  // If necessary take a small, collision-tested step during the turn.
+  for(let r=90;best<650&&r<=540;r+=90){
+   for(let j=0;j<16;j++){
+    const dx=Math.cos(j*Math.PI/8)*r,dz=Math.sin(j*Math.PI/8)*r
+    const free=walker.clearance(x+dx,z+dz,2380)
+    if(free<=best||walker.blocked(x+dx*.5,z+dz*.5))continue
+    best=free;step.set(dx*.001,0,dz*.001)
+   }
+  }
+  holeRadius=T.MathUtils.clamp(best*.001-.024,.46,.91)
+ }
+ function startPass(back:boolean){
+  if(state!==(back?'focus':'room'))return
+  if(!back){stageYaw=walker.yaw+Math.PI;planOpening()}
+  body.dataset.passage=back?'up':'down'
+  portal.bind()
+  crossing=0;reverse=back;focus=0;closing=false
+  change('portal')
+ }
+ let sitOffset=0,gestureClip='',gestureRestart=0,started=0,lastPose=poses.front
  const gesture=installGestureInteract(clip=>{
-  gestureClip=clip;gestureRestart++
-  const dur:Record<string,number>={'跳跃':2167,'打招呼':5083,'兴奋':6542,'起身':6042}
-  gestureUntil=dur[clip]?performance.now()+dur[clip]:Infinity // 一次性动作播完回静止；走路/挥手跳舞原地循环到下个手势，1指静止站立
+  if(state!=='focus')return
+  gestureClip=clip;gestureRestart++;started=clock
  })
+ function perform(dt:number){
+  const origin=walker.position()
+  const trip=state==='portal'
+  if(trip)crossing=Math.min(duration,crossing+dt)
+  const t=trip?crossing:duration,back=trip&&reverse
+  const shift=back?1-ease(t,2.31,duration):ease(t,0,.39)
+  origin.addScaledVector(step,shift)
+  origin.y=surface(home.store.data,origin)
+  const depth=storey+origin.y
+  const falling=drop(t,back,clock,depth)
+  downstairs=ease(-falling.y,.12,depth-.5)
+  const finish=back?ease(t,2.16,duration):1-ease(t,0,.48)
+  const travelYaw=stageYaw+angleDiff(stageYaw,walker.facingYaw)*finish
+  const pos=origin.clone().addScaledVector(axis,standing)
+  portal.update(origin,stageYaw,clock,falling.radius*holeRadius/.91,falling.cut)
+  portal.studio.shade.material.opacity=.8*(1-ease(falling.y+depth,.04,.75))
+  const lower=back?1-ease(t,.5,1.45):ease(t,1.03,2.24)
+  const pull=back?ease(t,.05,.6)*(1-ease(t,1.77,2.79)):ease(t,0,.51)*(1-ease(t,1.13,2.23))
+  const look=back?ease(t,.03,.48)*(1-ease(t,.57,1.26)):1.03*ease(t,1.79,2.24)*(1-ease(t,2.43,2.93))
+  const near=treeFocus(pos,walker.yaw)*(1-lower)
+  const zoom=home.preferences.distance+1.08*near
+  const dist=mix(zoom,3.46,lower)+.44*pull+.72*look
+  const eyeLevel=back?ease(t,.49,.9)*(1-ease(t,1.24,1.95)):ease(t,.87,1.42)*(1-ease(t,1.7,2.03))
+  const pitch=mix(mix(.35-walker.pitch*.58-.21*near,.092,lower),.025,eyeLevel)-.27*look
+  const yaw=stageYaw+.022*Math.sin(clock*.52)*lower
+  const delay=back?.038:.049
+  // A short symmetric shutter around a delayed sample softens take-off and impact.
+  let track=0
+  for(let i=-4;i<=4;i++)track+=vertical(t-delay+i*.025,back,depth)*(5-Math.abs(i))/25
+  const recoil=back?2:1.8
+  const inertia=.069*ease(t,recoil-.04,recoil+.12)*(1-ease(t,recoil+.12,recoil+.42))
+  const target=pos.clone().addScaledVector(axis,.36-.09*lower+.55*near+track-.28*(falling.y-falling.height)-inertia+.61*look)
+  camera.position.copy(target).addScaledVector(dir(yaw),dist*Math.cos(pitch));camera.position.y+=dist*Math.sin(pitch)
+  camera.position.y=Math.min(camera.position.y,2.49)
+  camera.lookAt(target);camera.fov=50;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+  pos.y+=falling.height
+  let pose=trip?falling.p:relaxed(clock),cmd:Playback|undefined
+  let seatWeight=0,sit=0
+  if(trip){
+   if(reverse)pose=mixPose(lastPose,pose,ease(t,0,.44))
+   blink(falling.blink)
+   body.dataset.transit=t.toFixed(2)
+  }else{
+   const age=clock-started,name=gestureClip
+   const duration:Record<string,number>={走路:4,跑步:4,跳跃:1.68,挥手跳舞:6,打招呼:5.1,兴奋:6.55,起身:6.05,坐下:4.5}
+   const length=duration[name]??0
+   const w=ease(age,0,.32)*(1-ease(age,length-.39,length))
+   if(age>length)gestureClip=''
+   body.dataset.act=gestureClip
+   if(name==='走路'||name==='跑步'){
+    const run=Number(name==='跑步')
+    cmd={clip:name,gait:{phase:age*(run?2.38:1.94)%1,amount:w,run}}
+   }else if(name==='坐下'){
+    const u=ease(age,0,.96)*(1-ease(age,3.25,4.46))
+    pose=mixPose(pose,{...poses.seated,arms:poses.front.arms,typing:0},u)
+    seatWeight=ease(age,0,.68)*(1-ease(age,3.56,4.46))
+    sit=u
+   }else if(length){
+    cmd={clip:name,blend:w,restart:gestureRestart,once:name!=='挥手跳舞'}
+    pose.face={...pose.face,smile:.61+.38*w,wide:name==='跳跃'?w*.7:-w*.18,blush:w*.38,brow:[.49+w*.38,.53+w*.21]}
+   }
+   lastPose=pose
+  }
+  sitOffset=T.MathUtils.damp(sitOffset,sit,14,dt)
+  pos.y-=.25*sitOffset
+  const stool=portal.studio.stool
+  stool.position.y=T.MathUtils.damp(stool.position.y,-.55*(1-seatWeight),16,dt)
+  stool.visible=stool.position.y>-.49
+  cmd??={clip:'待机',blend:0}
+  cmd.performance=trip?'portal':gestureClip||'idle'
+  place(pos,travelYaw,pose,clock,cmd)
+  if(trip)blink(falling.blink)
+  return !trip
+ }
  const el=(id:string)=>hud.querySelector<HTMLElement>('#'+id)!
  const slider=el('time') as HTMLInputElement
  let state:State='room',time=0,clock=0,phase=0,gaitRun=0,amp=0,focus=0,zoom=0,closing=false,freeze=false,rate=1
@@ -216,54 +326,24 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  let stopAt=8,clockAtFall=0,turnArc=0
  let actionBlend=0,lastAction:AvatarPose|null=null
  let heldMesh:T.Group|null=null,heldId=''
- function syncHeld(pos:T.Vector3,yaw:number,visible:boolean){
+ function syncHeld(visible:boolean){
   const item=furnitureRuntime.held()
-  if(!item||!visible){if(heldMesh)heldMesh.visible=false;heldId='';return}
+  if(!item||!visible){if(heldMesh)heldMesh.visible=false;if(!item)heldId='';return}
   let mesh=heldMesh
   if(!mesh||heldId!==item.id){
    if(mesh){
     scene.remove(mesh)
     mesh.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose()}})
    }
-   mesh=makeHeldMesh(item);heldMesh=mesh;scene.add(mesh);heldId=item.id
+   mesh=makeHeldMesh(item);heldMesh=mesh;mesh.traverse(o=>o.layers.enable(3));scene.add(mesh);heldId=item.id
   }
   mesh.visible=true
-  const right=new V(Math.cos(yaw),0,-Math.sin(yaw))
-  mesh.position.copy(pos).addScaledVector(right,.22).addScaledVector(dir(yaw),.40).addScaledVector(axis,-.12)
-  mesh.rotation.set(0,yaw,0)
  }
- // 吃饭时角色右手握着的筷子与夹起的饭菜，随动画从碗边送到嘴边。
- const utensil=new T.Group();utensil.name='eating-chopsticks';scene.add(utensil)
-const chopMat=new T.MeshStandardMaterial({color:'#d9b382',roughness:.55})
-const foodMat=new T.MeshStandardMaterial({color:'#f2e3c2',roughness:.82})
-const stickGeo=new T.CylinderGeometry(.0055,.0038,1,8)
-const stickA=new T.Mesh(stickGeo,chopMat),stickB=new T.Mesh(stickGeo,chopMat)
-const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
- utensil.add(stickA,stickB,foodBite);utensil.visible=false
- const handP=new V(),mouthP=new V(),bowlP=new V(),tipP=new V(),gripP=new V(),gripOffset=new V(-.05*scale,.01*scale,.22*scale),utensilDir=new V(),utensilUp=new V(0,1,0),handQuat=new T.Quaternion()
- function syncUtensil(visible:boolean,lift:number,yaw:number){
-  if(!visible){utensil.visible=false;return}
-  const hand=actor.root.getObjectByName('RightHand'),head=actor.root.getObjectByName('Head')
-  const bowl=furnitureRuntime.mealBowlWorld(bowlP)
-  if(!hand||!head||!bowl){utensil.visible=false;return}
-  hand.getWorldPosition(handP);hand.getWorldQuaternion(handQuat);head.getWorldPosition(mouthP)
-  mouthP.addScaledVector(dir(yaw),.12).addScaledVector(axis,-.035)
-  bowlP.y+=.035
-  tipP.copy(bowlP).lerp(mouthP,lift)
-  // 筷子从虎口（拇指与食指之间）伸出，不插进掌心或手背。
-  gripP.copy(gripOffset).applyQuaternion(handQuat).add(handP)
-  utensilDir.copy(tipP).sub(gripP)
-  const dist=utensilDir.length()
-  if(dist<.05||dist>.42){utensil.visible=false;return}
-  const len=T.MathUtils.clamp(dist,.12,.26)
-  utensil.visible=true
-  utensil.position.copy(gripP)
-  utensil.quaternion.setFromUnitVectors(utensilUp,utensilDir.normalize())
-  stickA.position.set(-.005,len/2,0);stickA.scale.set(1,len,1);stickA.rotation.z=.035
-  stickB.position.set(.005,len/2,0);stickB.scale.set(1,len,1);stickB.rotation.z=-.035
-  foodBite.position.set(0,len,0);foodBite.visible=lift>.08
- }
- const shadows=innerWidth<=760?512:768
+ const pad=room.footShadow()
+ const service=tableware(scene,actor.root,makeHeldMesh({shape:'can',color:'#bd3323'}))
+ const bowlPoint=new V()
+ let holdWeight=0
+ const shadows=innerWidth<=760?768:1024
 
  const backdrop=scene.background
  const ambient=scene.children.find(c=>c instanceof T.HemisphereLight) as T.HemisphereLight
@@ -271,6 +351,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  const bounce=new T.DirectionalLight(0xffddb3,0)
  const fill=new T.DirectionalLight(0xffead4,0)
  const sky=ambient.color.clone(),floor=ambient.groundColor.clone()
+ const lowerSky=new T.Color(0xbfd7ff)
  const softSky=new T.Color(0xffeee0),softFloor=new T.Color(0xfcd2bb)
  const daylight=new T.Color(0xffefdf),studioKey=new T.Color(0xffebd9)
  scene.add(rim,bounce,fill)
@@ -282,7 +363,11 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
 
  // Sun shadow is cached by studio(); only the small actor-following key shadow
  // is redrawn every frame while walking.
- home.orbit.addEventListener('change',()=>{sun.shadow.needsUpdate=true})
+ key.shadow.camera.layers.set(3)
+ actor.root.traverse(o=>o.layers.enable(3))
+ const keyOffset=new V(2.45,2.4,2.1),lightRight=axis.clone().cross(keyOffset).normalize()
+ const lightUp=keyOffset.clone().cross(lightRight).normalize()
+ const texel=3.4/shadows
  canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault();home.ui.message('画面暂时繁忙，正在恢复…')
  },{signal})
@@ -293,6 +378,8 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  const gaze=watchIntro(()=>({x:0,y:innerHeight*.414-innerWidth*.428,size:innerWidth}),()=>state==='focus',()=>{})
  const active=()=>state!=='resume'
  function change(s:State){
+  if(state==='room'&&s!=='room'&&seat?.f?.type==='chair')cushion(home,seat,0)
+  if(s!=='portal')delete body.dataset.passage
   state=s;body.dataset.world=s;home.enable(s==='room')
   body.toggleAttribute('data-tail',false)
   if(s!=='intro'){
@@ -313,8 +400,11 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    armed=0;lastWheel=performance.now()
   }else{scene.add(world);home.resize()}
   if(s!=='room')home.ui.setInteractPrompt(null)
-  gesture.setVisible(s==='focus');focusBg.style.display=s==='focus'?'block':'none';photoWall.visible=s!=='focus'
-  if(s==='focus')gestureClip='' // 刚进入互动页直接静止站立，不播待机
+  const departing=s==='portal'&&reverse
+  gesture.setVisible(s==='focus'||departing)
+  if(departing)gesture.stop()
+  portal.reset();delete body.dataset.transit;enterTree.hidden=true;photoWall.visible=s!=='focus'
+  if(s!=='focus')delete body.dataset.act
   if(s!=='focus'){gestureClip='';photoBtn.style.display='none'}
  }
  function reset(){
@@ -339,13 +429,14 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   time=T.MathUtils.clamp(t||0,0,8);freeze=paused;change('fall')
  }
  function meet(){
-  if(state!=='room'||home.mode==='edit')return
+  if(state!=='room'||home.mode!=='follow'||walker.jumping)return
   if(home.interaction)home.interact()
-  approachAngle=Math.PI;closing=false;zoom=elapsedIntro=held=0;focus=orbitEnd;arrival=arrivalAt(focus,0,1);change('focus') // 直接进互动页，不旋转镜头
+  startPass(false)
  }
 
  function enterResume(){
-  if(state!=='room'&&state!=='focus')return
+  if(state==='focus'){queuedResume=true;startPass(true);return}
+  if(state!=='room')return
   if(home.mode==='edit'){
    viewBlend={position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov,time:0}
    home.setMode('follow')
@@ -372,7 +463,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   change('intro')
  }
  el('toResume').onclick=enterResume
- el('backHome').onclick=()=>{if(state==='focus'){focus=0;change('room')}else closing=true}
+ el('backHome').onclick=()=>{startPass(true)}
  el('skipFilm').onclick=reset
  el('descend').onclick=()=>fall()
  el('use').onclick=()=>home.interact()
@@ -390,6 +481,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  }
  let touchY=0,touchArmed=false,intent=0,fresh=false
  window.addEventListener('wheel',e=>{
+  if(state==='memory')return
   if(body.dataset.studio||body.hasAttribute('data-gate')||document.querySelector('dialog[open]'))return
   const now=performance.now(),gap=now-lastWheel;lastWheel=now
   if(state==='room')return
@@ -404,12 +496,16 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  window.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;touchArmed=!body.dataset.studio&&!document.querySelector("dialog[open]")&&!!armed&&e.touches.length===1},{signal})
  window.addEventListener('touchend',e=>{if(touchArmed&&!active()&&armed&&performance.now()-armed>600&&touchY-e.changedTouches[0].clientY>70)fall()},{signal})
  window.addEventListener('keydown',e=>{
+  if(state==='memory'){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();leaveMemory()}return}
+  if(e.code==='Space'&&nearTree()&&!photoViewer.open&&!document.querySelector('dialog[open]')&&!(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable]'))){
+   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)enterMemory();return
+  }
   if(body.dataset.studio||body.hasAttribute('data-gate')||document.querySelector('dialog[open]'))return
   if(state==='room'&&e.code==='KeyP'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable]'))){
    e.preventDefault();e.stopImmediatePropagation();enterResume();return
   }
   if(state==='room'&&e.code==='Space'&&photoBtn.style.display!=='none'&&!photoViewer.open){e.preventDefault();e.stopImmediatePropagation();photoViewer.openViewer();return}
-  if(state==='focus'&&e.key==='Escape')closing=true
+  if(state==='focus'&&e.key==='Escape')startPass(true)
   if(active()&&state!=='room'&&!hud.contains(e.target as Node)){e.stopImmediatePropagation();if(['PageUp','PageDown','ArrowDown','ArrowUp',' '].includes(e.key))e.preventDefault()}
   if(state==='resume'&&armed&&!e.repeat&&['ArrowDown','PageDown'].includes(e.key)&&performance.now()-armed>550){e.preventDefault();e.stopImmediatePropagation();fall()}
  },{signal,capture:true})
@@ -500,18 +596,36 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   camera.fov=360/Math.PI*Math.atan(h/(2*d));camera.updateProjectionMatrix()
  }
  function place(at:T.Vector3,yaw:number,p:Pose,t:number,playback?:Playback){
+  pad.visible=state==='room'&&home.mode!=='edit'&&!bed&&!seat&&walker.height<.02&&pov<.6
+  if(pad.visible){
+   pad.position.set(at.x,at.y-standing+.003,at.z)
+   pad.rotation.set(-Math.PI/2,yaw,0,'YXZ')
+  }
   world.position.copy(at);world.rotation.y=yaw;world.scale.setScalar(scale);anchor.position.set(0,0,0)
   actor.apply(p,{animated:true,timeSeconds:t,target:'front',progress:1,playback})
-  key.target.position.copy(at);key.position.copy(at).add(new V(2.45,2.4,2.1).applyAxisAngle(axis,yaw))
-  fill.position.set(-1,0,3.6).applyAxisAngle(axis,yaw)
-  rim.position.set(-3.5,1.4,-2.1).applyAxisAngle(axis,yaw)
-  bounce.position.set(4.7,1.6,-3.1).applyAxisAngle(axis,yaw)
+  // Only the studio portrait rig moves with its stage. Snap in light space.
+  const target=key.target.position.copy(at)
+  for(const basis of [lightRight,lightUp]){
+   const n=at.dot(basis)
+   target.addScaledVector(basis,Math.round(n/texel)*texel-n)
+  }
+  const turn=state==='portal'?stageYaw*downstairs:state==='room'||state==='gold'?0:yaw
+  key.position.copy(keyOffset).applyAxisAngle(axis,turn).add(target)
+  fill.position.set(-1,0,3.6).applyAxisAngle(axis,turn)
+  rim.position.set(-3.5,1.4,-2.1).applyAxisAngle(axis,turn)
+  bounce.position.set(4.7,1.6,-3.1).applyAxisAngle(axis,turn)
  }
  function blink(weight:number){
   actor.blink?.(weight)
  }
+ function treeFocus(pos:T.Vector3,yaw:number){
+  const offset=pine.tree.position.clone().sub(pos)
+  offset.y=0
+  return (1-ease(offset.length(),2.1,4.3))*ease(offset.normalize().dot(dir(yaw)),.52,.96)
+ }
  function follow(pos:T.Vector3,yaw:number){
-  frame(pos.clone().addScaledVector(axis,.36),yaw+Math.PI,.35-walker.pitch*.58,home.preferences.distance,50)
+  const near=treeFocus(pos,yaw)
+  frame(pos.clone().addScaledVector(axis,.36+.55*near),yaw+Math.PI,.35-walker.pitch*.58-.21*near,home.preferences.distance+1.08*near,50)
  }
  // 登录镜头借用落座后的同一条时间轴。镜头偏移每帧从绝对机位计算，避免累计漂移。
  const lobby=!!document.getElementById('account')
@@ -569,7 +683,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    if(current.type==='sit')seat=landing(home,current.furniture)
    else bed=current.furniture
   }
-  amount=T.MathUtils.clamp(amount+(current?dt/(bed?2.35:1.58):-dt/(bed?2.35:1.58)),0,1)
+  amount=T.MathUtils.clamp(amount+(current?dt/(bed?3.05:1.58):-dt/(bed?3.05:1.58)),0,1)
   const before=walker.position()
   const moving=state==='room'&&!current&&!amount&&!furnitureRuntime.isBusy()&&walker.update(dt,home.preferences.speed)
   const distance=walker.position().distanceTo(before)
@@ -583,35 +697,84 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   let pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,walker.position()))
   let p:Pose=poses.front,yaw=walker.facingYaw
   if(seat){
-   const f=performanceAt(7.04-1.64*amount,seat)
-   pos.lerp(f.pos,ease(amount,0,.63));p=f.pose;cushion(home,seat,f.load)
+   if(seat.f?.type==='chair'){
+    cushion(home,seat,ease(amount,0,.35))
+    const settle=ease(amount,.24,.96)
+    const hips=seat.seat.clone().addScaledVector(axis,.098)
+    const chair=structuredClone(sleepSit)
+    const bend=T.MathUtils.clamp(Math.acos(T.MathUtils.clamp((hips.y-seat.f.elevation/1000-.343)/.295,-1,1))*180/Math.PI,24,83)
+    chair.legs=[[-bend,-4,bend+3,-3],[-bend-2,4,bend+5,-3]]
+    chair.waist[0]=5
+    chair.arms.forEach((arm,i)=>{
+     arm.wrist=[i?.58:-.58,.16,.40];arm.palm=[0,-1,0];arm.direction=[i?-.26:.26,-.34,1]
+    })
+    const forward=dir(seat.yaw),lateral=dir(seat.yaw+Math.PI/2)
+    const side=Math.sign(pos.clone().sub(hips).dot(lateral))||1
+    const beside=hips.clone().addScaledVector(lateral,side*(seat.f.size.w*.0005+.23))
+    beside.y=pos.y
+    if(pos.clone().sub(hips).dot(forward)<.04){
+     // Round the chair back before shifting the hips across the seat.
+     const rear=beside.clone().addScaledVector(forward,-seat.f.size.d*.0005-.38)
+     if(pos.clone().sub(hips).dot(forward)<-.3)pos.lerp(rear,ease(amount,0,.21))
+     pos.lerp(beside,ease(amount,.17,.41))
+    }
+    pos.lerp(hips,ease(amount,.32,.91))
+    pos.y+=.034*Math.sin(Math.PI*settle)
+    p=mixPose(poses.front,chair,settle)
+   }else{
+    const f=performanceAt(7.04-1.64*amount,seat)
+    pos.lerp(f.pos,ease(amount,0,.63));p=f.pose
+    // The manual sit settles deeper into the pad than the cinematic bounce.
+    const soft=seat.f?.type==='sofa'||seat.f?.type==='armchair'
+    const settle=soft?ease(amount,.68,1):0
+    pos.addScaledVector(dir(seat.yaw),-.067*settle)
+    pos.y-=.048*settle
+    cushion(home,seat,f.load+.048*settle)
+   }
    yaw=restYaw+Math.atan2(Math.sin(seat.yaw-restYaw),Math.cos(seat.yaw-restYaw))*ease(amount,0,.58)
   }else if(bed){
-   // 走到床沿 → 坐下 → 躺平，三段各自缓动，身体不会穿过床垫或一下子倒下。
-   const {lie,foot,inside,edge}=sleepSpot(bed,walker.position())
-   const a=-bed.rotation*Math.PI/180
-   const s1=ease(amount,0,.30),s2=ease(amount,.30,.60),s3=ease(amount,.60,1)
-   yaw=restYaw+angleDiff(restYaw,a)*ease(amount,0,.34)
-   const stand=pos.clone()
-   const atEdge=edge.clone();atEdge.y=stand.y
-   const seated=atEdge.clone().addScaledVector(inside,.19);seated.y=.80
-   const lying=lie.clone().addScaledVector(foot,-.10)
-   pos.copy(stand).lerp(atEdge,s1).lerp(seated,s2).lerp(lying,s3)
-   pos.y+=.055*Math.sin(Math.PI*ease(amount,.25,.98))
-   p=mixPose(mixPose(p,sleepSit,s2),sleepLie,s3)
+   const {edge,seated,lie,a,side}=sleepSpot(bed,walker.position())
+   const turn=a+side*Math.PI/2,approach=ease(amount,0,.26),sit=ease(amount,.25,.48)
+   const pivot=ease(amount,.51,.81),recline=ease(amount,.56,.93)
+   yaw=restYaw+angleDiff(restYaw,turn)*approach-side*Math.PI/2*pivot
+   edge.y=pos.y
+   pos.lerp(edge,approach).lerp(seated,sit).lerp(lie,pivot)
+   const lying=structuredClone(sleepLie)
+   const breath=Math.sin(clock*1.43)
+   lying.waist[0]=-1.2+.55*breath
+   lying.arms[0].wrist[2]+=.014*breath
+   if(!current)lying.head[0]+=9*Math.sin(recline*Math.PI)
+   // mixPose reuses the endpoint on an exact 0/1. Never write the next
+   // frame's leg correction into sleepSit, lying or poses.front.
+   p={...mixPose(mixPose(p,sleepSit,sit),lying,recline)}
+   const legs=ease(amount,.43,.66)
+   if(!current){
+    const stretch=Math.sin(Math.PI*ease(amount,.68,.98))
+    p.arms=p.arms.map((arm,i)=>({...arm,wrist:[mix(arm.wrist[0],i?.98:-.94,stretch),mix(arm.wrist[1],i?.27:.76,stretch),mix(arm.wrist[2],i?-.25:.53,stretch)]})) as Pose['arms']
+   }
+   p.legs=p.legs.map((leg,i)=>[
+    leg[0]-17*Math.sin(legs*Math.PI),leg[1],
+    mix(leg[2],lying.legs[i][2],legs),leg[3]
+   ]) as Pose['legs']
+  }
+  if(seat?.f?.type==='chair'&&amount>.71&&!furnitureRuntime.held()){
+   for(const desk of home.store.data.furniture){
+    if(desk.type!=='desk')continue
+    const obj=room.objects.get(desk.id)
+    if(obj)p=keyboardPose(p,pos,yaw,obj,desk.size.h/1000,desk.size.d/1000,clock,amount)
+   }
   }
   if(amount>=.995&&home.consumeAutoEat())sun.shadow.needsUpdate=true
   if(!amount){seat=bed=undefined}
   // Blend the character into a matching hand animation while washing, eating or reaching.
-  const action:AvatarPose|null=furnitureRuntime.busyPose()!=='stand'?furnitureRuntime.busyPose():furnitureRuntime.gesturePose()
+  const action:AvatarPose|null=furnitureRuntime.held()&&!furnitureRuntime.isBusy()?null:furnitureRuntime.busyPose()!=='stand'?furnitureRuntime.busyPose():furnitureRuntime.gesturePose()
   if(action)lastAction=action
   actionBlend=T.MathUtils.damp(actionBlend,action?.92:0,10,dt)
   // 落座后仍可吃饭/放东西：只混合上半身，保留坐姿的腿部与坐垫接触。
-  const seatedAction=!!seat&&(lastAction==='eat'||lastAction==='reach')
+  const seatedAction=!!seat&&lastAction==='reach'
   let basin:ReturnType<typeof furnitureRuntime.sinkBasin>=null
-  if(actionBlend>.01&&lastAction&&(!amount&&!seat&&!bed||seatedAction)){
-   const lift=biteLift(clock)
-   let target=interactionPose(lastAction,clock,lift)
+  if(actionBlend>.01&&lastAction&&lastAction!=='eat'&&(!amount&&!seat&&!bed||seatedAction)){
+   let target=interactionPose(lastAction,clock)
    if(lastAction==='wash'){
     basin=furnitureRuntime.sinkBasin(furnitureRuntime.busyFurniture()??furnitureRuntime.gestureFurniture())
     if(basin){
@@ -701,30 +864,51 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
   const roaming=state==='room'&&!amount&&!current&&!action&&actionBlend<=.01
   const clip=walker.jumping?'跳跃':stepping?(walker.running?'跑步':'走路'):'待机'
   if(state==='room')body.dataset.motion=roaming?clip:current?.type??action??'互动'
-  const gestureActive=state==='focus'&&!!gestureClip&&performance.now()<gestureUntil
-  const playback:Playback|undefined=gestureActive?{clip:gestureClip,restart:gestureRestart}
-   :state==='focus'?{clip:'静止'}
-   :!roaming?undefined:walker.jumping?
+
+  const playback:Playback|undefined=!roaming?undefined:walker.jumping?
    {clip,time:walker.sample,air:walker.height}:{clip,gait:{phase,amount:amp,run:gaitRun}}
-  // 互动页背景跟随人物站位，始终在人物身后铺满画面；进出 focus 时与原房间交叉显隐。
-  if(state==='focus'){
-   const back=camera.position.clone().sub(pos);back.y=0;back.normalize()
-   focusBackdrop.position.copy(pos).addScaledVector(back,-2.7);focusBackdrop.position.y=pos.y-.627
-   focusBackdrop.lookAt(camera.position.x,focusBackdrop.position.y,camera.position.z)
-   focusBackdrop.visible=true;photoWall.visible=false
-   room.root.visible=false;garden.root.visible=false
-  }else{focusBackdrop.visible=false;photoWall.visible=true;if(state==='room'){room.root.visible=true;garden.root.visible=true}}
-  place(pos,yaw,p,clock,playback)
-  syncHeld(pos,yaw,visibility>.2&&state!=='intro')
-  syncUtensil(visibility>.2&&furnitureRuntime.busyPose()==='eat'&&!furnitureRuntime.held(),biteLift(clock),yaw)
+  const bowl=seat&&state==='room'&&furnitureRuntime.mealBowlWorld(bowlPoint)
+  const heldItem=furnitureRuntime.held(),mealTime=furnitureRuntime.mealTime()
+  const carrying=!!heldItem&&!bowl&&state==='room'&&!bed
+  holdWeight=T.MathUtils.damp(holdWeight,Number(carrying),11,dt)
+  const pickup=furnitureRuntime.pickupTime()
+  const source=carrying&&pickup<1.24?heldItem.object.getWorldPosition(new V()):undefined
+  if(source){
+   const look=Math.atan2(source.x-pos.x,source.z-pos.z)+.29
+   yaw+=angleDiff(yaw,look)*ease(pickup,0,.41)*(1-ease(pickup,.79,1.24))
+  }
+  if(bowl)p=service.pose(p,pos,yaw,bowl,mealTime,furnitureRuntime.drinking(),!!heldItem)
+  else if(holdWeight>.002)p=carryPose(p,source?ease(pickup,0,.56):holdWeight,source?.clone().sub(pos).applyAxisAngle(axis,-yaw).addScaledVector(axis,.064),pickup)
+  place(pos,yaw,p,clock,bowl?{clip:'待机',performance:'dine',blend:0}:carrying&&playback?.gait?{...playback,carry:true}:playback)
+  syncHeld(visibility>.2&&carrying)
+  service.sync(!!bowl&&visibility>.2,heldMesh?.visible?heldMesh:null,!!seat&&amount>.99&&visibility>.2)
+  if(source&&heldMesh)service.pick(heldMesh,source,pickup)
+  if(bowl)blink(ease(mealTime,3.14,3.24)*(1-ease(mealTime,3.27,3.46)))
   if(state==='intro')blink(arrival.blink)
-  if(bed&&amount)blink(ease(amount,.55,.9))
+  if(bed&&amount)blink(ease(amount,.82,.97))
  }
  const opened=new Set<T.Object3D>()
+ // Camera cutaways must never remove a caster from the cached sun pass.
+ function cut(root:T.Object3D){
+  root.traverse(o=>{if(o.layers.isEnabled(0)){opened.add(o);o.layers.disable(0)}})
+ }
  const wardrobe=(id:unknown)=>typeof id==='string'&&home.store.data.furniture.some(f=>f.id===id&&f.type==='wardrobe')
  function cutaway(){
-  for(const obj of opened)obj.visible=true
+  for(const obj of opened)obj.layers.enable(0)
   opened.clear()
+  // A third-person camera can end up inside the tree beside the porch.
+  if(home.mode==='follow'&&(state==='room'||state==='gold'||state==='portal')){
+   const eye=world.position.clone().addScaledVector(axis,.5)
+   const ray=new T.Line3(eye,camera.position)
+   const hit=new V()
+   for(const tree of garden.root.children){
+    const radius=tree.userData.canopyRadius
+    if(!radius)continue
+    const center=tree.position.clone().addScaledVector(axis,radius*1.46)
+    ray.closestPointToPoint(center,true,hit)
+    if(hit.distanceTo(center)<radius+.25){cut(tree)}
+   }
+  }
   // Wardrobes are large and often sit between the follow camera and the actor.
   // Never hide them through cutaway, and clear any stale hidden state on rebuilds.
   for(const f of home.store.data.furniture)if(f.type==='wardrobe'){
@@ -742,7 +926,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    if(Math.abs(lx)>=f.size.w/2000||Math.abs(lz)>=f.size.d/2000)continue
    if(cp.y<=f.elevation/1000||cp.y>=(f.elevation+f.size.h)/1000)continue
    const o=room.objects.get(f.id)
-   if(o&&!wardrobe(f.id)){opened.add(o);o.visible=false}
+   if(o&&!wardrobe(f.id)){cut(o)}
   }
   const side=new V(Math.cos(world.rotation.y),0,-Math.sin(world.rotation.y))
   const anchors=[world.position.clone().addScaledVector(axis,.33),
@@ -759,7 +943,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
     const id=item.userData.furnitureId
     if(id && (id===bed?.id||id===seat?.f?.id||(state==='fall'&&id===dest.f?.id)||wardrobe(id)||
       home.store.data.furniture.some(f=>f.id===id&&f.type==='plant')))continue
-    opened.add(item);item.visible=false
+    cut(item)
    }
   }
  }
@@ -797,6 +981,22 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
  return {
   busy:active,
   draw(dt:number){
+   if(state==='memory'||loading)return true
+   if(state==='portal'&&crossing>=duration){
+    change(reverse?'room':'focus')
+    if(queuedResume){queuedResume=false;enterResume()}
+   }
+   if(state==='gold'){
+    memoryTime+=returning?-dt:dt
+    travel=ease(memoryTime,0,1.64)
+    veil.style.opacity=String(ease(memoryTime,1,1.65))
+    if(returning&&scope?.active){
+     if(memoryTime>1.69)return true
+     album?.suspend();scope.detach()
+    }
+    if(!returning&&memoryTime>=1.66){void openMemory();return true}
+    if(returning&&memoryTime<=0){change('room');travel=0}
+   }
    if(state==='resume'){
     const ready=canvas.dataset.pose==='float'&&canvas.dataset.settled==='true'
     if(!ready){armed=0;fresh=false}
@@ -810,9 +1010,7 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    if(dt>.035)slow++;else slow=Math.max(0,slow-1)
    if(slow>10){
     quality=Math.max(.72,quality*.85);slow=0
-    if(key.shadow.mapSize.width>512){
-     key.shadow.mapSize.set(512,512);key.shadow.map?.dispose();key.shadow.map=null
-    }
+
    }
    const w=Math.round(innerWidth*quality),h=Math.round(innerHeight*quality)
    if(canvas.width!==w||canvas.height!==h){renderer.setSize(w,h,false);home.resize()}
@@ -824,8 +1022,10 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
     if(time===stopAt&&stopAt<8)freeze=true
    }
    for(const item of world.children)if(item!==anchor)item.visible=state==='fall'&&time<2.55
-   if(state!=='room'||home.mode==='edit')syncUtensil(false,0,0)
-   if(state==='fall'){
+   if(state!=='room'||home.mode==='edit'){pad.visible=false;service.sync(false,null)}
+   let inside=false
+   if(state==='portal'||state==='focus')inside=perform(dt)
+   else if(state==='fall'){
     if(waiting&&savedView){
      const pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,walker.position()))
      const k=ease(push,0,1)
@@ -840,9 +1040,22 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
     if(seat)cushion(home,seat,0)
     pov=0;seat=bed=undefined;amount=0;home.orbit.update()
    }
-   else explore(dt)
-   if(state!=='room'&&state!=='focus')syncHeld(walker.position(),walker.yaw,false)
-   const weatherVisible=state==='room'
+   else {
+    explore(dt)
+    if(state==='gold'){
+     const tree=pine.tree.position.clone().addScaledVector(axis,1.42)
+     const from=walker.position().sub(pine.tree.position).normalize()
+     const end=tree.clone().addScaledVector(from,.48)
+     camera.position.lerp(end,travel)
+     const q=camera.quaternion.clone()
+     camera.lookAt(tree);camera.quaternion.slerp(q,1-travel)
+    }
+   }
+   enterTree.hidden=!nearTree()
+   if(state==='room'||state==='gold')pine.update(clock,walker.position(),travel)
+   photoWall.visible=!inside&&state!=='fall'
+   if(state!=='room'&&state!=='focus')syncHeld(false)
+   const weatherVisible=!inside&&state!=='intro'&&state!=='fall'
    if(weatherVisible) weatherScene.update(dt)
    else if(scene.fog instanceof T.Fog){scene.fog.near=1e7;scene.fog.far=2e7}
    weatherScene.setVisible(weatherVisible)
@@ -855,10 +1068,10 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    const entering=state==='intro'
    const dissolve=entering?arrival.reveal:0
    const blur=entering?Math.max(arrival.blur,arrival.focus*.48):0
-   const roomIn=state==='focus'?0:state==='fall'?ease(time,1.2,2.25):1-dissolve
+   const roomIn=inside?0:state==='fall'?ease(time,1.2,2.25):1-dissolve
    room.root.visible=roomIn>0
    scene.background=null
-   const fade=state==='focus'?0:state==='fall'?ease(time,2.23,3.1):1
+   const fade=inside?0:state==='fall'?ease(time,2.23,3.1):1
    garden.root.visible=fade>0
    fadeGarden(state==='fall'?fade:1)
    renderer.setClearColor(backdrop as T.Color,fade)
@@ -888,14 +1101,38 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
     key.intensity*=light
    }
    room.root.position.y=state==='fall'?-12*(1-roomIn):0
+   if(inside||state==='portal'){
+    if(inside)renderer.setClearColor(0x132038,1)
+    const w=downstairs
+    ambient.color.lerp(lowerSky,w)
+    ambient.intensity=mix(ambient.intensity,1.05,w);rim.intensity=mix(rim.intensity,1.3,w)
+    key.intensity=mix(key.intensity,2.05,w);key.color.lerp(studioKey,w)
+    bounce.intensity=mix(bounce.intensity,.63,w);sun.intensity*=1-w
+    if(!inside){
+     const travelDepth=standing-world.position.y
+     key.shadow.intensity=1-.88*ease(travelDepth,0,.75)*(1-ease(travelDepth,2.91,3.55))
+     if(w>.999&&(reverse?crossing<.1:crossing>2.62)){
+      room.root.visible=garden.root.visible=photoWall.visible=false
+      weatherScene.setVisible(false)
+      key.shadow.intensity=1
+     }
+    }
+
+   }
+   if(sun.shadow.needsUpdate){
+    for(const group of [room.root,garden.root,photoWall])group.traverse(o=>o.layers.enable(2))
+   }
    cutaway()
    if(!prepared){
     pass.prepare(scene,camera)
     // 首次坠落会用小屋的灯组绘制履历道具，提前准备该灯组的材质程序。
     void renderer.compileAsync(scene,camera)
+    void renderer.compileAsync(portal.studio.root,camera,scene)
     prepared=true
    }
-   if(hoverStrength>.01 || blur>0 || (visibility>0&&visibility<1)){
+   if(state==='portal'){
+    renderer.render(scene,camera)
+   }else if(hoverStrength>.01 || blur>0 || (visibility>0&&visibility<1)){
     // 景深开始时固定背景机位，避免匹配正交投影时远移的摄影机穿墙。
     if(blur===0 || dissolve<.01){
      world.visible=false
@@ -919,8 +1156,9 @@ const foodBite=new T.Mesh(new T.SphereGeometry(.015,10,8),foodMat)
    return true
   },
   dispose(){
+   pad.geometry.dispose();service.dispose()
    if(heldMesh){scene.remove(heldMesh);heldMesh.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose()}});heldMesh=null}
-   body.removeAttribute('data-arrival');events.abort();gaze.dispose();gesture.dispose();photoBtn.remove();focusBg.remove();resume.add(world);home.dispose();Reflect.deleteProperty(window,"roomStudio");hud.remove();document.getElementById('app')?.remove()
+   body.removeAttribute('data-arrival');events.abort();gaze.dispose();gesture.dispose();photoBtn.remove();enterTree.remove();veil.remove();if(scope?.active){album?.suspend();scope.detach()}resume.add(world);home.dispose();Reflect.deleteProperty(window,"roomStudio");hud.remove();document.getElementById('app')?.remove()
   }
  }
 }

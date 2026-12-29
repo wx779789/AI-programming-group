@@ -229,6 +229,7 @@ export class Garden {
     specs.forEach(([x, z, scale], index) => {
       const tree = new THREE.Group();
       tree.position.set(x, 0, z);
+      tree.userData.canopyRadius = 1.62 * scale;
       const trunkH = 2.45 * scale;
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
       trunk.scale.set(.28 * scale, trunkH, .28 * scale);

@@ -6,7 +6,7 @@ import type { AvatarPose } from '../avatar/adapter';
 import type { TakeableItem } from './furniture';
 import { metres as m, radians } from '../state/units';
 
-type BusyKind = 'wash' | 'eat';
+type BusyKind = 'wash' | 'eat' | 'drink';
 
 interface FurnitureState {
   doorOpen: boolean;
@@ -47,7 +47,7 @@ export class FurnitureRuntime {
   /** World position of the active diner's rice bowl while eating. */
   mealBowlWorld(out: THREE.Vector3): THREE.Vector3 | null {
     const id = this.timed?.id;
-    if (!id || this.timed!.kind !== 'eat') return null;
+    if (!id || this.timed!.kind === 'wash') return null;
     const obj = this.room.objects.get(id);
     const local = (obj?.userData.meal as THREE.Group | undefined)?.userData.dinerBowl as THREE.Vector3 | undefined;
     if (!obj || !local) return null;
@@ -77,9 +77,16 @@ export class FurnitureRuntime {
     };
   }
 
-  isBusy() { return !!this.timed; }
-  busyLabel() { return this.timed ? (this.timed.kind === 'wash' ? '正在洗手…' : '正在吃饭…') : ''; }
-  busyPose(): AvatarPose { return this.timed ? (this.timed.kind === 'eat' ? 'eat' : 'wash') : 'stand'; }
+  drinking(){return this.timed?.kind==='drink'}
+  mealTime(){return this.timed? Math.max(0,6+(performance.now()-this.timed.until)/1000):0}
+  drink(f:Furniture){
+    if(!this.isSeated()||this.timed||this.carried&&this.carried.shape!=='can')return;
+    this.gesture=null;
+    this.timed={id:f.id,kind:'drink',until:performance.now()+6000};
+  }
+  isBusy() { return !!this.timed||!!this.carried&&this.pickupTime()<1.24; }
+  busyLabel() { return this.carried&&this.pickupTime()<1.24?'拿取中…':this.timed ? (this.timed.kind === 'wash' ? '正在洗手…' : this.drinking()?'正在喝可乐…':'正在吃饭…') : ''; }
+  busyPose(): AvatarPose { return this.timed ? (this.timed.kind !== 'wash' ? 'eat' : 'wash') : 'stand'; }
   busyFurniture(): Furniture | null {
     if (!this.timed) return null;
     return this.getData().furniture.find(f => f.id === this.timed!.id) ?? null;
@@ -90,6 +97,8 @@ export class FurnitureRuntime {
     return this.getData().furniture.find(f => f.id === this.gesture!.id) ?? null;
   }
 
+  private pickedAt=-Infinity;
+  pickupTime(){return (performance.now()-this.pickedAt)/1000}
   held(): HeldItem | null { return this.carried; }
   nextItem(id: string): TakeableItem | null {
     const remain = this.stock.get(id);
@@ -101,6 +110,7 @@ export class FurnitureRuntime {
     if (!item) return false;
     this.stock.set(f.id, this.stock.get(f.id)!.filter(id => id !== item.id));
     item.object.visible = false;
+    this.pickedAt=performance.now();
     this.carried = { ...item, sourceId: f.id };
     this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
     this.notify('拿起了' + item.name + '，按 E 可放回原处或放到台面');
@@ -145,7 +155,7 @@ export class FurnitureRuntime {
       }
       case 'faucet': return this.carried ? '放下' + this.carried.name : (s?.faucetOn ? '关闭水龙头' : '洗手');
       case 'wash': return '洗手';
-      case 'eat': return this.carried ? '放上餐桌' : (this.isSeated() ? '吃饭' : '先坐下才能吃饭');
+      case 'eat': return this.carried?.shape==='can'&&this.isSeated()?'喝可乐':this.carried ? '放上餐桌' : (this.isSeated() ? '吃饭' : '先坐下才能吃饭');
       default: return candidate.label;
     }
   }
@@ -213,6 +223,7 @@ export class FurnitureRuntime {
         return;
       }
       case 'eat': {
+        if(this.carried?.shape==='can'&&this.isSeated()){this.drink(f);return;}
         if (this.putDown(f)) return;
         if (!this.isSeated()) { this.notify('先坐下才能吃饭'); return; }
         if (this.timed) return;
@@ -243,7 +254,8 @@ export class FurnitureRuntime {
       if (s) s.faucetOn = false;
       this.notify('洗好了');
     } else {
-      this.notify('吃完了');
+      if(current.kind==='drink'){this.carried=null;this.notify('喝好了')}
+      else this.notify('吃完了');
     }
     this.timed = null;
   }
@@ -268,7 +280,7 @@ export class FurnitureRuntime {
       if (!list) continue;
       if (this.itemSource.get(id) !== list) {
         this.itemSource.set(id, list);
-        this.stock.set(id, list.map(item => item.id));
+        this.stock.set(id, list.filter(item=>this.carried?.sourceId!==id||this.carried.id!==item.id).map(item => item.id));
       }
       const remain = this.stock.get(id) ?? [];
       for (const item of list) item.object.visible = remain.includes(item.id);
@@ -308,9 +320,10 @@ export class FurnitureRuntime {
       // Meal tray for the dining table: one place setting, laid in front of the
       // seat the character actually occupies. Rebuild when the diner changes seat.
       if (f.type === 'dining-table') {
-        const active = this.timed?.id === id && this.timed.kind === 'eat';
+        const active = this.timed?.id === id && this.timed.kind !== 'wash';
         let meal = obj.userData.meal as THREE.Group | undefined;
         if (active) {
+          if(!meal?.visible)needsShadow=true;
           const seat = this.dinerSeat();
           const seatId = seat?.id ?? '';
           if (meal && meal.userData.dinerSeatId !== seatId) {
@@ -321,8 +334,8 @@ export class FurnitureRuntime {
             meal = this.makeMeal(f, seat); obj.add(meal); obj.userData.meal = meal; needsShadow = true;
           }
           meal.visible = true;
-        } else if (meal) {
-          meal.visible = false;
+        } else if (meal && meal.visible && this.dinerSeat()?.id!==meal.userData.dinerSeatId) {
+          meal.visible = false; needsShadow=true;
         }
       }
     }
@@ -405,8 +418,8 @@ export class FurnitureRuntime {
     const zSide = Math.abs(lz) / halfD >= Math.abs(lx) / halfW;
     const ux = zSide ? 0 : (Math.sign(lx) || 1);
     const uz = zSide ? (Math.sign(lz) || -1) : 0;
-    const px = zSide ? THREE.MathUtils.clamp(lx, -halfW + 230, halfW - 230) : ux * (halfW - 175);
-    const pz = zSide ? uz * (halfD - 175) : THREE.MathUtils.clamp(lz, -halfD + 190, halfD - 190);
+    const px = zSide ? THREE.MathUtils.clamp(lx, -halfW + 230, halfW - 230) : ux * (halfW - 125);
+    const pz = zSide ? uz * (halfD - 125) : THREE.MathUtils.clamp(lz, -halfD + 190, halfD - 190);
     // Rotate the whole setting so its +z side faces the diner: the side plate
     // and shared dishes sit between the bowl and the table centre.
     const place = new THREE.Group();
@@ -416,32 +429,23 @@ export class FurnitureRuntime {
     group.add(place);
     group.userData.dinerBowl = new THREE.Vector3(m(px), m(h + 72), m(pz));
 
+    add(place,new THREE.BoxGeometry(.515,.006,.342),mat('#998568'),0,h+4,-52);
     // Rice bowl with a visible mound of rice and a rim line.
-    add(place, new THREE.CylinderGeometry(.115, .078, .062, 20), ceramic, 0, h + 43, 0);
-    add(place, new THREE.CylinderGeometry(.117, .117, .008, 20), rimMat, 0, h + 73, 0);
+    add(place, new THREE.CylinderGeometry(.115, .078, .062, 20), ceramic, 0, h + 38, 0);
+    add(place, new THREE.CylinderGeometry(.117, .117, .008, 20), rimMat, 0, h + 69, 0);
     add(place, new THREE.SphereGeometry(.095, 14, 10), riceMat, 0, h + 72, 0, 1, .52, 1);
     // Side plate with a couple of dishes, behind the bowl toward the centre.
-    add(place, new THREE.CylinderGeometry(.105, .115, .014, 20), ceramic, 0, h + 12, -180);
-    add(place, new THREE.SphereGeometry(.036, 10, 8), greenMat, -25, h + 34, -180, 1, .7, 1);
-    add(place, new THREE.SphereGeometry(.042, 10, 8), orangeMat, 30, h + 36, -172, 1, .72, 1);
-    // Soup spoon on the diner's left of the bowl.
-    add(place, new THREE.SphereGeometry(.028, 10, 8), steelMat, -155, h + 16, 25, .8, .35, 1.35);
-    add(place, new THREE.CylinderGeometry(.006, .005, .14, 8), steelMat, -155, h + 13, -55, 1, 1, 1, Math.PI / 2);
-    // Chopstick rest on the diner's right; while eating they are held in hand.
-    const sticks = new THREE.Group();
-    sticks.name = 'chopsticks';
-    place.add(sticks);
-    add(sticks, new THREE.BoxGeometry(.056, .014, .026), rimMat, 152, h + 9, -58);
-    for (const sx of [0, 18]) {
-      add(sticks, new THREE.CylinderGeometry(.0042, .0028, .24, 8), woodMat,
-        152 + sx, h + 17, 0, 1, 1, 1, Math.PI / 2, sx ? .04 : -.03);
-    }
-    sticks.visible = !diner;
+    add(place, new THREE.CylinderGeometry(.105, .115, .014, 20), ceramic, 0, h + 14, -199);
+    add(place, new THREE.SphereGeometry(.036, 10, 8), greenMat, -25, h + 44, -199, 1, .7, 1);
+    add(place, new THREE.SphereGeometry(.042, 10, 8), orangeMat, 30, h + 47, -193, 1, .72, 1);
+    // Low rest at the side of the mat. The animated spoon belongs to the actor.
+    add(place,new THREE.BoxGeometry(.066,.012,.023),woodMat,-184,h+14,-58);
+    add(place,new THREE.CylinderGeometry(.032,.029,.102,24),steelMat,-185,h+59,-121);
     // Shared soup tureen and cup also follow the diner's side of the table.
-    add(place, new THREE.CylinderGeometry(.115, .085, .09, 20), ceramic, -220, h + 62, -300);
-    add(place, new THREE.CylinderGeometry(.095, .07, .012, 18), soupMat, -220, h + 104, -300);
-    add(place, new THREE.SphereGeometry(.042, 12, 8), brownMat, -248, h + 117, -288, 1, .6, 1);
-    add(place, new THREE.CylinderGeometry(.032, .028, .11, 12), ceramic, 220, h + 75, -300);
+    add(place, new THREE.CylinderGeometry(.115, .085, .09, 20), ceramic, -185, h + 45, -300);
+    add(place, new THREE.CylinderGeometry(.095, .07, .012, 18), soupMat, -185, h + 87, -300);
+    add(place, new THREE.SphereGeometry(.042, 12, 8), brownMat, -213, h + 100, -288, 1, .6, 1);
+    add(place, new THREE.CylinderGeometry(.032, .028, .11, 12), ceramic, 161, h + 55, -300);
     return group;
   }
 }

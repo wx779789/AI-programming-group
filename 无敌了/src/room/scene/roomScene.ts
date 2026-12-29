@@ -73,6 +73,10 @@ export class RoomScene {
       floor.receiveShadow=true; floor.position.y=0; floor.userData.roomId=r.id; this.floors.add(floor);
     }
   }
+  footShadow(){
+    const pad=new THREE.Mesh(new THREE.PlaneGeometry(.78,.58),this.mats.contact());
+    pad.rotation.x=-Math.PI/2;pad.raycast=()=>{};this.root.add(pad);return pad;
+  }
   private buildFurniture() {
     const ids=new Set(this.data.furniture.map(f=>f.id));
     for(const [id,obj] of this.objects) if(!ids.has(id)) {
@@ -84,6 +88,18 @@ export class RoomScene {
       const old=this.objects.get(f.id);if(old)this.furnishings.remove(old);
       const obj=makeFurniture(f,this.mats);
       this.objects.set(f.id,obj);this.furnitureKeys.set(f.id,key);this.furnishings.add(obj);
+    }
+    // Project the contact patches onto rugs as well as bare floors.
+    const rugs=this.data.furniture.filter(f=>f.type==='rug')
+    for(const object of this.objects.values()){
+      const ao=object.getObjectByName('footprint')
+      if(!ao)continue
+      ao.position.y=0
+      for(const rug of rugs){
+        const local=this.objects.get(rug.id)!.worldToLocal(object.position.clone())
+        if(Math.abs(local.x)<m(rug.size.w/2)&&Math.abs(local.z)<m(rug.size.d/2))
+          ao.position.y=Math.max(ao.position.y,m(rug.size.h)-local.y)
+      }
     }
     // Keep wardrobes visible even if a cutaway hid a preceding instance.
     for(const f of this.data.furniture)if(f.type==='wardrobe'){
@@ -109,7 +125,19 @@ export class RoomScene {
     for(const layer of [this.architecture,this.wallsForCamera])layer.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose()})
     this.architecture.clear(); this.wallsForCamera.clear();
     this.ceiling.visible=mode!=='edit';
-    for(const w of this.data.walls) this.buildWall(w,mode);
+    for(const w of this.data.walls){
+      this.buildWall(w,mode);
+      // The editor cuts the walls down for visibility. Retain the full upper
+      // masonry in the sun pass so changing modes cannot move window light.
+      if(mode==='edit'&&w.kind!=='railing'&&w.height>w.cutHeight){
+        const wall=this.architecture.children.at(-1)!;
+        const group=new THREE.Group();wall.add(group);
+        for(const p of wallPieces(w,[...this.data.doors,...this.data.windows],w.height)){
+          const y=Math.max(p.bottom,w.cutHeight);
+          if(p.top>y)this.solid(group,(p.lo+p.hi)/2,y,0,p.hi-p.lo,p.top-y,w.thickness,this.mats.get('#ecd8b6')).layers.set(2);
+        }
+      }
+    }
   }
   private batchWall(group:THREE.Group) {
     const batches=new Map<string,{material:THREE.Material;cast:boolean;meshes:THREE.Mesh[]}>();
@@ -147,8 +175,15 @@ export class RoomScene {
       this.batchWall(group);this.cameraWall(w,height);
       return;
     }
-    const all=[...this.data.doors,...this.data.windows];
-    for(const p of wallPieces(w,all,height)) {
+    // Reserve the casing in the visible plaster only. Coplanar jamb/reveal
+    // faces flicker at grazing angles. Collision keeps the clear opening.
+    const trimWidth=32;
+    const doors=this.data.doors.filter(o=>o.wallId===w.id);
+    const openings=[
+      ...doors.map(o=>({...o,width:o.width+2*trimWidth,height:o.height+trimWidth})),
+      ...this.data.windows
+    ];
+    for(const p of wallPieces(w,openings,height)) {
       const piece=this.solid(group,(p.lo+p.hi)/2,p.bottom,0,p.hi-p.lo,p.top-p.bottom,w.thickness,plaster);
       const tile=w.tileSize??this.data.materials[w.material].tileSize;
       if(plaster.map) {
@@ -163,6 +198,14 @@ export class RoomScene {
           this.solid(group,(p.lo+p.hi)/2,28,side*(w.thickness/2+7),p.hi-p.lo,65,14,trim);
       }
     }
+    for(const o of doors) {
+      const jambHeight=Math.min(height,o.height);
+      for(const side of [-1,1])
+        this.solid(group,o.offset+side*(o.width+trimWidth)/2,0,0,trimWidth,jambHeight,w.thickness+18,trim);
+      const capHeight=Math.min(trimWidth,height-o.height);
+      if(capHeight>0)
+        this.solid(group,o.offset,o.height,0,o.width+2*trimWidth,capHeight,w.thickness+18,trim);
+    }
     // Thin window frames stay within the visible wall height.
     const glass=new THREE.MeshPhysicalMaterial({color:'#e2d2b3',transparent:true,opacity:.12,
       roughness:.12,metalness:.12,side:THREE.DoubleSide,depthWrite:false});
@@ -170,6 +213,23 @@ export class RoomScene {
       const bottom=o.sill ?? 0, top=Math.min(bottom+o.height,height);
       if(top<=bottom) continue;
       const frame=this.mats.get('#8a6b45',.55,.08), hh=top-bottom;
+      this.solid(group,o.offset,bottom-24,0,o.width+58,24,w.thickness+70,this.mats.wood('#a98460'));
+      if(o.id.startsWith('w-bed-')&&w.id==='north'){
+        const fabric=this.mats.fabric('#eacfa7')
+        this.solid(group,o.offset,top+32,w.thickness/2+96,o.width+350,18,18,this.mats.metal('#977555'))
+        for(const side of [-1,1]){
+          const cloth=new THREE.PlaneGeometry(.34,m(hh+150),48,10)
+          const p=cloth.attributes.position
+          for(let i=0;i<p.count;i++){
+            const x=p.getX(i),t=cloth.attributes.uv.getY(i)
+            p.setXYZ(i,x*(1.12-.22*t),p.getY(i)+.009*Math.cos(x*74)*(1-t),.039*Math.cos(x*72+.54*t))
+          }
+          cloth.computeVertexNormals()
+          const panel=new THREE.Mesh(cloth,fabric)
+          panel.position.set(m(o.offset+side*(o.width/2-36)),m(top-hh/2-43),m(w.thickness/2+96))
+          panel.receiveShadow=panel.castShadow=true;group.add(panel)
+        }
+      }
       const pane=this.solid(group,o.offset,bottom,0,o.width,hh,10,glass);
       pane.castShadow=false;
       for(const xx of [o.offset-o.width/2+20,o.offset,o.offset+o.width/2-20])

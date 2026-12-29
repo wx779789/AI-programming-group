@@ -25,7 +25,7 @@ const V=T.Vector3,Q=T.Quaternion,rad=Math.PI/180
 const rotation=([x,y,z]:Vec)=>new Q().setFromEuler(new T.Euler(x*rad,y*rad,z*rad,'YXZ'))
 const sides=['Right','Left']
 const once=new Set(['跳跃','打招呼','兴奋','起身'])
-export type Playback={clip:string;rate?:number;time?:number;once?:boolean;air?:number;blend?:number;restart?:number;gait?:{phase:number;amount:number;run:number}}
+export type Playback={clip:string;carry?:boolean;performance?:string;rate?:number;time?:number;once?:boolean;air?:number;blend?:number;restart?:number;gait?:{phase:number;amount:number;run:number}}
 export function nativeActor(model:T.Group,{original=false}={}){
  const lockedEyes=typeof location!=='undefined'&&new URLSearchParams(location.search).get('tracking')==='eyes'
  const root=new T.Group(),pivot=new T.Group()
@@ -105,11 +105,6 @@ export function nativeActor(model:T.Group,{original=false}={}){
  let active='',serial=0,last=-1,mix=0
  const weights:Record<string,number>={}
  function play(cmd:Playback,dt:number){
-  if(cmd.clip==='静止'){
-   // 互动页静止站立：完全不播待机 clip，无摇摆/滑动；姿势在 apply 里摆成自然站姿。
-   for(const [name,a] of Object.entries(actions)){if(a.isScheduled())a.stop();weights[name]=0}
-   weights['静止']=1;active='静止';serial=cmd.restart??0;return
-  }
   const next=actions[cmd.clip]
   if(!next)throw Error(cmd.clip)
   if(active!==cmd.clip||serial!==(cmd.restart??0)){
@@ -138,8 +133,17 @@ export function nativeActor(model:T.Group,{original=false}={}){
  // the mixer idle clip (which may never have been visible).
  const arms=bones.filter(b=>/Shoulder|Arm|Hand/.test(b.name))
  const previous=arms.map(b=>b.quaternion.clone())
+ const snapshot=bones.map(b=>b.quaternion.clone()),previousHip=hip.position.clone()
+ let previousAct:string|undefined,remaining=0
+ function settlePerformance(dt:number){
+  blendArms(dt)
+  if(remaining<=0)return
+  remaining=Math.max(0,remaining-dt)
+  const weight=T.MathUtils.smoothstep(remaining,0,.28)
+  bones.forEach((b,i)=>b.quaternion.slerp(snapshot[i],weight))
+  hip.position.lerp(previousHip,weight)
+ }
  let wasGait=false,handoff=0
- let stillFrom:T.Quaternion[]|null=null,stillHipFrom:T.Vector3|null=null,stillBlend=1
  function blendArms(dt:number){
   if(handoff<=0)return
   handoff=Math.max(0,handoff-dt)
@@ -148,13 +152,16 @@ export function nativeActor(model:T.Group,{original=false}={}){
  }
  const apply:Actor['apply']=((incoming,m)=>{
   const t=m.timeSeconds,dt=last<0?0:T.MathUtils.clamp(t-last,0,.08)
-  if(!m.instant&&wasGait!==!!(m.playback?.gait&&!original))arms.forEach((b,i)=>previous[i].copy(b.quaternion))
-  const cmd=m.playback??{clip:'待机',blend:0}
-  const still=cmd.clip==='静止'&&!cmd.gait
-  if(!m.instant&&last>=0&&active!==''&&still!==(active==='静止')){
-   stillFrom=bones.map(b=>b.quaternion.clone());stillHipFrom=hip.position.clone();stillBlend=0
+  const act=m.playback?.performance
+  if(!act||m.instant)remaining=0
+  else if(act!==previousAct){
+   bones.forEach((b,i)=>snapshot[i].copy(b.quaternion))
+   previousHip.copy(hip.position);remaining=.28
   }
+  previousAct=act
+  if(!m.instant&&wasGait!==!!(m.playback?.gait&&!original))arms.forEach((b,i)=>previous[i].copy(b.quaternion))
   bones.forEach((b,i)=>b.quaternion.copy(base[i]));hip.position.copy(origin)
+  const cmd=m.playback??{clip:'待机',blend:0}
   const gait=cmd.gait&&!original?gaitPose(incoming,cmd.gait.phase,cmd.gait.amount,cmd.gait.run,t):null
   const p=gait?.pose??incoming
   if(m.instant)handoff=0
@@ -163,44 +170,7 @@ export function nativeActor(model:T.Group,{original=false}={}){
   const thinking=m.animated?p.typing*T.MathUtils.smoothstep(Math.sin(t*.71),.79,.98):0
   const typing=p.typing*(1-.91*thinking)
   play(gait?{clip:motions.idle,time:0}:cmd,m.instant ? .08 : dt)
-  // 打招呼手臂略缩短：前臂/手骨等比收 10%/5%，挥手手位更靠近腰部高度，不穿模、脸不变形；其余动作恢复 1。
-  for(const sd of sides){
-   const k=active===motions.wave&&!gait?1:0
-   bone(sd+'ForeArm').scale.setScalar(1-.10*k)
-   bone(sd+'Hand').scale.setScalar(1-.05*k)
-  }
-  if(still){
-   // 自然站姿：全身回绑定姿势，手臂贴身体两侧自然下垂、肘微弯、手掌朝内，
-   // 上臂略外开留间隙，手掌不进大腿/身体不穿模。无呼吸摇摆、无滑动，完全静止。
-   bones.forEach(b=>b.quaternion.copy(rest.get(b)!));hip.position.copy(restHip)
-   model.updateMatrixWorld(true)
-   sides.forEach((sd,i)=>{
-    const d=i?1:-1
-    const upper=new Q().setFromUnitVectors(new V(0,1,0),new V(.14*d,-1,.02).normalize())
-    const lower=new Q().setFromUnitVectors(new V(0,1,0),new V(.10*d,-1,.15).normalize())
-    bone(sd+'Arm').quaternion.copy(bone(sd+'Shoulder').getWorldQuaternion(new Q()).invert().multiply(upper))
-    bone(sd+'ForeArm').quaternion.copy(upper.clone().invert().multiply(lower))
-   })
-  }
   bones.forEach((b,i)=>base[i].copy(b.quaternion));origin.copy(hip.position)
-  if(stillFrom&&stillHipFrom&&stillBlend<1){
-   stillBlend=Math.min(1,stillBlend+(m.instant?.35:dt)/.35)
-   const w=T.MathUtils.smoothstep(stillBlend,0,1)
-   bones.forEach((b,i)=>{const target=b.quaternion.clone();b.quaternion.copy(stillFrom![i]).slerp(target,w)})
-   hip.position.copy(stillHipFrom).lerp(origin,w)
-   if(stillBlend>=1){stillFrom=null;stillHipFrom=null}
-  }
-  // 最小手臂修正（像真人标准）：原始待机手臂略外张、掌心向下偏僵硬，
-  // 仅待机时向自然下垂方向收 35%，肘微弯、手掌朝内；其余动作与原始曲线不动。
-  if(active===motions.idle&&!gait&&(cmd.blend??1)>.5){
-   sides.forEach((sd,i)=>{
-    const d=i?1:-1
-    const upper=new Q().setFromUnitVectors(new V(0,1,0),new V(.13*d,-1,.02).normalize())
-    const lower=new Q().setFromUnitVectors(new V(0,1,0),new V(.09*d,-1,.16).normalize())
-    bone(sd+'Arm').quaternion.slerp(bone(sd+'Shoulder').getWorldQuaternion(new Q()).invert().multiply(upper),.35)
-    bone(sd+'ForeArm').quaternion.slerp(upper.clone().invert().multiply(lower),.35)
-   })
-  }
   const target=gait?0:cmd.blend??1
   mix=last<0||m.instant?target:T.MathUtils.damp(mix,target,19,dt)
   last=t
@@ -210,17 +180,17 @@ export function nativeActor(model:T.Group,{original=false}={}){
    hip.position.y=T.MathUtils.lerp(hip.position.y,restHip.y+cmd.air,lift)
   }
   root.quaternion.identity().slerp(rotation(p.root),k)
-  root.position.set(0,.06*p.floating*Math.sin(t*1.5)*k,0)
+  root.position.set(0,act==="portal"?0:.06*p.floating*Math.sin(t*1.5)*k,0)
   const airReaction=cmd.air!=null?T.MathUtils.smoothstep(cmd.air,0,.17):0
   const keyboardFace=thinking?{...p.face,smile:p.face.smile+thinking*.26,gaze:[p.face.gaze[0],p.face.gaze[1]+thinking*.54] as [number,number]}:p.face
   const facePose=airReaction?{...p.face,jaw:.66*airReaction,round:.38*airReaction,wide:.68*airReaction,brow:[.89,.91] as [number,number]}:keyboardFace
-  face.update(facePose,gait||cmd.air!=null?1:k,m.animated?t:0)
+  face.update(facePose,act||gait||cmd.air!=null?1:k,m.animated?t:0,act==="portal"||act==="dine"?p.face.jaw:0)
   if(!m.instant&&mix>.01&&cmd.air==null){
    const force=1-(weights[motions.run]??0)
    const correction=ground()
    root.position.y+=mix*Math.max(correction,correction*force)/asset.unit
   }
-  if(k<.0001)return blendArms(dt)
+  if(k<.0001)return settlePerformance(dt)
   hip.position.lerp(new V(0,gait?.pelvis??restHip.y+.002*breath,.06),k)
   for(const b of bones)b.quaternion.slerp(rest.get(b)!,k)
   const offset=(name:string,v:Vec,w=1)=>bone(name).quaternion.multiply(new Q().slerp(rotation(v),k*w))
@@ -241,7 +211,8 @@ export function nativeActor(model:T.Group,{original=false}={}){
    const limit=(v:number,min:number,max:number)=>T.MathUtils.lerp(v,T.MathUtils.clamp(v,min,max),control)
    offset(s+'UpLeg',[-limit(pitch,-102,22),0,limit(roll,-18,18)])
    offset(s+'Leg',[-limit(knee,0,108),0,0]);offset(s+'Foot',[-limit(ankle,-26,27),0,0])
-   const a=p.arms[i],d=i?1:-1
+   const grip=cmd.carry&&i===0
+   const a=grip?incoming.arms[i]:p.arms[i],d=i?1:-1
    // During release solve the keyboard endpoint in its own palm frame,
    // then blend rotations. Interpolating the IK pole first flips the wrist.
    const release=p.release>0||flight>0&&p.seated>0
@@ -285,13 +256,13 @@ export function nativeActor(model:T.Group,{original=false}={}){
    const currentAxis=new V(1,0,0).applyQuaternion(l)
    const twist=Math.atan2(foreAxis.dot(currentAxis.clone().cross(handAxis)),currentAxis.dot(handAxis))
    l.premultiply(new Q().setFromAxisAngle(foreAxis,twist*.58))
-   if(gait||p.relax)h.slerp(l.clone().multiply(rotation([7,0,d*5])),gait?1:p.relax)
+   if(!grip&&(gait||p.relax))h.slerp(l.clone().multiply(rotation([7,0,d*5])),gait?1:p.relax)
    const targets=[parent.invert().multiply(u),u.clone().invert().multiply(l),l.invert().multiply(h)]
-   if(gait||p.relax>0){
+   if(!grip&&(gait||p.relax>0)){
     const run=gait&&cmd.gait?cmd.gait.run*cmd.gait.amount:0
     const swing=-d*stride
     const angle=(-5-21*run+(18+24*run)*swing)*rad
-    const axis=new V(.21*d,-Math.cos(angle),Math.sin(angle)).normalize()
+    const axis=new V((act?.29:.21)*d,-Math.cos(angle),Math.sin(angle)).normalize()
     const lateral=new V(0,0,-d).applyAxisAngle(new V(1,0,0),-angle)
     const armWorld=new Q().setFromRotationMatrix(new T.Matrix4().makeBasis(lateral,axis,lateral.clone().cross(axis)))
     const weight=gait?1:p.relax
@@ -318,12 +289,17 @@ export function nativeActor(model:T.Group,{original=false}={}){
    if(gait&&cmd.gait){
     offset(s+'HandThumb1',[12*cmd.gait.run*cmd.gait.amount,0,d*8*cmd.gait.run*cmd.gait.amount])
    }
+   if(i===0&&(act==='dine'||cmd.carry)){
+    const close=T.MathUtils.smoothstep(a.curl,.35,1.74)
+    bone(s+'HandThumb1').quaternion.premultiply(rotation([0,-48*close,16*close]))
+    offset(s+'HandThumb2',[16*close,0,0])
+   }
    for(const [j,f] of ['Index','Middle','Ring','Pinky'].entries()){
     const curl=a.curl*32+(gait?cmd.gait!.run*cmd.gait!.amount*22:0)+(j?59:-20)*a.point+typing*(9+9*Math.sin(beat+j*1.7))
     for(let n=1;n<=3;n++)offset(s+'Hand'+f+n,[Math.max(0,curl)*(n===2?1:.62),0,0])
    }
   }
-  blendArms(dt)
+  settlePerformance(dt)
  })
  return {root,apply,blink:face.blink,framing:(height:number)=>({height,drop:.035}),clips,weights,mesh,mixer,bones,
   get active(){return active},dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);mesh.skeleton.dispose();((mesh.material as T.MeshStandardMaterial).map?.image as ImageBitmap)?.close?.()}}

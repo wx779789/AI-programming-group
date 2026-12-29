@@ -91,7 +91,7 @@ export function seatsForTable(data: RoomData, table: Furniture, x: number, z: nu
   for(const f of data.furniture) {
     if(!SEATS.has(f.type)) continue;
     if(f.roomId && table.roomId && f.roomId !== table.roomId) continue;
-    if(distanceToFurniture(f.position[0], f.position[1], table) > 850) continue;
+    if(diningTableFor(data,f)!==table) continue;
     const d=Math.hypot(f.position[0]-x, f.position[1]-z);
     if(d<distance) {distance=d; best=f;}
   }
@@ -105,9 +105,18 @@ export function diningTableFor(data: RoomData, seat: Furniture) {
     if(f.type!=='dining-table') continue;
     if(f.roomId && seat.roomId && f.roomId !== seat.roomId) continue;
     const d=distanceToFurniture(seat.position[0], seat.position[1], f);
-    if(d<=850 && d<distance) {distance=d; best=f;}
+    const yaw=-radians(seat.rotation);
+    const ahead=distanceToFurniture(seat.position[0]+180*Math.sin(yaw),seat.position[1]+180*Math.cos(yaw),f);
+    const clearance=f.size.h+f.elevation-(seatTopOf(seat)??0);
+    if(d>=290 && d<=485 && ahead<d-153 && clearance>=236 && clearance<=370 && d<distance) {distance=d; best=f;}
   }
   return best;
+}
+
+/** Seat edge behind the thigh crease. All offsets in plan millimetres. */
+export function pulledChair(f:Furniture):Furniture {
+  const d=Math.max(0,f.size.d/2-174),yaw=-radians(f.rotation)
+  return {...f,position:[f.position[0]-d*Math.sin(yaw),f.position[1]-d*Math.cos(yaw)]}
 }
 
 /** Pose/camera data for sitting on a seat (all values in mm / radians). */

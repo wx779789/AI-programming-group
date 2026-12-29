@@ -1,3 +1,4 @@
+import {distanceToFurniture,pulledChair} from './scene/interactions';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomStore,type RoomData,type Furniture } from './state/model';
@@ -42,13 +43,13 @@ const hemi=new THREE.HemisphereLight('#f8e6c8','#7a6043',2.0);
 scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffd39a',1.8);
 sun.position.copy(roomCenter).add(new THREE.Vector3(-15,17,-13));sun.target.position.copy(roomCenter);scene.add(sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<=760?768:1024,innerWidth<=760?768:1024);
+sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<=760?1536:3072,innerWidth<=760?1536:3072);
 // The sun shadow covers the whole apartment and garden. Keep it cached and only
 // refresh it when the plan, mode or interaction changes instead of every frame.
-sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
+sun.shadow.camera.layers.set(2);sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true;
 const shadowExtent=Math.max(planBounds.maxX-planBounds.minX,planBounds.maxZ-planBounds.minZ)/2+7;
 Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:75});
-sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00018;sun.shadow.normalBias=.018;sun.shadow.radius=3;
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00009;sun.shadow.normalBias=.009;sun.shadow.radius=2;
 const garden=new Garden(scene,store.data);
 const weatherScene=new WeatherScene(scene,sun,hemi,garden);
 const room=new RoomScene(scene,store.data),walker=new Walker(store.data);
@@ -143,6 +144,11 @@ function setMode(next:Mode) {
  refresh();
 }
 function startSleep(candidate:InteractionCandidate) {
+ if(furnitureRuntime.held()){ui.message('请先放下手里的物品再睡觉');return;}
+ const bed=candidate.furniture, a=bed.rotation*Math.PI/180;
+ const x=(walker.x-bed.position[0])*Math.cos(a)+(walker.z-bed.position[1])*Math.sin(a);
+ const z=(walker.z-bed.position[1])*Math.cos(a)-(walker.x-bed.position[0])*Math.sin(a);
+ if(Math.abs(x)<bed.size.w/2||Math.abs(z)>bed.size.d*.41){ui.message('请走到床的长边再坐下');return;}
  interaction={type:'sleep',furniture:candidate.furniture};nearby=null;walker.clear();sun.shadow.needsUpdate=true;
  ui.setSleeping(true);ui.setInteractPrompt(null);
 }
@@ -158,6 +164,13 @@ function consumeAutoEat():boolean {
 }
 function startSit(candidate:InteractionCandidate) {
  if(candidate.action!=='sit'||candidate.seatTop===undefined) return;
+ const chair=candidate.furniture;
+ if(chair.type==='chair'&&!validPlacement(store.data,pulledChair(chair))){
+  ui.message('椅背后空间不足，请先把椅子向前挪一点');return;
+ }
+ if(chair.type==='chair'&&store.data.furniture.some(table=>table.type==='dining-table'&&distanceToFurniture(chair.position[0],chair.position[1],table)<290)){
+  ui.message('请先将椅子向外移一点，给腿留出空间');return;
+ }
  const seat=sitPose(candidate.furniture,candidate.seatTop),returnTo={x:walker.x,z:walker.z,yaw:walker.yaw,pitch:walker.pitch};
  walker.clear();
  interaction={type:'sit',furniture:candidate.furniture,seat,returnTo};nearby=null;sun.shadow.needsUpdate=true;
@@ -181,7 +194,7 @@ function refreshNearby() {
   const table=diningTableFor(store.data,interaction.furniture);
   if(table){
    nearby={action:'eat',furniture:table,label:'吃饭'};
-   ui.setInteractPrompt(furnitureRuntime.label(nearby)+' · 空格起身');
+   ui.setInteractPrompt(furnitureRuntime.label(nearby)+(furnitureRuntime.held()?'':' · F 喝可乐')+' · 空格起身');
   }else{
    nearby=null;ui.setInteractPrompt('起身');
   }
@@ -333,7 +346,7 @@ function endDrag(cancel=false) {
  orbit.enabled=enabled&&mode==='edit';
  if(cancel) {
   const f=store.data.furniture.find(f=>f.id===d.id);
-  if(f)room.preview(f);
+  if(f){room.preview(f);sun.shadow.needsUpdate=true;}
  } else if(d.changed) {
   change(()=>store.transact(s=>{s.furniture=s.furniture.map(f=>f.id===d.id?d.next:f);}));
  }
@@ -369,7 +382,7 @@ window.addEventListener('pointermove',e=>{
  const p=floorAt(e.clientX,e.clientY),f=store.data.furniture.find(f=>f.id===dragging!.id);
  if(!p||!f)return;
  const next=moveTo(store.data,f,[p[0]+dragging.offset[0],p[1]+dragging.offset[1]]);
- if(next){dragging.next=next;dragging.changed=true;room.preview(next);}
+ if(next){dragging.next=next;dragging.changed=true;room.preview(next);sun.shadow.needsUpdate=true;}
 },{signal});
 window.addEventListener('pointerup',e=>{
  if(dragging) {endDrag();return;}
@@ -404,6 +417,11 @@ window.addEventListener('keydown',e=>{
  if(e.repeat && (moveCodes.includes(e.code)||e.code.startsWith('Shift')))return;
  if(furnitureRuntime.isBusy()) {
   if(moveCodes.includes(e.code)||e.code==='KeyE'||e.code==='Space')e.preventDefault();
+  return;
+ }
+ if(e.code==='KeyF'&&!e.repeat&&interaction?.type==='sit'){
+  const table=diningTableFor(store.data,interaction.furniture);
+  if(table){e.preventDefault();cancelAutoEat();furnitureRuntime.drink(table);refreshNearby()}
   return;
  }
  if(e.code==='KeyE'&&!e.repeat) {

@@ -3,7 +3,7 @@ import type {Face} from './poses'
 
 // Keep V11 lips continuous even when legacy clips send jaw or tongue values.
 export function nativeFace(material:T.MeshStandardMaterial,original:boolean){
- const eye=new T.Vector4(),mouth=new T.Vector3(),emotion=new T.Vector4()
+ const eye=new T.Vector4(),mouth=new T.Vector4(),emotion=new T.Vector4()
  if(material.map&&!original){
   material.map.anisotropy=8
   material.map.needsUpdate=true
@@ -13,7 +13,7 @@ export function nativeFace(material:T.MeshStandardMaterial,original:boolean){
   Object.assign(shader.uniforms,{
    facialEye:{value:eye},facialMouth:{value:mouth},facialEmotion:{value:emotion},
   })
-  const uniforms='uniform vec4 facialEye,facialEmotion; uniform vec3 facialMouth; varying vec3 sculpt;\n'
+  const uniforms='uniform vec4 facialEye,facialEmotion; uniform vec4 facialMouth; varying vec3 sculpt;\n'
   const shape=`
    float faceFront(vec3 p){return smoothstep(.226,.250,p.z);}
    // The baked atlas is offset from the skull axis by 8 mm.
@@ -78,9 +78,10 @@ export function nativeFace(material:T.MeshStandardMaterial,original:boolean){
    // texels with the adjacent skin tone in linear RGB, preserving the cheeks.
    float stain=1.-smoothstep(.31,.49,color.g);
    color=mix(color,vec3(.85,.472,.354),erase*stain);
-   // One warm, tapered lip seam. Its centre stays closed even in surprise.
+   // One warm, tapered lip seam. A small central aperture is reserved for portal travel.
    float taper=1.-smoothstep(.71,1.025,abs(lip.x));
    float width=.00145*(1.-.49*min(1.,lip.x*lip.x));
+   width+=.029*facialMouth.w*pow(max(0.,1.-2.6*lip.x*lip.x),1.4);
    float aaLip=clamp(fwidth(lip.y)*.48,.00045,.002);
    float seamWeight=1.-smoothstep(width-aaLip,width+aaLip,abs(lip.y));
    float flush=exp(-pow(abs(lip.y+.001)/.005,2.));
@@ -131,7 +132,7 @@ export function nativeFace(material:T.MeshStandardMaterial,original:boolean){
  function blink(value:number){eye.z=Math.max(eye.z,value);eye.w=Math.max(eye.w,value)}
  return {
   blink,
-  update(face:Face,k:number,t:number){
+  update(face:Face,k:number,t:number,opening=0){
    if(original)return
    const cycle=(t+Math.sin(t*.73)*.24)%4.79
    const blinkValue=k*Math.max(0,1-Math.abs(cycle-3.71)/.105)
@@ -140,7 +141,7 @@ export function nativeFace(material:T.MeshStandardMaterial,original:boolean){
    const sleepy=Math.max(0,-(face.wide??0))
    eye.z=Math.max(eye.z,sleepy*.14);eye.w=Math.max(eye.w,sleepy*.14)
    const smile=T.MathUtils.clamp(face.smile,-.12,1)*(1-.85*pucker)
-   mouth.set(pucker,k*face.puff,smile)
+   mouth.set(pucker,k*face.puff,smile,opening)
    // Cap downward travel after all expression blends to keep brows above V11 frames.
    const browOffset=(value:number)=>k*T.MathUtils.clamp(.021*value,-.006,.014)
    emotion.set(browOffset(face.brow[0]-.48),browOffset(face.brow[1]-.53),

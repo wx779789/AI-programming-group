@@ -107,3 +107,12 @@ html[data-font=serif] #root{font-family:Georgia,"Songti SC",serif}
 html[data-font=mono] #root{font-family:ui-monospace,monospace}
 html[data-texture=plain] body[data-world=resume]::before{background:var(--tint,#433f34)}
 html[data-texture=paper] body[data-world=resume]::before{background-position:right bottom;opacity:.55}
+
+/* Standalone previews bypass the account shell. Keep a route back to it. */
+.world-account-link{display:none}
+body:is([data-world=room],[data-world=focus])>.world-account-link{
+  display:inline-flex;position:fixed;z-index:80;top:clamp(16px,2vw,24px);right:clamp(16px,2vw,24px);
+  width:max-content;padding:10px 17px;border:1px solid #fff4;border-radius:24px;
+  color:#fff5db;background:#282219e8;font-size:14px;font-weight:600;text-decoration:none;
+}
+body:is([data-passage],[data-studio])>.world-account-link{display:none}

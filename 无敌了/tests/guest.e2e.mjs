@@ -98,7 +98,7 @@ try{
  await p.mouse.click(643,323)
  await p.waitForSelector('body[data-world=focus]',{state:'attached'})
  await sleep(2050);await shot('meet')
- await p.locator('#toResume').click();await p.waitForSelector('body[data-world=resume]',{state:'attached'})
+ await p.click('[data-clip=更多]');await p.click('[data-clip=个人履历]');await p.waitForSelector('body[data-world=resume]',{state:'attached',timeout:16000})
  await pose('front');await sleep(800)
  mark('reentry');await shot('again')
  A.equal((await state()).id,original.id)

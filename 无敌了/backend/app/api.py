@@ -135,6 +135,14 @@ def me(db: DB, auth: Owner):
     return snapshot(db, auth)
 
 
+@router.get("/me/local-album")
+def local_album(req: Request, auth: Owner):
+    """Scope encrypted, device-local media to an immutable account ID."""
+    owner = str(auth.user.id)
+    return {"bucket": digest(req, "noel-storage-v1", owner),
+            "key": digest(req, "noel-encryption-v1", owner)}
+
+
 @router.patch("/me")
 def rename(data: Edit, db: DB, auth: Owner):
     result = db.execute(update(Profile).where(Profile.user_id == auth.user.id,

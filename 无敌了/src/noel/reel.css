@@ -1,0 +1,149 @@
+/* The player uses its own space above the existing 4K winter landscape. */
+#reel{position:fixed;inset:0;z-index:2;overflow:hidden;background:linear-gradient(180deg,#020d15df,#021714ac 38%,#001415b8 66%,#030c15ee);animation:appear .58s both}
+.reel-light{position:absolute;inset:0;background:radial-gradient(ellipse at center,#ffc36926,transparent 49%),radial-gradient(ellipse at 50% 52%,transparent 40%,#020b1580 100%)}
+.in-reel footer,.in-reel header .brand,.in-reel header .tools>:not(#music,#fullscreen),.in-reel #headline,.in-greeting #headline{display:none}
+.in-reel header{z-index:5;justify-content:flex-end}
+.in-reel #cursor,.in-greeting #cursor{display:none}
+.in-reel #camera{bottom:calc(var(--end) + 24px);width:clamp(104px,11vw,160px)}
+.in-reel #camera :is(#flip,#device){display:none}
+.in-reel #camera .readout{font-size:11px}
+#reelClose{position:absolute;left:var(--edge);top:clamp(15px,3vh,38px);color:#ffedc8}
+#reelCards{position:absolute;inset:0;pointer-events:none}
+.reel-heading{position:absolute;top:9.3%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:17px;white-space:nowrap;color:#ffe2ac;text-shadow:0 0 20px #ffba5c55}
+.reel-heading span{font:clamp(30px,min(6.5vh,5.6vw),94px)/1.38 'Great Vibes',cursive;padding:.08em .15em 0}
+.reel-heading:before,.reel-heading:after,.gem:before,.gem:after{content:'';width:clamp(35px,7vw,125px);height:11px;background:linear-gradient(90deg,#ffde9700,#ffe1a2);clip-path:polygon(0 46%,88% 46%,94% 0,100% 50%,94% 100%,88% 54%,0 54%)}
+.reel-heading:after,.gem:after{transform:rotate(180deg)}
+.memento{position:absolute;left:50%;top:49%;width:max-content;will-change:transform,opacity;padding:clamp(5px,.87vmin,14px);border-radius:2px;background:linear-gradient(138deg,#fff2cb,#c99752 14%,#f8e1b9 30%,#ffefc5 63%,#b07535 89%,#ffedb3);box-shadow:0 10px 54px #000b,0 0 27px #ffcc6f32,inset 0 0 2px #fff7cb}
+.memento:after{content:'';position:absolute;inset:-5px;border:1px solid #ffe3ab80;border-radius:3px}
+.memento:before{content:'';position:absolute;inset:2px;border:1px solid #95582e77}
+.reel-mat{position:relative;overflow:hidden;background:#082120;border:1px solid #4d290d7d}
+.reel-mat img{display:block;width:min(61vw,calc(59dvh * var(--ratio,1.5)));height:auto;aspect-ratio:var(--ratio,1.5);object-fit:contain}
+.reel-mat video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#reel.outro .reel-heading,#reel.outro .reel-controls{opacity:0;pointer-events:none}
+.reel-controls,.reel-heading{transition:opacity .46s}
+.reel-controls{position:absolute;bottom:8%;transform:translate(-50%,50%);left:50%;width:min(660px,82vw);display:flex;gap:clamp(12px,1.7vw,24px);align-items:center;color:#ffe7b1}
+#reelPause{border:1px solid #f3d39f77;background:#fdd7940c}
+#reelPause:hover{background:#fdd79426}
+#reelPause svg{width:16px;height:16px;fill:currentColor}
+.reel-counter{display:flex;align-items:baseline;gap:9px;font:16px Georgia,serif;font-variant-numeric:tabular-nums}
+.reel-counter b{font-weight:400;font-size:22px;color:#fff6db}
+.reel-counter i{font-size:13px;color:#f8d18d99}
+.reel-track{height:2px;flex:1;background:#f2e1b347}
+#reelProgress{height:100%;transform-origin:left;background:#ffe7ae;box-shadow:0 0 8px #ffcd79}
+#reelSkip{font-size:14px;letter-spacing:.12em;gap:6px;padding:10px 0;white-space:nowrap}
+#reelSkip:hover{color:white}
+#reelSkip svg{width:16px}
+#wishStars{z-index:3}
+.in-greeting header,.in-greeting #actions,.in-greeting #tips{z-index:5}
+#wishes{background:radial-gradient(ellipse at center,#001616ee 0%,#0019178e 46%,#01101725 97%),linear-gradient(180deg,#03161b40,#01141e8a)}
+.wish-inner{overflow:auto;width:min(88vw,1120px);padding:16px 0;animation:appear .9s both}
+.gem{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:2.5vh}
+.gem span{font:40px/1 Georgia;color:#fff2c1;filter:drop-shadow(0 0 14px #ffbe4c)}
+#wishTitle{font:600 clamp(38px,6.7vw,126px)/1.2 var(--serif);text-shadow:none;background:linear-gradient(173deg,#ffc578 3%,#fff5cf 39%,#ffe0a2 66%,#eeac56);color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 0 20px #ffbf6545);animation:gild 1.25s cubic-bezier(.12,.68,.25,1) both}
+#wishTitle.scripted{font:400 clamp(53px,min(10vw,14vh),172px)/1.32 'Great Vibes',cursive;padding:.04em .1em}
+#wishNote{margin:12px 0 clamp(18px,5vh,55px);animation:letter 1.3s .35s both;letter-spacing:.16em}
+.wish-buttons{animation:appear .82s 1.05s both}
+.wish-buttons button:hover{background-color:#ffe9b31c;color:#ffe4a6}
+@keyframes gild{from{opacity:0;transform:translateY(18px) scale(.96);filter:blur(9px)}}
+@keyframes letter{from{opacity:0;transform:translateY(12px)}}
+#focusClip{display:block;max-width:72vw;max-height:calc(100dvh - var(--head) - var(--end) - 164px);background:#071f1c}
+.clip-mark{position:absolute;left:7px;bottom:8px;font-size:10px;border-radius:4px;padding:1px 6px;background:#031914bf;color:var(--g);pointer-events:none}
+@media(max-width:980px){#add{font-size:13px;padding:0 12px}}
+@media(min-width:671px) and (max-width:755px){#add span{display:none}#add{width:44px}}
+@media(max-width:670px){
+ .wish-buttons button{padding:9px;gap:5px;font-size:12px}
+ .reel-heading{top:13%}
+ .reel-mat img{width:min(82vw,calc(55dvh * var(--ratio,1.5)))}
+ .reel-heading span{font-size:clamp(28px,9vw,48px)}
+ .reel-controls{width:88vw;gap:12px;bottom:10%}
+ .reel-counter{gap:5px;font-size:13px}
+ .reel-counter b{font-size:18px}
+ #reelSkip{font-size:12px;gap:3px}
+ #reelClose{top:10px}
+ #focusClip{max-width:78vw}
+ .in-reel #camera{top:13px;left:calc(var(--edge) + 48px);bottom:auto;width:54px;height:39px;border-radius:7px;padding:1px}
+ .in-reel #camera #live{border-radius:6px;height:100%}
+ .in-reel #camera .readout{display:none}
+ .in-reel #camera #stop{right:0;top:0;width:18px;height:18px}
+}
+@media(max-width:412px){.wish-buttons button{padding:9px 10px}.wish-buttons svg{display:none}#add span{font-size:12px}}
+@media(max-height:540px){
+ .gem{display:none}
+ .reel-heading span{font-size:26px}
+ #reelClose{top:10px}
+ .reel-controls{bottom:9%}
+ #reelPause{width:30px;height:30px}
+ #wishTitle{font-size:34px}
+ #wishNote{margin:8px 0 12px}
+ .wish-inner{padding:6px 0}
+}
+
+/* The actual full-size photo follows the live frame's centre and tilt. */
+#memory{animation:none;background:none;pointer-events:auto}
+#memory figure{animation:none;will-change:transform,clip-path}
+#memory .mat{position:relative}
+#memory .photo-shade{position:absolute;inset:0;background:radial-gradient(ellipse,#001b23a8,#010c13a8 72%);pointer-events:auto}
+.snapshot.lifted{visibility:hidden}
+#memory .pager{position:relative}
+#memory #focusPhoto{--fit:min(73vw,calc(max(90px,100dvh - var(--head) - var(--end) - 156px) * var(--photo-ratio,1.5)));width:var(--fit);height:auto;aspect-ratio:var(--photo-ratio,1.5);max-width:none;max-height:none;object-fit:contain}
+#memory #focusClip{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);max-width:none;max-height:none;object-fit:contain}
+#memory #closePhoto{z-index:1}
+body:has(#memory:not([hidden])) header,body:has(#memory:not([hidden])) #headline{z-index:1}
+@media(max-width:670px){#memory #focusPhoto{--fit:min(81vw,calc(max(95px,100dvh - var(--head) - var(--end) - 146px) * var(--photo-ratio,1.5)))}#memory figure{padding:9px 9px 3px}#memory #closePhoto{right:15px;top:15px}#memory figcaption{font-size:16px}}
+@media(max-height:470px){#memory{gap:7px}#memory figure{padding:6px 6px 0}#memory #closePhoto{right:12px;top:12px}#memory #focusPhoto{--fit:min(71vw,calc(max(94px,100dvh - var(--head) - var(--end) - 125px) * var(--photo-ratio,1.5)))}}
+
+#lens{position:absolute;left:5px;top:5px;background:#071b1bc4;color:#ffe9bd;width:32px;height:32px}
+#live.rear>*:not(button){transform:none}
+.snapshot{touch-action:none}
+@media(pointer:coarse){
+ button{touch-action:manipulation}
+ body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+ #camera{width:clamp(110px,27vw,160px);left:max(8px,env(safe-area-inset-left));padding:4px}
+ #camera #live{max-height:23dvh;width:auto;max-width:100%;margin:auto}
+ #camera .readout{padding:5px 3px 2px;font-size:12px}
+ #flip{gap:3px;font-size:11px;padding:5px 1px 3px}
+ #camera.small,#camera.small #live,.in-reel #camera,.in-greeting #camera{max-width:104px}
+ #camera.small :is(.readout,#flip),.in-reel #camera #flip,.in-greeting #camera #flip{display:none}
+ #camera.small,.in-reel #camera,.in-greeting #camera{bottom:calc(var(--end) + 4px)}
+ body:not(.in-reel) header{top:max(12px,env(safe-area-inset-top))}
+ #reelClose,.in-reel header{top:max(12px,env(safe-area-inset-top))}
+ #actions{left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right))}
+ input,textarea{font-size:16px}
+}
+@media(max-width:670px) and (pointer:coarse){
+ :root{--head:calc(107px + env(safe-area-inset-top));--end:calc(137px + env(safe-area-inset-bottom))}
+ #headline{top:calc(80px + env(safe-area-inset-top))}
+ #camera{bottom:calc(126px + env(safe-area-inset-bottom))}
+ .in-reel #camera,.in-greeting #camera,#camera.small{top:calc(58px + env(safe-area-inset-top));bottom:auto;width:87px;height:auto}
+ #camera.small #live,.in-reel #camera #live,.in-greeting #camera #live{max-height:68px;border-radius:7px;overflow:hidden}
+ .in-reel #camera .readout,.in-greeting #camera .readout{display:none}
+ #camera.small #live>*:not(button),.in-reel #live>*:not(button),.in-greeting #live>*:not(button){object-fit:cover}
+ .in-reel #lens,.in-reel #stop{width:23px;height:23px;top:3px}
+ .in-reel #lens{left:3px}
+ .in-reel #stop{right:3px}
+ .reel-heading{top:18%}
+ .reel-heading:before,.reel-heading:after{display:none}
+ .in-reel #camera{top:max(9px,env(safe-area-inset-top));left:calc(var(--edge) + 44px)}
+ .reel-controls{bottom:max(9%,calc(27px + env(safe-area-inset-bottom)))}
+}
+@media(max-height:490px) and (orientation:landscape){
+ :root{--head:54px;--end:67px}
+ #headline{top:29px;font-size:31px}
+ #camera,#camera.small,.in-greeting #camera,.in-reel #camera{top:auto;bottom:calc(66px + env(safe-area-inset-bottom));max-width:103px;left:max(7px,env(safe-area-inset-left))}
+ #camera #live{max-height:31dvh}
+ #camera .readout{font-size:10px}
+ #camera #flip{font-size:10px}
+ #actions{bottom:max(8px,env(safe-area-inset-bottom))}
+ .reel-heading{top:10%}
+ .reel-controls{bottom:max(9%,calc(15px + env(safe-area-inset-bottom)))}
+}
+@media(max-height:490px) and (max-width:670px){#actions .action span{display:none}#actions .action{width:36px;height:36px;padding:0}nav{top:0;width:calc(100% - 88px);padding:2px}nav button{font-size:12px;height:33px}nav button svg{display:none}}
+@media(max-width:360px){#add svg{display:none}#add{padding:0 9px}}
+
+
+/* A pressed frame must stay centred under the pointer, even near the bottom of the tree. */
+.snapshot:active{scale:1}
+.snapshot:focus-visible{outline-width:5px}
+#memory .mat{line-height:0}
+#memory .mat video{object-fit:contain}
+

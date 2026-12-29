@@ -1,0 +1,102 @@
+<body>
+<div id="renderFail" hidden>3D 场景需要 WebGL 2。请用新版 Chrome 或 Edge 打开，并开启浏览器的图形加速。</div><canvas id="sky"></canvas>
+<div id="curtain"></div>
+<div id="stage"></div>
+<canvas id="world" aria-label="圣诞树，拖动旋转，滚轮缩放"></canvas>
+<div id="frames"></div>
+<canvas id="snow"></canvas>
+<header>
+<div class="brand"><svg viewBox="0 0 44 48" fill="none"><g stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M23 10Q21 15 12 20Q28 15 29 18T7 31Q32 21 34 25T3 43Q14 37 41 38"/><path d="M22 36v8"/></g><path fill="currentColor" d="m22 0 1.6 4.9L29 6.5l-5.4 1.4L22 13l-1.5-5.1L15 6.5l5.5-1.6Z"/></svg><span>Magic Christmas</span></div>
+<div class="tools">
+<button id="intro" title="重播开场" aria-label="重播开场">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g class="again"><path d="M3.5 10a8.5 8.5 0 1 1 1.1 7M3.5 4v6H9"/><path d="m10 8.5 6 3.5-6 3.5z" fill="currentColor" stroke="none"/></g><path class="forward" d="m4 5 11 7-11 7zM19 5v14"/></svg>
+<span>重播开场</span><b id="elapsed"></b></button>
+<button id="qualityName" title="画质与壁纸" aria-label="画质与壁纸">4K</button>
+<button id="music" class="ico" title="播放音乐" aria-label="播放音乐" aria-pressed="false"><i data-i="Music2"></i></button>
+<button id="help" class="ico" title="操作指南" aria-label="操作指南"><i data-i="CircleQuestionMark"></i></button>
+<button id="fullscreen" class="ico" title="全屏" aria-label="全屏"><i data-i="Maximize"></i></button>
+<b class="bar"></b><button id="album"><i data-i="Images"></i><span>我的相册</span><small id="count">50</small></button>
+</div></header>
+<div id="headline"><span>Merry Christmas</span></div>
+<div id="toast" role="status"></div>
+<div id="memory" hidden>
+ <figure><div class="mat"><img alt="" draggable="false" id="focusPhoto"><video id="focusClip" playsinline controls muted hidden></video></div><figcaption id="caption"></figcaption>
+ <button class="ico close" id="closePhoto" aria-label="收起照片"><i data-i="X"></i></button></figure>
+ <div class="pager glass"><button class="ico" id="prev" aria-label="上一张"><i data-i="ChevronLeft"></i></button><span id="index"></span><button class="ico" id="next" aria-label="下一张"><i data-i="ChevronRight"></i></button></div>
+</div>
+<section id="reel" aria-label="冬日回忆短片" hidden>
+ <div class="reel-light" aria-hidden="true"></div>
+ <div id="reelCards"></div>
+ <div class="reel-heading" aria-hidden="true"><span>Winter Memories</span></div>
+ <div class="reel-controls">
+  <button id="reelPause" class="ico" title="暂停" aria-label="暂停"><i data-i="Pause"></i></button>
+  <span class="reel-counter"><b id="reelCurrent">01</b><i>/</i><span id="reelTotal">50</span></span>
+  <div class="reel-track" aria-hidden="true"><div id="reelProgress"></div></div>
+  <button id="reelSkip">直达祝福</button>
+ </div>
+ <button id="reelClose" class="ico" title="返回圣诞树" aria-label="返回圣诞树"><i data-i="X"></i></button>
+</section>
+<canvas id="wishStars" hidden aria-hidden="true"></canvas>
+<div id="wishes" hidden>
+ <div class="wish-inner">
+ <div class="gem" aria-hidden="true"><span>✦</span></div>
+ <div class="wish-message" aria-live="polite"><div id="wishTitle"></div><p id="wishNote"></p></div>
+ <div class="wish-buttons glass"><button id="replayWish"><i data-i="RotateCcw"></i>重播回忆</button><button id="another" title="下一条祝福"><i data-i="RefreshCw"></i>换一句</button><button id="editWish"><i data-i="Pencil"></i>写祝福</button></div>
+ </div>
+</div>
+<div id="cursor" hidden></div>
+<div id="camera" hidden class="glass">
+ <div id="live"><video autoplay playsinline muted></video><canvas id="skeleton"></canvas><button id="lens" class="ico" aria-label="切换前后摄像头" title="切换前后摄像头" hidden><i data-i="SwitchCamera"></i></button><button id="stop" class="ico" aria-label="关闭摄像头"><i data-i="X"></i></button></div>
+ <div class="readout"><b></b><span id="feedback" aria-live="polite">正在初始化</span></div>
+ <button id="flip" title="如果掌心和手背识别相反，请点这里"><i data-i="RefreshCw"></i>互换掌心与手背</button>
+ <select id="device" aria-label="选择摄像头" hidden></select>
+</div>
+<footer>
+ <div id="actions">
+ <button class="action gold" id="toggle"><i data-i="Video"></i><span>开启手势</span></button>
+ <nav class="glass" aria-label="场景切换">
+ <button data-mode="tree" aria-pressed="true"><i data-i="TreePine"></i>圣诞树</button>
+ <button data-mode="galaxy"><i data-i="Orbit"></i>星河</button>
+ <button data-mode="memory"><i data-i="Images"></i>回忆</button>
+ <button data-mode="wish"><i data-i="Gift"></i>祝福</button>
+ </nav>
+ <button id="add" aria-label="添加照片或视频" class="action glass"><i data-i="ImagePlus"></i><span>添加照片或视频</span></button>
+ </div>
+ <div id="tips"></div>
+</footer>
+<dialog id="modal"><div class="pad"><button class="ico close" id="dismiss" aria-label="关闭"><i data-i="X"></i></button>
+<section id="quality" hidden>
+ <div class="overline">PICTURE &amp; LIGHT</div><h2>画质与壁纸</h2>
+ <div id="levels">
+  <button id="uhd" aria-pressed="true"><strong>4K</strong><span>超清</span></button>
+  <button id="hd" aria-pressed="false"><strong>HD</strong><span>流畅</span></button>
+ </div>
+ <div class="spec"><span>当前渲染分辨率</span><output id="resolution"></output></div>
+ <button id="photoSwitch" role="switch" aria-checked="true"><span>显示相框</span><b></b></button>
+ <p class="sub" id="printNote">将圣诞树或星河保存为 3840 × 2160 的横版 PNG。壁纸保留当前相框设置，隐藏操作栏与摄像头。</p>
+ <button id="save4K" class="gold action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>保存 4K 壁纸</button>
+</section>
+<section id="guide" hidden>
+ <div class="overline">GESTURE GUIDE</div><h2>手势指南</h2>
+ <p>点「开启手势」并允许相机访问。手机前置镜头优先，可点预览里的相机图标切换镜头。将一只手完整放进画面，做出手势并稍作停顿。</p>
+ <div id="gestures"></div>
+ <p>点「祝福」或比耶，约 15 秒回顾相册里的照片和视频片段，最后出现祝福。空格暂停或继续，方向键切换画面，点「直达祝福」可跳到片尾。</p>
+ <p>也可拖动旋转、双指或滚轮缩放、点击相框查看，轻点空白处收回。方向键切图，Esc 返回，空格键展开或聚合。</p>
+ <p class="sub">相机画面只在本机识别，不录制、不上传。点击相机按钮可随时关闭。若识别方向相反，点击预览下方的「互换掌心与手背」。</p>
+</section>
+<section id="collection" hidden>
+ <div class="overline">WINTER MEMORIES</div><h2>我的相册</h2>
+ <p id="albumHint"></p><div id="gallery"></div>
+ <div class="actions"><button class="action glass" id="defaultSet">使用示例</button><button class="action gold" id="upload"><i data-i="ImagePlus"></i>添加照片或视频</button></div>
+</section>
+<section id="editor" hidden>
+ <div class="overline">A CHRISTMAS WISH</div><h2>写下祝福</h2>
+ <form id="wishForm"><label>标题<input id="wishInput" maxlength="32" required></label><label>祝福语<textarea id="noteInput" rows="3" maxlength="96" required></textarea></label>
+ <div class="actions"><button class="gold action">保存并展示</button></div></form>
+</section>
+<section id="problem" hidden><div class="overline">CAMERA</div><h2>暂时无法开启手势</h2><p id="error"></p>
+<p>Windows 请在「设置 → 隐私和安全性 → 相机」允许桌面应用访问。Mac 请在「系统设置 → 隐私与安全性 → 摄像头」允许浏览器访问。</p>
+<div class="actions"><button class="action glass" id="skip">使用触屏或鼠标</button><button id="retry" class="gold action">重新连接</button></div>
+</section>
+</div></dialog>
+<input type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov,.m4v" hidden id="files">

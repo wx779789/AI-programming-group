@@ -1,15 +1,9 @@
+import {createElement,Hand,Footprints,PersonStanding,PartyPopper,ChevronUp,Camera,Music2,Armchair,Rabbit,Smile,ArrowUpFromLine,ArrowLeft,BookOpen} from 'lucide'
 // 点击人物进入 focus 互动页后的摄像头手势互动。
 // 统一映射：1指静止 2指走路 3指跳跃 4指挥手跳舞 5指打招呼 双手张开兴奋 双手握拳起身；单手握拳不触发。灵敏度为最初版参数。
 export const GESTURE_ACTIONS = ['静止', '走路', '跳跃', '挥手跳舞', '打招呼', '兴奋', '起身'] as const
 
 type Landmark = { x: number; y: number }
-type HandsLike = {
-  setOptions(o: object): void
-  onResults(cb: (r: { multiHandLandmarks?: Landmark[][] }) => void): void
-  send(o: { image: HTMLVideoElement }): Promise<void>
-  close?: () => Promise<void>
-}
-
 function countFingers(lm: Landmark[]): number {
   // 距离法数手指：指尖离手腕明显比指节远才算伸直，手倾斜/旋转也不串数。
   const dist = (a: Landmark, b: Landmark) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -25,34 +19,35 @@ function countFingers(lm: Landmark[]): number {
 export function installGestureInteract(onAction: (clip: string) => void) {
   const root = document.createElement('div')
   root.id = 'gesture-interact'
-  root.style.cssText = 'position:fixed;inset:0;z-index:70;pointer-events:none;display:none;font-family:sans-serif'
-  root.innerHTML = `
-    <div id="gi-hints" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:min(920px,94vw);display:flex;background:rgba(38,32,24,.72);backdrop-filter:blur(6px);color:#fff6e2;border-radius:18px;text-align:center;overflow:hidden"><div style="flex:1;padding:8px 4px;border-right:1px solid rgba(255,255,255,.18);"><div style="font-size:22px;line-height:1.2">☝️</div><div style="font-size:13px;font-weight:600;white-space:nowrap">1指静止</div></div><div style="flex:1;padding:8px 4px;border-right:1px solid rgba(255,255,255,.18);"><div style="font-size:22px;line-height:1.2">✌️</div><div style="font-size:13px;font-weight:600;white-space:nowrap">2指走路</div></div><div style="flex:1;padding:8px 4px;border-right:1px solid rgba(255,255,255,.18);"><div style="font-size:22px;line-height:1.2">🤟</div><div style="font-size:13px;font-weight:600;white-space:nowrap">3指跳跃</div></div><div style="flex:1;padding:8px 4px;border-right:1px solid rgba(255,255,255,.18);"><div style="font-size:22px;line-height:1.2">🖖</div><div style="font-size:13px;font-weight:600;white-space:nowrap">4指挥手跳舞</div></div><div style="flex:1;padding:8px 4px;border-right:1px solid rgba(255,255,255,.18);"><div style="font-size:22px;line-height:1.2">🖐</div><div style="font-size:13px;font-weight:600;white-space:nowrap">5指打招呼</div></div><div style="flex:1;padding:8px 4px;border-right:1px solid rgba(255,255,255,.18);"><div style="font-size:22px;line-height:1.2">🙌</div><div style="font-size:13px;font-weight:600;white-space:nowrap">双手张开兴奋</div></div><div style="flex:1;padding:8px 4px;"><div style="font-size:22px;line-height:1.2">✊✊</div><div style="font-size:13px;font-weight:600;white-space:nowrap">双手握拳起身</div></div></div>
-    <div id="gi-status" style="position:absolute;top:96px;left:50%;transform:translateX(-50%);max-width:90vw;color:#fff6e2;background:rgba(32,26,18,.55);padding:6px 14px;border-radius:999px;font-size:14px;text-align:center">摆手指，人物做对应动作</div>
-    <button id="gi-start" style="position:absolute;left:50%;bottom:5%;transform:translateX(-50%);pointer-events:auto;padding:14px 34px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff9a1f,#ff6a2a);color:#fff;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)">📷 点击开始镜头互动</button>
-    <div id="gi-actions" style="position:absolute;left:50%;bottom:13%;transform:translateX(-50%);display:none;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:94vw"></div>
-    <div id="gi-preview" style="position:absolute;right:16px;bottom:16px;width:210px;display:none;border-radius:14px;overflow:hidden;border:2px solid rgba(255,209,133,.7);background:#000">
-      <video id="gi-video" playsinline muted style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transform:scaleX(-1)"></video>
-      <div style="position:absolute;left:0;right:0;bottom:0;padding:4px 10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px">● 实时画面 · 摄像头预览</div>
-    </div>`
+  root.hidden=true
+  root.innerHTML=`<div id="gi-status" role="status"></div><div id="gi-preview" hidden><video playsinline muted></video><small>1 静止 · 2 走路 · 3 跳跃 · 4 跳舞 · 5 挥手<br>双手张开庆祝 · 双拳起身</small></div><div id="gi-more"></div><div id="gi-actions"></div>`
   document.body.append(root)
-  const startBtn = root.querySelector<HTMLButtonElement>('#gi-start')!
-  const status = root.querySelector<HTMLDivElement>('#gi-status')!
-  const actionsBar = root.querySelector<HTMLDivElement>('#gi-actions')!
-  const video = root.querySelector<HTMLVideoElement>('#gi-video')!
-  const preview = root.querySelector<HTMLDivElement>('#gi-preview')!
-  for (const name of GESTURE_ACTIONS) {
-    const b = document.createElement('button')
-    b.textContent = name
-    b.style.cssText = 'padding:8px 16px;border:0;border-radius:999px;background:rgba(40,34,25,.88);color:#fff6e2;font-size:14px;font-weight:600;cursor:pointer'
-    b.onclick = () => { status.textContent = `动作：${name}`; onAction(name) }
-    actionsBar.append(b)
+  const back=document.getElementById('backHome')!
+  back.setAttribute('aria-label','返回小屋');back.replaceChildren(createElement(ArrowLeft))
+  const status=root.querySelector<HTMLElement>('#gi-status')!
+  const preview=root.querySelector<HTMLElement>('#gi-preview')!
+  const video=root.querySelector('video')!
+  const bar=root.querySelector<HTMLElement>('#gi-actions')!
+  const panel=root.querySelector<HTMLElement>('#gi-more')!
+  const icons={打招呼:Hand,跳跃:ArrowUpFromLine,挥手跳舞:Music2,兴奋:PartyPopper,静止:Smile,走路:Footprints,跑步:Rabbit,坐下:Armchair,个人履历:BookOpen,起身:PersonStanding,更多:ChevronUp,镜头互动:Camera}
+  for(const [name,icon] of Object.entries(icons)){
+   const button=document.createElement('button')
+   button.setAttribute('aria-label',name);button.dataset.clip=name
+   button.append(createElement(icon))
+   const secondary=['静止','走路','跑步','坐下','起身','个人履历'].includes(name)
+   ;(secondary?panel:bar).append(button)
+   if(secondary)button.append(name)
+   button.onclick=()=>{
+    if(name==='更多'){root.classList.toggle('expanded');button.setAttribute('aria-expanded',String(root.classList.contains('expanded')));return}
+    root.classList.remove('expanded')
+    if(name==='个人履历'){document.getElementById('toResume')?.click();return}
+    if(name==='镜头互动'){if(stream||requesting)stop();else void start();return}
+    status.textContent='';onAction(name)
+   }
   }
-
-  let stream: MediaStream | null = null
-  let hands: HandsLike | null = null
-  let raf = 0
-  let running = false
+  let live=0,requesting=false
+  let stream:MediaStream|undefined,engine:Awaited<ReturnType<typeof import('../noel/gesture-model').recognizer>>|undefined
+  let raf=0
   let candidate = ''
   let stable = 0
   let lastFireAt = 0
@@ -92,77 +87,35 @@ export function installGestureInteract(onAction: (clip: string) => void) {
     if (stable >= 3) fire(clip) // 最初版：3帧防抖后触发，冷却900ms
   }
 
-  async function start() {
-    if (running) return
-    startBtn.disabled = true
-    status.textContent = '正在请求摄像头，请点浏览器弹窗里的「允许」…'
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } })
-    } catch {
-      status.textContent = '摄像头没打开：请允许浏览器摄像头权限后再点一次，或直接点下方动作按钮。'
-      actionsBar.style.display = 'flex'
-      startBtn.disabled = false
-      return
-    }
-    video.srcObject = stream
-    preview.style.display = 'block'
-    await video.play().catch(() => {})
-    status.textContent = '正在加载手势识别…'
-    try {
-      if (!(window as unknown as { Hands?: unknown }).Hands) {
-        await new Promise<void>((res, rej) => {
-          const s = document.createElement('script')
-          s.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js'
-          s.onload = () => res(); s.onerror = () => rej(new Error('hands.js'))
-          document.head.append(s)
-        })
-      }
-      const Hands = (window as unknown as { Hands: new (o: object) => HandsLike }).Hands
-      hands = new Hands({ locateFile: (f: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` })
-      hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 })
-      hands.onResults(onResults)
-    } catch {
-      status.textContent = '手势识别库加载失败（网络问题），先点下方动作按钮互动。'
-      actionsBar.style.display = 'flex'
-      startBtn.disabled = false
-      return
-    }
-    running = true
-    startBtn.style.display = 'none'
-    actionsBar.style.display = 'flex'
-    status.textContent = '✅ 摄像头已开启：摆手指，人物做对应动作'
-    const loop = async () => {
-      if (!running || !hands) return
-      try { await hands.send({ image: video }) } catch { /* 单帧失败忽略 */ }
-      raf = requestAnimationFrame(() => void loop())
-    }
-    void loop()
-  }
 
-  function stop() {
-    running = false
-    cancelAnimationFrame(raf)
-    stream?.getTracks().forEach(t => t.stop())
-    stream = null
-    video.srcObject = null
-    preview.style.display = 'none'
-    void hands?.close?.().catch(() => {})
-    hands = null
-    candidate = ''; stable = 0
-    startBtn.style.display = ''
-    startBtn.disabled = false
-    actionsBar.style.display = 'none'
-    status.textContent = '摆手指，人物做对应动作'
+  function stop(){
+   live++;cancelAnimationFrame(raf);requesting=false
+   stream?.getTracks().forEach(t=>t.stop());stream=undefined
+   engine?.close();engine=undefined;video.srcObject=null
+   preview.hidden=true;status.textContent='';candidate='';stable=0
   }
-
-  startBtn.onclick = () => void start()
-
-  return {
-    setVisible(on: boolean) {
-      root.style.display = on ? 'block' : 'none'
-      if (!on) stop()
-    },
-    stop,
-    dispose() { stop(); root.remove() },
+  async function start(){
+   requesting=true;const id=++live
+   status.textContent='正在连接镜头…'
+   try{
+    const media=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}})
+    if(id!==live){media.getTracks().forEach(t=>t.stop());return}
+    stream=media;video.srcObject=media;preview.hidden=false;await video.play()
+    const {recognizer}=await import('../noel/gesture-model')
+    const url=(file:string)=>new URL('./noel/vision/'+file,location.href).href
+    const model=await recognizer({loader:url('vision_wasm_internal.js'),wasm:url('vision_wasm_internal.wasm'),task:url('gesture_recognizer.task')})
+    if(id!==live){model.close();return}
+    engine=model
+    let prev=0
+    const tick=(now:number)=>{
+     if(id!==live)return
+     if(video.readyState>=2&&now-prev>95){
+      prev=now;onResults({multiHandLandmarks:model.recognizeForVideo(video,now).landmarks})
+     }
+     raf=requestAnimationFrame(tick)
+    }
+    raf=requestAnimationFrame(tick)
+   }catch{if(id===live){stop();status.textContent='镜头不可用，可直接点击下方动作'}}
   }
+  return {setVisible(on:boolean){root.hidden=!on;if(!on){stop();root.classList.remove('expanded')}},stop,dispose(){stop();root.remove()}}
 }

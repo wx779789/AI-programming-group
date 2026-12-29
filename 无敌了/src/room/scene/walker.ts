@@ -40,14 +40,14 @@ export class Walker {
   direction() { return new THREE.Vector3(Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch),Math.cos(this.yaw)*Math.cos(this.pitch)); }
   position(y=0) { return new THREE.Vector3(m(this.x),m(y),m(this.z)); }
   /** Distance (mm) to the nearest collider; negative inside an obstacle. */
-  private clearance(x: number,z: number) {
+  clearance(x: number,z: number,headroom=1720+this.height*1000) {
     const openings=[...this.data.doors,...this.data.windows];
     let best=Infinity;
     for(const w of this.data.walls) {
       const {x:ox,z:oz,ux,uz}=wallFrame(w);
       const along=(x-ox)*ux+(z-oz)*uz, across=-(x-ox)*uz+(z-oz)*ux;
       for(const p of wallPieces(w,openings,w.height)) {
-        if(p.bottom>=1720+this.height*1000 || p.top<=0) continue;
+        if(p.bottom>=headroom || p.top<=0) continue;
         const nearest=THREE.MathUtils.clamp(along,p.lo,p.hi);
         const side=THREE.MathUtils.clamp(across,-w.thickness/2,w.thickness/2);
         best=Math.min(best,Math.hypot(along-nearest,across-side));
@@ -55,7 +55,7 @@ export class Walker {
     }
     for(const o of this.obstacles) best=Math.min(best,Math.hypot(x-o.x,z-o.z)-o.r);
     for(const f of this.data.furniture) {
-      if(f.elevation>1720+this.height*1000 || f.wallMount || f.type==='rug') continue;
+      if(f.elevation>headroom || f.wallMount || f.type==='rug') continue;
       const a=radians(f.rotation), c=Math.cos(a), s=Math.sin(a);
       const dx=x-f.position[0], dz=z-f.position[1];
       const lx=c*dx+s*dz, lz=-s*dx+c*dz;

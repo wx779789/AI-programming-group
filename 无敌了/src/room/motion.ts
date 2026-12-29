@@ -2,7 +2,7 @@ import {Vector3 as V, MathUtils as M} from 'three'
 import {hipHeight,thighLength,shinLength} from '../character/proportions'
 import {gaitPose} from '../character/gait'
 import {poses,mixPose,type Pose,type Arm} from '../character/poses'
-import {seatTopOf,sitPose} from './scene/interactions'
+import {seatTopOf,sitPose,pulledChair} from './scene/interactions'
 import {roomAt} from './editor/placement'
 import type {Furniture,RoomData} from './state/model'
 import type {studio} from './main'
@@ -36,7 +36,7 @@ export function landing(home:{store:{data:RoomData},walker:Pick<ReturnType<typeo
   const offsets=f.type==='sofa'?[-1,0,1]:[0]
   if(requested)offsets.sort((a,b)=>Math.abs(a*width-axes.dot(walker.position().sub(new V(x/1000,0,z/1000))))-Math.abs(b*width-axes.dot(walker.position().sub(new V(x/1000,0,z/1000)))))
   for(const i of offsets){
-   const seat=new V(x/1000,top/1000,z/1000).addScaledVector(axes,i*width).addScaledVector(dir(yaw),f.size.d*.0005-.126)
+   const seat=new V(x/1000,top/1000,z/1000).addScaledVector(axes,i*width).addScaledVector(dir(yaw),f.type==='chair'?.104:f.size.d*.0005-.126)
    let approach=dir(yaw)
    let end=seat.clone().addScaledVector(approach,standTravel);end.y=0
    const free=(p:V)=>!!roomAt(store.data,[p.x*1000,p.z*1000])&&!walker.blocked(p.x*1000,p.z*1000)
@@ -75,6 +75,13 @@ export function cushion(home:ReturnType<typeof studio>,l:Landing,pressure:number
  const f=l.f
  if(!f)return
  const group=home.room.objects.get(f.id)
+ if(f.type==='chair'&&group){
+  const target=pulledChair(f),p=group.position
+  const x=M.lerp(f.position[0],target.position[0],pressure)*.001
+  const z=M.lerp(f.position[1],target.position[1],pressure)*.001
+  if(x!==p.x||z!==p.z){p.x=x;p.z=z;home.sun.shadow.needsUpdate=true}
+  return
+ }
  const pad=group?.getObjectByName('seat'+l.index)
  if(pad){
   const h=f.size.h*.00019

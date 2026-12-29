@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 
 export const PHOTOS = [
-  { src: 'https://picsum.photos/id/1015/1000/700', title: '山间溪流' },
-  { src: 'https://picsum.photos/id/1025/1000/700', title: '小狗' },
-  { src: 'https://picsum.photos/id/1016/1000/700', title: '峡谷风光' },
-  { src: 'https://picsum.photos/id/237/1000/700', title: '黑狗' },
-  { src: 'https://picsum.photos/id/1018/1000/700', title: '雪山湖泊' },
-  { src: 'https://picsum.photos/id/582/1000/700', title: '马' },
+  { src: './room-photos/1015.jpg', title: '山间溪流' },
+  { src: './room-photos/1025.jpg', title: '小狗' },
+  { src: './room-photos/1016.jpg', title: '峡谷风光' },
+  { src: './room-photos/237.jpg', title: '黑狗' },
+  { src: './room-photos/1018.jpg', title: '雪山湖泊' },
+  { src: './room-photos/582.jpg', title: '马' },
 ];
 
 // 沙发上面的墙：客厅南墙 z=12500mm，沙发上方挂3张，朝北
