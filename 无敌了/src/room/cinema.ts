@@ -1,3 +1,5 @@
+import {audio} from '../audio/mixer'
+import {soundWorld} from '../audio/world'
 import {television} from './television'
 import {carryPose,keyboardPose,tableware} from './dining'
 import {diningTableFor} from './scene/interactions'
@@ -144,6 +146,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   if(item instanceof T.Mesh)for(const material of [item.material].flat())gardenMaterials.add(material)
  })
  let gardenFadeBase:{material:T.Material;transparent:boolean;opacity:number}[]|null=null
+ const sounds=soundWorld(home)
  function fadeGarden(amount:number){
   if(amount>=1){
    if(gardenFadeBase){for(const b of gardenFadeBase){b.material.transparent=b.transparent;b.material.opacity=b.opacity}gardenFadeBase=null}
@@ -246,6 +249,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   origin.addScaledVector(step,shift)
   origin.y=surface(home.store.data,origin)
   const depth=storey+origin.y
+  if(trip)sounds.cue("pass",back?"up":"down",t)
   const falling=drop(t,back,clock,depth)
   downstairs=ease(-falling.y,.12,depth-.5)
   const finish=back?ease(t,2.16,duration):1-ease(t,0,.48)
@@ -281,6 +285,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    body.dataset.transit=t.toFixed(2)
   }else{
    const age=clock-started,name=gestureClip
+   sounds.cue("show",name,age)
    const duration:Record<string,number>={走路:4,跑步:4,跳跃:1.68,挥手跳舞:6,打招呼:5.1,兴奋:6.55,起身:6.05,坐下:4.5}
    const length=duration[name]??0
    const w=ease(age,0,.32)*(1-ease(age,length-.39,length))
@@ -288,6 +293,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    body.dataset.act=gestureClip
    if(name==='走路'||name==='跑步'){
     const run=Number(name==='跑步')
+    sounds.gait(true,age*(run?2.38:1.94)%1,run,true)
     cmd={clip:name,gait:{phase:age*(run?2.38:1.94)%1,amount:w,run}}
    }else if(name==='坐下'){
     const u=ease(age,0,.96)*(1-ease(age,3.25,4.46))
@@ -383,6 +389,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  function change(s:State){
   if(state==='room'&&s!=='room'&&seat?.f?.type==='chair')cushion(home,seat,0)
   if(s!=='portal')delete body.dataset.passage
+  sounds.change(s,s==="gold"?returning:reverse)
   state=s;body.dataset.world=s;home.enable(s==='room')
   body.toggleAttribute('data-tail',false)
   if(s!=='intro'){
@@ -433,6 +440,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  }
  function meet(){
   if(state!=='room'||home.mode!=='follow'||walker.jumping)return
+  audio.ui('expand')
   if(home.interaction)home.interact()
   startPass(false)
  }
@@ -697,6 +705,10 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
   gaitRun=T.MathUtils.damp(gaitRun,Number(stepping&&walker.running),11,dt)
   if(stepping)phase=(phase+distance/strideLength(gaitRun))%1
   if(amp<.003)phase=0
+  if(state==='room'){
+   sounds.gait(stepping,phase,gaitRun)
+   sounds.rest(current?(bed?'bed':seat?.f?.type==='chair'?'chair':'sofa'):'',amount)
+  }
   const k=ease(amount,0,1)
   let pos=walker.position().addScaledVector(axis,standing+surface(home.store.data,walker.position()))
   let p:Pose=poses.front,yaw=walker.facingYaw
@@ -889,6 +901,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    {clip,time:walker.sample,air:walker.height}:{clip,gait:{phase,amount:amp,run:gaitRun}}
   const bowl=seat&&state==='room'&&furnitureRuntime.mealBowlWorld(bowlPoint)
   const heldItem=furnitureRuntime.held(),mealTime=furnitureRuntime.mealTime()
+  if(state==='room')sounds.cue('meal',bowl?(furnitureRuntime.drinking()?'drink':'eat'):furnitureRuntime.busyPose()==='wash'?'wash':'',bowl?mealTime:mealTime-2)
   const carrying=!!heldItem&&!bowl&&state==='room'&&!bed
   holdWeight=T.MathUtils.damp(holdWeight,Number(carrying),11,dt)
   const pickup=furnitureRuntime.pickupTime()
@@ -1004,6 +1017,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
  return {
   busy:active,
   draw(dt:number){
+   sounds.update(state,nearTree())
    if(state==='memory'||loading)return true
    if(state==='portal'&&crossing>=duration){
     change(reverse?'room':'focus')
@@ -1043,6 +1057,10 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    if(state==='fall'&&!freeze){
     time=Math.min(stopAt,time+dt*rate)
     if(time===stopAt&&stopAt<8)freeze=true
+   }
+   if(state==='fall'&&!freeze){
+    sounds.cue('fall','fall',time)
+    if(time>=2.6)audio.setScene('home')
    }
    for(const item of world.children)if(item!==anchor)item.visible=state==='fall'&&time<2.55
    if(state!=='room'||home.mode==='edit'){pad.visible=false;service.sync(false,null)}
@@ -1185,6 +1203,7 @@ export function cinema(renderer:T.WebGLRenderer,pass:ReturnType<typeof lightPass
    return true
   },
   dispose(){
+   audio.clear();audio.sleepMode(false);audio.environment(false,0,false,0,0,0,false);audio.setScene("home")
    pad.geometry.dispose();service.dispose();tv.dispose()
    if(heldMesh){scene.remove(heldMesh);heldMesh.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose()}});heldMesh=null}
    body.removeAttribute('data-arrival');events.abort();gaze.dispose();gesture.dispose();photoBtn.remove();enterTree.remove();veil.remove();if(scope?.active){album?.suspend();scope.detach()}resume.add(world);home.dispose();Reflect.deleteProperty(window,"roomStudio");hud.remove();document.getElementById('app')?.remove()

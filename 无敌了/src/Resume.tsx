@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import { useRef, useState, type CSSProperties } from 'react'
 import { Arrow, Figure } from './art'
 import { createPortal } from 'react-dom'
@@ -12,7 +13,7 @@ function FullResume(){
   const items=p.experiences.filter(e=>e.visible&&e.description!==p.plan)
   const projects=p.projects.filter(item=>item.visible)
   async function copy(){
-    try{await navigator.clipboard.writeText(content.current!.innerText);status('已复制简历')}
+    try{await navigator.clipboard.writeText(content.current!.innerText);audio.ui('success');status('已复制简历')}
     catch{window.getSelection()?.selectAllChildren(content.current!);status('已选中，请手动复制')}
   }
   const documentBody=<>

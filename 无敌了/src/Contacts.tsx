@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import {useState} from 'react'
 import {useProfile} from './profile'
 import type {Profile} from './content'
@@ -8,7 +9,7 @@ function ContactLine({item}:{item:Profile['contacts'][number]}){
   const href=phone?'tel:'+value.replace(/[^+\d]/g,''):item.kind==='email'?'mailto:'+encodeURIComponent(value).replace('%40','@'):item.link
   const text=phone?value.replace(/^(\d{3})(\d{4})(\d{4})$/,'$1 $2 $3'):value
   async function copy(){
-    try{await navigator.clipboard.writeText(value);set('已复制')}
+    try{await navigator.clipboard.writeText(value);audio.ui('success');set('已复制')}
     catch{set('请长按复制')}
     setTimeout(()=>set(''),1900)
   }

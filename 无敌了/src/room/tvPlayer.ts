@@ -1,3 +1,4 @@
+import {audio} from '../audio/mixer'
 import * as T from 'three'
 import {createElement,Play,Pause,Volume2,VolumeX,Maximize,Minimize,Power} from 'lucide'
 import './tv.css'
@@ -69,7 +70,7 @@ export function tvPlayer(signal:AbortSignal,start:()=>void,exit:()=>void){
  }
  function toggle(){if(ready){if(video.paused)void video.play().catch(wake);else video.pause()}}
  function zoom(){wanted=!wanted;icons()}
- function sound(v:number){level=T.MathUtils.clamp(v,0,1);volume.value=String(level);video.muted=false;video.volume=level*volumeFade;icons()}
+ function sound(v:number){level=T.MathUtils.clamp(v,0,1);volume.value=String(level);video.muted=false;audio.save({video:Math.round(level*100)});video.volume=volumeFade;icons()}
  function skip(n:number){if(ready)video.currentTime=T.MathUtils.clamp(n,0,video.duration)}
  play.onclick=toggle;mute.onclick=()=>{video.muted=!video.muted;icons()}
  close.onclick=exit;full.onclick=zoom;volume.oninput=()=>sound(+volume.value);seek.oninput=()=>skip(+seek.value)
@@ -91,6 +92,7 @@ export function tvPlayer(signal:AbortSignal,start:()=>void,exit:()=>void){
  window.addEventListener('pagehide',()=>{save();video.pause()},{signal})
  document.addEventListener('visibilitychange',()=>{if(document.hidden){save();video.pause()}},{signal})
  function open(){
+  audio.television(video);level=audio.prefs.video/100;volume.value=String(level)
   active=true;wanted=false;visible=false;ready=false;last=-1
   key=body.dataset.viewer?'room.tv.v1.'+body.dataset.viewer:''
   volumeFade=video.volume=0;end.textContent=now.textContent='0:00';seek.value='0'
@@ -102,7 +104,7 @@ export function tvPlayer(signal:AbortSignal,start:()=>void,exit:()=>void){
   void video.play().then(()=>{if(id===run&&!visible){video.pause();if(!key)video.currentTime=0}}).catch(()=>{if(id===run)wake()})
  }
  function stop(){
-  save();run++;active=false;wanted=false;video.pause();video.removeAttribute('src');video.load()
+  audio.television();save();run++;active=false;wanted=false;video.pause();video.removeAttribute('src');video.load()
   ready=false;bar.classList.remove('awake');clearTimeout(timer);mask.style.opacity='0'
  }
  function keydown(e:KeyboardEvent){
@@ -128,7 +130,7 @@ export function tvPlayer(signal:AbortSignal,start:()=>void,exit:()=>void){
    visible=true;if(available)void video.play().catch(()=>{if(active)wake()});wake()
   }
   volumeFade=closing?Math.max(0,volumeFade-dt*2):power
-  video.volume=level*volumeFade
+  video.volume=volumeFade
   if(closing&&!volumeFade&&!video.paused)video.pause()
   const playing=ready&&video.readyState>=2&&video.videoWidth>0&&video.videoHeight>0
   if(playing&&performance.now()>next){

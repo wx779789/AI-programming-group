@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import {createContext,useContext,useEffect,useState} from 'react'
 export const Session=createContext('')
 export async function upload(file:File,token:string){
@@ -20,5 +21,5 @@ export function Clip({id,page}:{id:string;page?:string}){
    .catch(()=>{if(!controller.signal.aborted)set('error')})
   return ()=>{controller.abort();if(src)URL.revokeObjectURL(src)}
  },[id,page,csrf])
- return url==='error'?<p>视频不可用</p>:url?<video style={{width:'100%',maxHeight:'45vh'}} controls src={url}/>:<p>正在加载视频…</p>
+ return url==='error'?<p>视频不可用</p>:url?<video ref={v=>{if(v)return ()=>audio.clip(v,false)}} onPlay={e=>audio.clip(e.currentTarget,true)} onPause={e=>audio.clip(e.currentTarget,false)} style={{width:'100%',maxHeight:'45vh'}} controls src={url}/>:<p>正在加载视频…</p>
 }

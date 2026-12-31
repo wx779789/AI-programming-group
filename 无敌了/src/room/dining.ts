@@ -1,3 +1,4 @@
+import {audio} from '../audio/mixer'
 import * as T from 'three'
 import {mixPose,type Pose,type Vec} from '../character/poses'
 import {ease,scale} from './motion'
@@ -136,6 +137,7 @@ export function keyboardPose(p:Pose,pos:T.Vector3,yaw:number,desk:T.Object3D,top
  if(mid.z<.32||mid.z>.56||Math.abs(mid.x)>.16||mid.y<.14||mid.y>.30)return p
  const forward=desk.getWorldDirection(new V()).applyAxisAngle(up,-yaw)
  if(forward.z>-.93)return p
+ if(amount>.9&&Math.sin(t*13)<-.8)audio.play("keyboard","action",.52,0,1,.18)
  const working=structuredClone(p)
  working.head=[10+2*Math.sin(t*1.8),5,1];working.waist=[11,0,0]
  working.face.gaze=[-.1,-.23+.11*Math.sin(t*.91)]

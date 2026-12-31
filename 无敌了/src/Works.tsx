@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import {Clip} from './Media'
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { Arrow, Figure } from './art'
@@ -61,10 +62,10 @@ export function Works({active,selection,setSelection}:Props) {
 
   function open(project:Project){
     enterDetail(history,project,scrollY-root.current!.offsetTop)
-    setDetail({category,index})
+    audio.ui("expand");setDetail({category,index})
   }
   function move(offset:number){
-    setSelection(current=>({...current,index:current.index+offset}))
+    audio.ui("slide");setSelection(current=>({...current,index:current.index+offset}))
   }
   useEffect(()=>{
     if(!active || detail || size<2)return
@@ -154,7 +155,7 @@ function ProjectDetail({selected,change}:{selected:Selection;change:(next:Select
     try {
       // 仅分享作品，来源场景和角色标识留在当前窗口。
       await navigator.clipboard.writeText(shareUrl)
-      setCopyState('copied')
+      audio.ui('success');setCopyState('copied')
     } catch {
       setCopyState('manual')
     }
@@ -227,7 +228,7 @@ function Screens({project}:{project:Project}){
   return <div className="screens" onKeyDown={e=>{
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.stopPropagation();e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
   }}>
-    <button className="case-media" aria-label="放大查看" onClick={()=>zoom.current?.showModal()}>{media}</button>
+    <button className="case-media" aria-label="放大查看" onClick={()=>{audio.ui("expand");zoom.current?.showModal()}}>{media}</button>
     {buttons}
     <dialog className="zoom" ref={zoom} aria-label="查看原图" onCancel={e=>e.stopPropagation()}>
       <button className="dismiss" onClick={()=>zoom.current?.close()} aria-label="收起原图">×</button>

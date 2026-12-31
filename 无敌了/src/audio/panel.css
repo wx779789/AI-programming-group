@@ -1,0 +1,97 @@
+dialog.sound-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(400px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+  padding: 0;
+  color: #fff6e6;
+  border: 1px solid #fff3d833;
+  border-radius: 24px;
+  background: #221e19ed;
+  backdrop-filter: blur(28px);
+  box-shadow: 0 22px 80px #1e120955;
+  font: 14px/1.5 system-ui;
+  color-scheme: dark;
+}
+.sound-sheet::backdrop {
+  background: #1e150b4d;
+}
+.sound-sheet header,
+.sound-sheet footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  position: static;
+  width: auto;
+  font-size: 18px;
+}
+.sound-sheet main {
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 0 24px;
+}
+.sound-sheet label {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 18px 4.4em 1fr 3em;
+  min-height: 45px;
+}
+.sound-sheet label:first-child {
+  border-bottom: 1px solid #fff2;
+  padding-bottom: 10px;
+  margin-bottom: 9px;
+}
+.sound-sheet output {
+  text-align: right;
+  color: #edce99;
+  font-variant-numeric: tabular-nums;
+}
+.sound-sheet svg,
+.open-archive svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.65;
+  vertical-align: middle;
+}
+.open-archive svg {
+  margin-right: 9px;
+}
+.sound-sheet button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #fff1;
+  border: 1px solid transparent;
+  color: inherit;
+  border-radius: 18px;
+  padding: 9px 12px;
+  font: 14px system-ui;
+  cursor: pointer;
+}
+.sound-sheet button:hover,
+.sound-sheet button[aria-pressed='true'] {
+  color: #ffda97;
+  border-color: #ffd99255;
+}
+.sound-sheet input {
+  width: 100%;
+  min-width: 0;
+  height: 5px;
+  cursor: pointer;
+  border-radius: 9px;
+  appearance: none;
+  background: linear-gradient(to right, #f4cb8a var(--pct), #ffffff26 var(--pct));
+}
+.sound-sheet input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffe1aa;
+  box-shadow: 0 1px 6px #0005;
+}

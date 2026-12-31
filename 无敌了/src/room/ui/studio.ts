@@ -1,3 +1,4 @@
+import {audioSettings} from '../../audio/panel'
 import './studio.css'
 
 // 将原有操作移到浮层，复用编辑器的事件委托、禁用状态和快捷键。
@@ -48,6 +49,7 @@ export function studioMenu(root:HTMLElement){
    if(weather)bar.append(weather)
   }
  }
+ audioSettings(bar,()=>open(false))
  open(false)
  toggle.onclick=()=>open(!bar.hasAttribute('data-open'))
  title.querySelector('button')!.onclick=()=>open(false)

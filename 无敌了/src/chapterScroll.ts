@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import { gsap } from 'gsap'
 import { progressAt, type BiographyProgress } from './biography'
 import { chapterLayer, chapterSeconds, chapterStops, easeRange, offsetAt, pageAt, swipeTravel, wheelStop, type Range } from './chapters'
@@ -133,6 +134,8 @@ export function chapterScroll(sections:HTMLElement[], progress:BiographyProgress
       onUpdate:()=>{
         let t=position.t
         if(swipe && progress.swipe){
+          if(progress.swipe.seconds<.32&&t*.89>=.32)audio.ui("tap")
+          if(progress.swipe.seconds<.43&&t*.89>=.43)audio.ui("slide")
           progress.swipe.seconds=t*.89
           t=swipeTravel(progress.swipe.seconds)
           // 按住时只移动两段正文。进度条和翻页按钮留在原位。

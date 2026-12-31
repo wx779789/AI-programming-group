@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import {createContext,useEffect} from 'react'
 import {createPortal} from 'react-dom'
 import {FileText,Palette,Settings2,Undo2,Redo2,Eye,X,ArrowLeft,ChevronRight,Plus,GripVertical,Ellipsis,Check,UserRound,Quote,History,Shapes,Images as Photos,Contact,Heading,Pencil,ChevronDown} from 'lucide-react'
@@ -125,7 +126,7 @@ export function Editor({template,saveRemote,preview,commit,switchMember}:Props){
       const data=check(p,p.profileId)
       if(saveRemote)await saveRemote(data)
       else await repo.save(data)
-      commit(data)
+      audio.ui("success");commit(data)
     })
   }
   const undo=useRef<Profile[]>([])

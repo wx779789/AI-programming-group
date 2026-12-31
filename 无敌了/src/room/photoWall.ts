@@ -1,3 +1,4 @@
+import {audio} from '../audio/mixer'
 import * as THREE from 'three';
 
 export const PHOTOS = [
@@ -117,10 +118,12 @@ export class PhotoViewer {
     this.index = (i + PHOTOS.length) % PHOTOS.length;
     this.tx = 0; this.ty = 0; this.apply();
     this.img.src = PHOTOS[this.index].src;
+    audio.ui("slide")
     this.title.textContent = `🎄 ${PHOTOS[this.index].title}（${this.index + 1}/${PHOTOS.length}）`;
   }
 
   openViewer() {
+    audio.ui("expand")
     this.open = true;
     this.root.style.display = 'flex';
     this.status.textContent = '手势：左右挥手切图 · 也可用按钮切图/方向键';

@@ -1,3 +1,4 @@
+import {audio} from '../audio/mixer'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {type Pose,mixPose} from '../character/poses'
@@ -48,6 +49,7 @@ export function television(home:ReturnType<typeof studio>,root:T.Group,signal:Ab
   delete body.dataset.tv
  }
  function key(e:KeyboardEvent){
+  if(document.querySelector('.sound-sheet[open]'))return false
   if(phase==='idle'){
    if(e.code==='Space'&&home.interaction?.furniture.type==='sofa'&&!ready){
     e.preventDefault();e.stopImmediatePropagation();return true
@@ -92,6 +94,10 @@ export function television(home:ReturnType<typeof studio>,root:T.Group,signal:Ab
   attach=ease(age,.41,.61)*(1-ease(age,1.69,1.95))
   const lift=ease(age,.59,1.18)*(1-ease(age,1.33,1.92))
   press=ease(age,1.02,1.15)*(1-ease(age,1.2,1.34))
+  if(phase!=='idle')audio.tvAt(center.x,center.z)
+  const crossed=(at:number)=>phase==='opening'?age>=at&&age-dt<at:phase==='closing'&&age<=at&&age+dt>at
+  if(crossed(.66)||crossed(2.05))audio.play('pickup','action',.5)
+  if(crossed(1.12)){audio.play('switch');audio.ui(phase==='opening'?'success':'expand')}
   power=ease(age,1.12,1.68)
   const seatWeight=ease(amount,.58,1)
   const target=structuredClone(p)

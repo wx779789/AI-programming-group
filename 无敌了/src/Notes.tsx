@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import {useEffect,useRef,useState} from 'react'
 import {useProfile} from './profile'
 
@@ -25,7 +26,7 @@ export function Notes({active}:{active:boolean}){
     if(n<2||leaving||document.body.matches('[data-studio]:not([data-studio=preview])'))return
     const item=quotes[(index+(step||1+Math.floor(Math.random()*(n-1)))+n)%n]
     fade(true)
-    timer.current=window.setTimeout(()=>{select(item.id);fade(false)},230)
+    timer.current=window.setTimeout(()=>{if(document.body.dataset.world==='resume')audio.ui("page");select(item.id);fade(false)},230)
   }
   useEffect(()=>{
     if(editing||!active||paused||hover||leaving||n<2)return

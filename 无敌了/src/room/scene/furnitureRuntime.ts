@@ -1,3 +1,4 @@
+import {audio} from '../../audio/mixer'
 import * as THREE from 'three';
 import type { Furniture, RoomData } from '../state/model';
 import type { RoomScene } from './roomScene';
@@ -111,6 +112,7 @@ export class FurnitureRuntime {
     this.stock.set(f.id, this.stock.get(f.id)!.filter(id => id !== item.id));
     item.object.visible = false;
     this.pickedAt=performance.now();
+    audio.later(item.shape==="can"?"can":"pickup",620)
     this.carried = { ...item, sourceId: f.id };
     this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
     this.notify('拿起了' + item.name + '，按 E 可放回原处或放到台面');
@@ -119,6 +121,7 @@ export class FurnitureRuntime {
   private putDown(f: Furniture): boolean {
     const item = this.carried;
     if (!item) return false;
+    audio.later(item.shape==="can"?"set":"pickup",430)
     this.carried = null;
     this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
     if ((f.type === 'fridge' || f.type === 'entry-cabinet') && item.sourceId === f.id) {
@@ -164,24 +167,28 @@ export class FurnitureRuntime {
   perform(candidate: InteractionCandidate) {
     const f = candidate.furniture;
     const s = this.ensure(f.id);
+    const door=(open:boolean)=>{
+      audio.at(f.type==='fridge'?'fridge':open?'door':'hinge',f.position[0]/1000,f.position[1]/1000,.73)
+
+    }
     switch (candidate.action) {
       case 'wardrobe': {
         if (this.putDown(f)) return;
-        s.doorOpen = !s.doorOpen;
+        s.doorOpen = !s.doorOpen;door(s.doorOpen)
         this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
         this.notify(s.doorOpen ? '衣柜已打开' : '衣柜已关闭');
         return;
       }
       case 'fridge': {
         if (!s.doorOpen) {
-          s.doorOpen = true;
+          s.doorOpen = true;door(true)
           this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
           this.notify('冰箱已打开，按 E 拿取食物');
           return;
         }
         if (this.carried && this.carried.sourceId === f.id) { this.putDown(f); return; }
         if (this.take(f)) return;
-        s.doorOpen = false;
+        s.doorOpen = false;door(false)
         this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
         this.notify('冰箱里的东西都拿完了');
         return;
@@ -189,13 +196,13 @@ export class FurnitureRuntime {
       case 'cabinet': {
         if (this.putDown(f)) return;
         if (!s.doorOpen) {
-          s.doorOpen = true;
+          s.doorOpen = true;door(true)
           this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
           this.notify('玄关柜已打开，按 E 拿取物品');
           return;
         }
         if (this.take(f)) return;
-        s.doorOpen = false;
+        s.doorOpen = false;door(false)
         this.gesture = { pose: 'reach', until: performance.now() + 1050, id: f.id };
         this.notify('玄关柜已关好');
         return;
@@ -302,6 +309,8 @@ export class FurnitureRuntime {
           if (Math.abs(current - target) > .0008) {
             const next = current + (target - current) * (1 - Math.exp(-dt * 9));
             door.rotation.y = Math.abs(next - target) < .0008 ? target : next;
+            if(!state.doorOpen&&door===doors[0]&&Math.abs(current)>.024&&Math.abs(door.rotation.y)<=.024)
+              audio.at('close',f.position[0]/1000,f.position[1]/1000,.78)
             needsShadow = true;
           }
         }

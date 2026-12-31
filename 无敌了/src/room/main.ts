@@ -1,3 +1,4 @@
+import {audio} from '../audio/mixer'
 import {distanceToFurniture,pulledChair} from './scene/interactions';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -227,12 +228,12 @@ function action(a:string,arg:string) {
  if(a.startsWith('mode-')){setMode(a.slice(5) as Mode);return;}
  if(a==='edit-plan'){setEditing(true);ui.message('编辑模式：可以增删、移动家具');return;}
  if(a==='save-plan'&&archive.save){
-  void archive.save().then(ok=>{if(ok)ui.message('已保存到我的账户')})
+  void archive.save().then(ok=>{if(ok){audio.ui('success');ui.message('已保存到我的账户')}})
   return
  }
  if(a==='export'&&archive.download){archive.download();return}
  if(a==='import-data'&&archive.importPlan){archive.importPlan(arg);return}
- if(a==='save-plan'){if(guest){ui.message('当前布置仅本次有效，可在方案中导出 JSON');return;}if(!editUnlocked){ui.message('家具已锁定，点击编辑后可继续修改');return;}store.saveNow();setEditing(false);ui.message('已保存，家具位置已锁定');return;}
+ if(a==='save-plan'){if(guest){ui.message('当前布置仅本次有效，可在方案中导出 JSON');return;}if(!editUnlocked){ui.message('家具已锁定，点击编辑后可继续修改');return;}store.saveNow();audio.ui('success');setEditing(false);ui.message('已保存，家具位置已锁定');return;}
  if(!editUnlocked&&['undo','redo','add','materials','import','import-data','apply-material','delete','duplicate','rotate'].includes(a)){ui.message('家具已锁定，点击「编辑」后可继续修改');return;}
  if(a==='reset'){referenceCamera();return;}
  if(a==='undo'){change(()=>store.undo());return;}
@@ -400,7 +401,7 @@ renderer.domElement.addEventListener('drop',e=>{
 const editing=(t:EventTarget|null)=>t instanceof HTMLElement && (!!t.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')||t.isContentEditable);
 window.addEventListener('keydown',e=>{
  if(!enabled)return;
- if(document.querySelector('.room-sheet[open]')){walker.clear();return}
+ if(document.querySelector('.room-sheet[open],.sound-sheet[open]')){walker.clear();return}
  if(mode!=='edit'&&e.key==='Escape'){
   release()
   return

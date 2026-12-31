@@ -1,3 +1,4 @@
+import {audio} from '../audio/mixer'
 import { cinema } from '../room/cinema'
 import type { FolderMode } from '../Folder'
 import type { BiographyProgress } from '../biography'
@@ -174,6 +175,7 @@ export function mountStage(canvas:HTMLCanvasElement,slots:HTMLElement[],initial:
     const bounds=full?frame:{x:0,y:0,size:resolution,fade:0}
     pass.draw(scene,camera,resolution,bounds,full?width:resolution,full?height:resolution,wet?water:undefined)
     canvas.dataset.ripple=wet?'active':full?'idle':'off'
+    if(pose.typing>.5&&Math.sin(elapsed*13)<-.8)audio.play("keyboard","action",.5,0,1,.2)
     canvas.dataset.pose=target
     canvas.dataset.settled=String(progress===1 && Number.isInteger(biography?.page ?? goal))
     sizeRoot.style.setProperty('--motion',String(progress))

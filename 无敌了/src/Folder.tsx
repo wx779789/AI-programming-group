@@ -1,3 +1,4 @@
+import {audio} from './audio/mixer'
 import { useEffect, useRef, type PointerEvent } from 'react'
 import { Arrow } from './art'
 import { Artwork } from './Carousel'
@@ -98,7 +99,7 @@ export function Folder({groups,active,mode,setMode,select}:Props) {
           if(expanded)close()
           else {
             trigger.current?.focus({preventScroll:true})
-            setMode('open')
+            audio.ui('page');setMode('open')
           }
         }}>
         <span className="folder-art folder-tray" aria-hidden="true">

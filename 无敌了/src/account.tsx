@@ -1,4 +1,5 @@
-import {ChevronRight,MonitorSmartphone,KeyRound,Link2,Database,ArrowLeft,ChevronDown,SquarePen,Images,House,ShieldCheck,LockKeyhole,SlidersHorizontal,LogOut} from 'lucide-react'
+import {audio} from './audio/mixer'
+import {Volume2,VolumeX,ChevronRight,MonitorSmartphone,KeyRound,Link2,Database,ArrowLeft,ChevronDown,SquarePen,Images,House,ShieldCheck,LockKeyhole,SlidersHorizontal,LogOut} from 'lucide-react'
 import {Center} from './Center'
 import {Session} from './Media'
 import {useEffect, useState, useRef, type FormEvent} from 'react'
@@ -13,6 +14,22 @@ import {Archive} from './room/archive'
 import {RoomTools} from './room/RoomTools'
 
 const root=document.getElementById('root')!
+function LoginSound(){
+  const active=()=>audio.running&&!audio.prefs.mute
+  const [on,setOn]=useState(active)
+  useEffect(()=>{
+    const sync=()=>setOn(active())
+    sync()
+    window.addEventListener('world-sound',sync)
+    return ()=>window.removeEventListener('world-sound',sync)
+  },[])
+  const Icon=on?Volume2:VolumeX
+  return <button type="button" data-sound-toggle="" aria-label={on?'静音':'开启声音'} onClick={()=>{
+    if(on)audio.save({mute:true})
+    else {audio.enable();audio.ui('success')}
+  }}><Icon size={17}/><span>{on?'声音已开':'开启声音'}</span></button>
+}
+
 const body=document.body
 // 表单覆盖小屋期间，空格、滚轮和快捷键只交给表单，不会同时触发漫游。
 for(const type of ['keydown','wheel','touchstart','touchend']){
@@ -96,6 +113,7 @@ function AccountPanel(){
 
   // 身份仅随 HttpOnly 会话传递。凭据和账户资料不写入浏览器存储。
   function show(next:Mode,msg=''){
+    if(body.dataset.gate==='waiting'&&next!==mode&&next!=='world')audio.ui('page')
     if(next==='world'&&body.hasAttribute('data-live')&&!failed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       // 等原表单淡出后再卸载，避免输入框瞬间消失导致卡片跳变。
       fade(true)
@@ -163,7 +181,7 @@ function AccountPanel(){
   const canEnter=(!token||!!room)&&live&&!failed&&supported&&(!token||resume?.token===token)
   useEffect(()=>{
     if((mode==='world'||leaving)&&canEnter){
-      if(body.dataset.gate==='waiting')body.dataset.gate='entering'
+      if(body.dataset.gate==='waiting'){body.dataset.gate='entering';audio.ui('success')}
       else if(body.dataset.gate==='settings')delete body.dataset.gate
       root.inert=false
     }
@@ -223,6 +241,7 @@ function AccountPanel(){
     try{await work(version)}
     catch(e){
       if(version!==epoch.current)return
+      if(body.dataset.gate==='waiting')audio.play('tap','ui',0.8,0,0.72)
       if(me&&e instanceof ApiError&&e.status===401)clear('会话已过期，请重新登录。')
       else tell(e instanceof ApiError?e.message:'暂时无法连接账户服务，请重试。')
     }finally{if(version===epoch.current)lock(false)}
@@ -320,7 +339,7 @@ function AccountPanel(){
       </div>}
     </div>}
     <main data-screen={mode} inert={!!center||((inWorld||leaving)&&canEnter)} className={(inWorld||leaving)&&canEnter?'leaving':''}>
-    <header><strong>HELLO.</strong>{(anonymous||mode==='home'||inWorld&&!me)&&<button className="guest" disabled={busy||leaving} onClick={()=>me?show('world'):inWorld?show('login'):show('world')}>{me?'返回小屋':inWorld?'返回登录':'游客体验 ↗'}</button>}</header>
+    <header><strong>HELLO.</strong><LoginSound/>{(anonymous||mode==='home'||inWorld&&!me)&&<button className="guest" disabled={busy||leaving} onClick={()=>me?show('world'):inWorld?show('login'):show('world')}>{me?'返回小屋':inWorld?'返回登录':'游客体验 ↗'}</button>}</header>
     <div className="greeting"><div>MY PERSONAL WORLD</div><h1>WELCOME <br/>HOME.</h1><p>欢迎回到你的个人世界。</p></div>
     <section aria-busy={busy}>
       {mode==='home'?<button className="account-back" onClick={()=>show('world')}><ArrowLeft size={16}/>返回小屋</button>:<div className="bar"><span>PERSONAL SPACE</span><small>仅自己可见</small></div>}
@@ -328,7 +347,9 @@ function AccountPanel(){
       {inWorld&&<p role="status">{roomError?'小屋存档读取失败，请刷新重试。':loadError?'私人履历读取失败，请刷新重试。':!supported?'当前客户端不支持该角色或房间模板。':failed?'3D 场景加载失败，请开启硬件加速后重试。':'正在准备小屋…'}</p>}
       {me&&inWorld&&(!supported||failed||roomError||loadError)&&<button onClick={()=>exit()}>退出登录</button>}
       {(failed||roomError||loadError)&&inWorld&&<button onClick={()=>location.reload()}>重新加载</button>}
-      <form key={mode} onSubmit={submit}>
+      <form key={mode} onSubmit={submit} onFocusCapture={e=>{
+        if(anonymous&&e.target instanceof HTMLInputElement)audio.ui('tap')
+      }}>
         <fieldset disabled={busy||leaving}>
           {anonymous&&<>
             <label>用户名<input name="username" required autoComplete="username" pattern={mode==='login'?undefined:'[A-Za-z0-9_]{3,32}'} placeholder={mode==='login'?'用户名或已绑定邮箱':'3–32 位字母、数字或下划线'} maxLength={mode==='login'?96:32}/></label>
